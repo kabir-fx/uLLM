@@ -61,6 +61,8 @@ def _submit(**changes: Any) -> Submit:
         ({"tenant": b"acme"}, "tenant"),
         ({"cache_salt": ""}, "cache_salt"),
         ({"cache_salt": b"a"}, "cache_salt"),
+        ({"cache_salt": "x" * 257}, "cache_salt"),
+        ({"cache_salt": "\ud800"}, "cache_salt"),
     ],
     ids=repr,
 )
@@ -71,6 +73,7 @@ def test_a_malformed_submit_is_refused(changes: dict[str, Any], field: str) -> N
 
 def test_a_well_formed_submit_is_built() -> None:
     assert _submit(trace="00-a-b-01", tenant="acme", cache_salt="a").prompt == (1, 2)
+    assert _submit(cache_salt="x" * 256).cache_salt == "x" * 256
 
 
 # --- the loop ---------------------------------------------------------------------

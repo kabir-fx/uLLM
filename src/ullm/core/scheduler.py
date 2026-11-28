@@ -68,7 +68,9 @@ class Scheduler:
         """
         if self._waiting and self._fits(self._waiting[0]):
             req = self._waiting.popleft()
-            cached = self._blocks.allocate_prompt(req.seq, req.context, share=self._prefix_cache)
+            cached = self._blocks.allocate_prompt(
+                req.seq, req.context, share=self._prefix_cache, salt=None
+            )
             req.admit(t, cached)
             self._running.append(req)
             prefill = req.prefill_plan(self._blocks.table(req.seq))
@@ -117,5 +119,5 @@ class Scheduler:
         return (
             len(batch) <= self._max_num_seqs
             and len(batch) * longest <= self._max_kv_slots
-            and self._blocks.prompt_fits(req.context, self._prefix_cache, spare)
+            and self._blocks.prompt_fits(req.context, self._prefix_cache, spare, salt=None)
         )

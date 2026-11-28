@@ -90,7 +90,7 @@ def _served(
 ) -> tuple[list[int], int]:
     """Greedy tokens and the cached tokens, with tables from the core's block manager."""
     eos = runner.info().eos_token_ids
-    cached = blocks.allocate_prompt(seq, prompt, share=True)
+    cached = blocks.allocate_prompt(seq, prompt, share=True, salt=None)
     runner.add(seq, GREEDY)
     plan = PrefillPlan(seq, prompt[cached:], cached, blocks.table(seq))
     tokens = list(runner.execute(plan).tokens)
@@ -170,7 +170,7 @@ def _preempted(
     eos = runner.info().eos_token_ids
 
     def admitted(context: tuple[int, ...]) -> list[int]:
-        cached = blocks.allocate_prompt(seq, context, share=share)
+        cached = blocks.allocate_prompt(seq, context, share=share, salt=None)
         runner.add(seq, GREEDY)
         plan = PrefillPlan(seq, context[cached:], cached, blocks.table(seq))
         out = list(runner.execute(plan).tokens)

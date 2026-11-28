@@ -1,5 +1,8 @@
 """E8 (decision 0032): a fixed pool of 16-token blocks, one block table per sequence."""
 
+import hashlib
+import struct
+
 import pytest
 
 from ullm.core.block_manager import BlockManager, OutOfBlocks, prefix_keys
@@ -290,21 +293,23 @@ def test_an_idle_pool_wastes_nothing() -> None:
 
 
 def test_a_key_stands_for_the_whole_prefix_not_one_block() -> None:
-    a = prefix_keys([1, 2, 3, 4, 5, 6, 7, 8], block_size=4)
-    b = prefix_keys([9, 2, 3, 4, 5, 6, 7, 8], block_size=4)
+    a = prefix_keys([1, 2, 3, 4, 5, 6, 7, 8], block_size=4, salt=None)
+    b = prefix_keys([9, 2, 3, 4, 5, 6, 7, 8], block_size=4, salt=None)
     assert len(a) == len(b) == 2
     assert a[0] != b[0]
     assert a[1] != b[1]  # same tokens, different history
 
 
 def test_keys_cover_full_blocks_only_and_are_stable() -> None:
-    assert prefix_keys([1, 2, 3, 4, 5, 6, 7], block_size=4) == prefix_keys([1, 2, 3, 4], 4)
-    assert prefix_keys([1, 2, 3], block_size=4) == []
-    assert prefix_keys([1, 2, 3, 4], 4) == prefix_keys([1, 2, 3, 4, 99], 4)
+    assert prefix_keys([1, 2, 3, 4, 5, 6, 7], block_size=4, salt=None) == prefix_keys(
+        [1, 2, 3, 4], 4, salt=None
+    )
+    assert prefix_keys([1, 2, 3], block_size=4, salt=None) == []
+    assert prefix_keys([1, 2, 3, 4], 4, salt=None) == prefix_keys([1, 2, 3, 4, 99], 4, salt=None)
 
 
 def _served(blocks: BlockManager, seq: int, prompt: list[int]) -> int:
-    cached = blocks.allocate_prompt(seq, prompt, share=True)
+    cached = blocks.allocate_prompt(seq, prompt, share=True, salt=None)
     blocks.cache_prompt(seq)
     return cached
 
@@ -324,7 +329,7 @@ def test_a_prompt_of_whole_blocks_keeps_its_last_block_for_the_prefill() -> None
     blocks = BlockManager(num_blocks=8, block_size=4)
     prompt = list(range(8))
     _served(blocks, 0, prompt)
-    assert blocks.allocate_prompt(1, prompt, share=True) == 4
+    assert blocks.allocate_prompt(1, prompt, share=True, salt=None) == 4
     first, last = blocks.table(1)
     assert first == blocks.table(0)[0]
     assert last != blocks.table(0)[1]
@@ -333,18 +338,18 @@ def test_a_prompt_of_whole_blocks_keeps_its_last_block_for_the_prefill() -> None
 def test_one_changed_early_token_gives_no_hit() -> None:
     blocks = BlockManager(num_blocks=8, block_size=4)
     _served(blocks, 0, list(range(12)))
-    assert blocks.allocate_prompt(1, [99, *range(1, 12)], share=True) == 0
+    assert blocks.allocate_prompt(1, [99, *range(1, 12)], share=True, salt=None) == 0
 
 
 def test_hits_stop_at_the_first_miss() -> None:
     blocks = BlockManager(num_blocks=12, block_size=4)
     _served(blocks, 0, list(range(13)))
-    assert blocks.allocate_prompt(1, [*range(4), 99, *range(5, 13)], share=True) == 4
+    assert blocks.allocate_prompt(1, [*range(4), 99, *range(5, 13)], share=True, salt=None) == 4
 
 
 def test_blocks_get_keys_only_when_cache_prompt_is_called() -> None:
     blocks = BlockManager(num_blocks=8, block_size=4)
-    blocks.allocate_prompt(0, list(range(8)), share=True)
+    blocks.allocate_prompt(0, list(range(8)), share=True, salt=None)
     blocks.free(0)  # the prefill raised: no keys were registered
     assert (blocks.num_free, blocks.num_cached) == (8, 0)
 
@@ -352,7 +357,7 @@ def test_blocks_get_keys_only_when_cache_prompt_is_called() -> None:
 def test_without_share_nothing_is_looked_up_or_cached() -> None:
     blocks = BlockManager(num_blocks=8, block_size=4)
     _served(blocks, 0, list(range(8)))
-    assert blocks.allocate_prompt(1, list(range(8)), share=False) == 0
+    assert blocks.allocate_prompt(1, list(range(8)), share=False, salt=None) == 0
     own = blocks.table(1)
     assert not set(own) & set(blocks.table(0))
     blocks.cache_prompt(1)
@@ -371,8 +376,9 @@ def test_cache_prompt_twice_changes_nothing() -> None:
 def test_a_block_whose_key_another_block_holds_stays_without_a_key() -> None:
     blocks = BlockManager(num_blocks=8, block_size=4)
     prompt = list(range(8))
-    blocks.allocate_prompt(0, prompt, share=True)
-    blocks.allocate_prompt(1, prompt, share=True)  # admitted before seq 0's prefill ended
+    blocks.allocate_prompt(0, prompt, share=True, salt=None)
+    # admitted before seq 0's prefill ended
+    blocks.allocate_prompt(1, prompt, share=True, salt=None)
     blocks.cache_prompt(0)
     blocks.cache_prompt(1)
     own = blocks.table(1)
@@ -405,10 +411,10 @@ def test_a_prompt_fits_when_its_new_blocks_and_the_spare_fit_the_free_and_cached
     _served(blocks, 1, [70, 71, 72, 73])
     blocks.free(1)  # one Cached, four Free
     prompt = [*range(8), 50, 51]  # two hits in use, one new block
-    assert blocks.prompt_fits(prompt, share=True, spare=4)
-    assert not blocks.prompt_fits(prompt, share=True, spare=5)
-    assert blocks.prompt_fits(prompt, share=False, spare=2)
-    assert not blocks.prompt_fits(prompt, share=False, spare=3)
+    assert blocks.prompt_fits(prompt, share=True, spare=4, salt=None)
+    assert not blocks.prompt_fits(prompt, share=True, spare=5, salt=None)
+    assert blocks.prompt_fits(prompt, share=False, spare=2, salt=None)
+    assert not blocks.prompt_fits(prompt, share=False, spare=3, salt=None)
     assert (blocks.num_free, blocks.num_cached) == (4, 1)
 
 
@@ -423,11 +429,94 @@ def test_cache_held_keys_every_full_block_so_a_preempted_sequence_hits_them_agai
     blocks.cache_held(0, held)
     blocks.free(0)
     assert blocks.num_cached == 2
-    assert blocks.allocate_prompt(1, [*held, 94], share=True) == 8
+    assert blocks.allocate_prompt(1, [*held, 94], share=True, salt=None) == 8
 
 
 def test_cache_held_needs_the_tokens_the_table_holds() -> None:
     blocks = BlockManager(num_blocks=8, block_size=4)
-    blocks.allocate_prompt(0, list(range(6)), share=True)
+    blocks.allocate_prompt(0, list(range(6)), share=True, salt=None)
     with pytest.raises(ValueError, match="holds 6 tokens"):
         blocks.cache_held(0, list(range(5)))
+
+
+# E12 (decision 0039): the cache salt seeds the chain's root, and the table keeps it.
+
+
+def _chain(root: bytes, tokens: list[int], block_size: int) -> list[int]:
+    """0037's formula, written out: the reference the keys are held to."""
+    keys, prev = [], root
+    for end in range(block_size, len(tokens) + 1, block_size):
+        h = hashlib.blake2b(prev, digest_size=16)
+        h.update(struct.pack(f"<{block_size}I", *tokens[end - block_size : end]))
+        prev = h.digest()
+        keys.append(int.from_bytes(prev, "little"))
+    return keys
+
+
+def test_no_salt_keeps_the_zero_root() -> None:
+    tokens = list(range(9))
+    assert prefix_keys(tokens, 4, salt=None) == _chain(bytes(16), tokens, 4)
+
+
+def test_a_salt_roots_the_chain_in_its_personalised_digest() -> None:
+    tokens = list(range(9))
+    root = hashlib.blake2b(b"tenant-a", digest_size=16, person=b"ullm-cache-salt").digest()
+    assert prefix_keys(tokens, 4, salt="tenant-a") == _chain(root, tokens, 4)
+
+
+def test_each_salt_changes_every_key() -> None:
+    tokens = list(range(12))
+    a, b, none = (prefix_keys(tokens, 4, salt=s) for s in ("a", "b", None))
+    assert prefix_keys(tokens, 4, salt="a") == a
+    for i in range(3):
+        assert len({a[i], b[i], none[i]}) == 3
+
+
+def _served_salted(blocks: BlockManager, seq: int, prompt: list[int], salt: str | None) -> int:
+    cached = blocks.allocate_prompt(seq, prompt, share=True, salt=salt)
+    blocks.cache_prompt(seq)
+    return cached
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "hits"),
+    [
+        ("a", "a", 8),
+        ("a", "b", 0),
+        ("a", None, 0),
+        (None, "a", 0),
+        (None, None, 8),
+    ],
+)
+def test_a_prompt_hits_only_blocks_cached_under_its_own_salt(
+    first: str | None, second: str | None, hits: int
+) -> None:
+    blocks = BlockManager(num_blocks=8, block_size=4)
+    prompt = list(range(10))
+    _served_salted(blocks, 0, prompt, first)
+    assert blocks.allocate_prompt(1, prompt, share=True, salt=second) == hits
+
+
+def test_prompt_fits_counts_hits_only_under_its_own_salt() -> None:
+    blocks = BlockManager(num_blocks=4, block_size=4)
+    _served_salted(blocks, 0, list(range(8)), "a")  # two in use, two Free
+    prompt = [*range(8), 50, 51]
+    assert blocks.prompt_fits(prompt, share=True, spare=1, salt="a")  # one new block
+    assert not blocks.prompt_fits(prompt, share=True, spare=1, salt="b")  # three new
+
+
+def test_cache_held_keys_decode_blocks_under_the_tables_salt() -> None:
+    blocks = BlockManager(num_blocks=8, block_size=4)
+    prompt = list(range(6))
+    _served_salted(blocks, 0, prompt, "a")
+    for _ in range(4):
+        blocks.append_slot(0)
+    held = [*prompt, 90, 91, 92, 93]
+    blocks.cache_held(0, held)
+    blocks.free(0)
+    probe = [*held, 94]
+    assert blocks.allocate_prompt(1, probe, share=True, salt="b") == 0
+    blocks.free(1)
+    assert blocks.allocate_prompt(2, probe, share=True, salt=None) == 0
+    blocks.free(2)
+    assert blocks.allocate_prompt(3, probe, share=True, salt="a") == 8

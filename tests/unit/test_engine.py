@@ -762,3 +762,27 @@ def test_the_cache_salt_is_in_no_telemetry_event() -> None:
     assert _finished(ran, "r1-0").cached_tokens == 0
     assert ran.events
     assert not [e for e in ran.events if "s3cret-salt" in e.model_dump_json()]
+
+
+@pytest.mark.parametrize(("salt", "joins_while_running"), [("a", True), ("b", False)])
+def test_a_head_counts_hits_on_running_blocks_only_under_its_own_salt(
+    salt: str, joins_while_running: bool
+) -> None:
+    """16 blocks; the running request holds 11. The head needs 11 + 2 spare without hits,
+    and only 1 + 2 when it shares the running request's 10 full blocks (0038's admission)."""
+    prompt = tuple(i % 49 + 1 for i in range(161))
+    ran = _run(
+        [
+            _submit(rid="r1-0", prompt=prompt, max_tokens=30, cache_salt="a"),
+            _submit(rid="r1-1", prompt=prompt, max_tokens=1, cache_salt=salt),
+        ],
+        runner=FakeRunner(POOL_INFO, FAST, sleep=lambda s: None),
+        config=EngineConfig(max_num_seqs=2, kv_pool_bytes=256),
+    )
+    order = [
+        (type(e).__name__, e.rid)
+        for e in ran.events
+        if isinstance(e, ev.ReqAdmitted | ev.ReqFinished)
+    ]
+    joined = order.index(("ReqAdmitted", "r1-1")) < order.index(("ReqFinished", "r1-0"))
+    assert joined is joins_while_running

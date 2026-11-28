@@ -88,7 +88,7 @@ Where any of them differs from this file, this file wins. Known differences are 
 
 Non-negotiable. If a task seems to require breaking one, stop and raise it.
 
-1. **Correctness anchor.** With greedy decoding, uLLM's token IDs equal mlx-lm's reference for: one request; many concurrent requests; batch sizes 1, 2, 4, 8; prefix cache on and off; block-based and contiguous KV; a forced preemption. A divergence fails the test unless the logged top-2 logit margin at the first differing position is under the documented near-tie threshold (decision 0012: none for one machine at batch size 1). Above batch size 1, every token must instead be in mlx-lm's top 2 and within 0.25 logprob of its best, scored by mlx-lm on uLLM's own prefix (decision 0021). Never loosen the test to make it pass.
+1. **Correctness anchor.** With greedy decoding, uLLM's token IDs equal mlx-lm's reference for: one request; many concurrent requests; batch sizes 1, 2, 4, 8; prefix cache on and off; block-based and contiguous KV; a forced preemption. A divergence fails the test unless the logged top-2 logit margin at the first differing position is under the documented near-tie threshold (decision 0012: none for one machine at batch size 1). Above batch size 1, every token must instead be in mlx-lm's top 2 and within 0.25 logprob of its best, scored by mlx-lm on uLLM's own prefix (decision 0021). With a prefix-cache hit, the reference is mlx-lm started from a prompt cache that holds the same prefix (decision 0036). Never loosen the test to make it pass.
 2. **One owner.** Only the engine thread touches MLX, the scheduler and KV state. No locks in `core`. Threads communicate through queues only.
 3. **`ullm.core` never imports `mlx`.** A test enforces it.
 4. **MLX is lazy.** Call `mx.eval` at the end of each step. Never record a timing before it.
@@ -383,7 +383,7 @@ The spike measures, on the real model, decode step time against batch size and c
 - Look each hash up in the table (hash → block). A hit reuses the block: ref count +1, added to the request's block table. The first miss stops matching. Only the remaining tokens are prefilled, into new blocks.
 - Register the hashes of newly filled blocks so later requests can hit them. A partial last block is never hashed or shared. Shared blocks are full and therefore read-only; new tokens go into the request's own last block.
 - On finish the ref count drops; at 0 the block becomes Cached.
-- If every block hits, still recompute the last prompt token to get next-token logits.
+- If every block hits, still recompute the last prompt token to get next-token logits. As built, hits stop before the last prompt token, so a prompt of whole blocks recomputes its last block, with no copy-on-write (decision 0036).
 - Report hits as `usage.prompt_tokens_details.cached_tokens`.
 - Document the gotcha: one changed early token, such as a timestamp, gives zero hits.
 - *Metrics:* prefix hit rate (hit tokens / prompt tokens), evictions.
@@ -421,7 +421,7 @@ The spike measures, on the real model, decode step time against batch size and c
 
 - Engine histograms: `ttft_seconds`, `tpot_seconds`, `e2e_seconds`, `step_seconds{kind}`, `queue_wait_seconds`.
 - Engine gauges: `queue_depth`, `batch_size`, `kv_blocks{state}`, `kv_waste_ratio`.
-- Engine counters: `prompt_tokens_total`, `generation_tokens_total`, `prefix_cache_hit_tokens_total`, `requests_total{finish_reason}`, `preemptions_total`, `aborts_total`, `telemetry_dropped_total`.
+- Engine counters: `prompt_tokens_total`, `generation_tokens_total`, `prefix_cache_hit_tokens_total`, `requests_total{finish_reason}`, `preemptions_total`, `aborts_total`, `kv_evictions_total`, `telemetry_dropped_total`.
 - Router: `requests_total{replica}`, `routing_decisions_total{kind}` (prefix, least-load, round-robin), `retries_total`, `upstream_errors_total`, `replica_healthy`, `breaker_state`, `rate_limited_total`.
 - Updating a metric is a counter bump. Percentiles come from histograms, never averages.
 - *Proof:* counters equal the load generator's totals after a run.
@@ -492,7 +492,7 @@ Tests ask whether the code is correct: pass or fail, the same every run. Evals a
 
 **Q2 Property tests.** Block manager, as a stateful machine over random sequences of allocate, share, append, preempt, free and evict, checking after every operation: no block is owned twice; ref counts never go negative; free + used + cached equals the total; a block with ref count ≥ 1 is never free or evicted; freed blocks are reusable. Scheduler on `FakeRunner`: every request finishes; FCFS order holds; nothing leaks.
 
-**Q3 Output equivalence.** The correctness anchor in rule 1. The same prompts go through mlx-lm and through uLLM with greedy decoding, on the same machine in the same session; token IDs must match. Committed goldens are not a strict cross-machine reference (decision 0006). Variants: one request, many at once, batch sizes, prefix cache on and off, block-based against contiguous, a forced preemption. On a mismatch, log the top-2 margin; a near-tie under the threshold of decision 0012 is recorded, anything else fails. Batch sizes above 1 score every token on uLLM's own prefix instead (decision 0021).
+**Q3 Output equivalence.** The correctness anchor in rule 1. The same prompts go through mlx-lm and through uLLM with greedy decoding, on the same machine in the same session; token IDs must match. Committed goldens are not a strict cross-machine reference (decision 0006). Variants: one request, many at once, batch sizes, prefix cache on and off, block-based against contiguous, a forced preemption. On a mismatch, log the top-2 margin; a near-tie under the threshold of decision 0012 is recorded, anything else fails. Batch sizes above 1 score every token on uLLM's own prefix instead (decision 0021). A prefix-cache hit is held to mlx-lm started from a prompt cache of the same prefix (decision 0036).
 
 **Q4 Integration.** The OpenAI SDK contract test, 50 concurrent clients, the router chaos test, an MCP client test.
 

@@ -203,6 +203,7 @@ def test_a_preempted_sequence_continues_with_mlx_lms_tokens_restarted_from_its_c
     0038)."""
     runner, tokenizer = mlx_loaded
     failures = []
+    compared: set[int] = set()
     for i, case in enumerate(golden["cases"]):
         for after in (1, 8, 17):
             # A pool of its own, so no run hits blocks that another run's prefill wrote.
@@ -211,6 +212,7 @@ def test_a_preempted_sequence_continues_with_mlx_lms_tokens_restarted_from_its_c
             got, cached = _preempted(runner, blocks, 2000 + i, prompt, after, share)
             if len(got) <= after:
                 continue  # it ended before the preemption
+            compared.add(after)
             full = 16 * ((len(prompt) + after - 1) // 16)
             assert cached == (full if share else 0), case["id"]
             want, margins = _restarted(
@@ -224,6 +226,7 @@ def test_a_preempted_sequence_continues_with_mlx_lms_tokens_restarted_from_its_c
             if got[after:] != want:
                 name = f"{case['id']} preempted after {after}"
                 failures.append(divergence(name, got[after:], want, margins))
+    assert compared == {1, 8, 17}, "a preemption point was never reached"
     assert not failures, "a preempted sequence differs from mlx-lm restarted:\n" + "\n".join(
         failures
     )

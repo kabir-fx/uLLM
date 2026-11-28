@@ -61,20 +61,41 @@ def render(tokenizer: Any, messages: list[dict[str, str]]) -> tuple[str, list[in
 
 
 def reference(
-    model: Any, tokenizer: Any, prompt_ids: list[int], max_tokens: int
+    model: Any, tokenizer: Any, prompt_ids: list[int], max_tokens: int, cached: int = 0
 ) -> tuple[list[int], list[float], str]:
-    """Greedy tokens, per-token top-2 margins, and the finish reason, from mlx-lm."""
+    """Greedy tokens, per-token top-2 margins, and the finish reason, from mlx-lm.
+
+    With ``cached``, mlx-lm starts from a prompt cache that holds the first ``cached``
+    tokens, made as uLLM's first prefill of the prompt makes them: one forward of all but
+    the last token (decision 0037).
+    """
     generate_step = import_module("mlx_lm.generate").generate_step
     eos = set(tokenizer.eos_token_ids)
     tokens: list[int] = []
     margins: list[float] = []
-    for token, logprobs in generate_step(mx.array(prompt_ids), model, max_tokens=max_tokens):
+    steps = generate_step(
+        mx.array(prompt_ids[cached:]),
+        model,
+        max_tokens=max_tokens,
+        prompt_cache=prefix_cache(model, prompt_ids, cached) if cached else None,
+    )
+    for token, logprobs in steps:
         top2 = mx.topk(logprobs.astype(mx.float32), 2)
         margins.append(round(float(top2.max() - top2.min()), 4))
         tokens.append(int(token))
         if tokens[-1] in eos:
             return tokens, margins, "stop"
     return tokens, margins, "length"
+
+
+def prefix_cache(model: Any, prompt_ids: list[int], cached: int) -> list[Any]:
+    """mlx-lm's prompt cache of ``prompt_ids[:cached]``, from one forward of all but the last
+    prompt token, trimmed: the KV a uLLM prefill of the whole prompt leaves in its blocks."""
+    cache_module = import_module("mlx_lm.models.cache")
+    cache: list[Any] = cache_module.make_prompt_cache(model)
+    model(mx.array(prompt_ids[:-1])[None], cache=cache)
+    cache_module.trim_prompt_cache(cache, len(prompt_ids) - 1 - cached)
+    return cache
 
 
 def build(spec: ModelSpec = DEFAULT_MODEL, max_tokens: int = MAX_TOKENS) -> dict[str, Any]:

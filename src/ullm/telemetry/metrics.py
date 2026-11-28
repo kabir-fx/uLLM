@@ -70,6 +70,8 @@ class Metrics:
         self._cache_hit = counter("prefix_cache_hit_tokens", "Prompt tokens served from cache.")
         self._requests = counter("requests", "Requests finished.", ["finish_reason"])
         self._preemptions = counter("preemptions", "Requests preempted.")
+        self._evictions = counter("kv_evictions", "Cached KV blocks taken for new contents.")
+        self._evictions_seen = 0
         self._aborts = counter("aborts", "Requests aborted.", ["reason"])
         self._dropped = counter("telemetry_dropped", "Events the telemetry bus dropped.")
 
@@ -120,4 +122,9 @@ class Metrics:
         self._kv_blocks.labels("in_use").set(kv.in_use)
         self._kv_blocks.labels("cached").set(kv.cached)
         self._kv_waste.set(kv.waste_ratio)
+        # The pool keeps the total; a counter only moves up, so it takes the rise past the
+        # highest total seen. After the engine exits, the client reports an idle pool with 0.
+        if kv.evictions > self._evictions_seen:
+            self._evictions.inc(kv.evictions - self._evictions_seen)
+            self._evictions_seen = kv.evictions
         return generate_latest(self._registry)

@@ -52,6 +52,7 @@ class Request:
         self._state = _S.WAITING
         self._output: list[int] = []
         self.prefilled = 0  # prompt tokens in the runner's KV: PREFILLING's progress (E13)
+        self._cached = 0  # prompt tokens from prefix-cache hits (decision 0037)
         self._arrived = t
         self._admitted = t
         self._first = t
@@ -99,6 +100,10 @@ class Request:
         return len(self._output)
 
     @property
+    def cached_tokens(self) -> int:
+        return self._cached
+
+    @property
     def kv_tokens(self) -> int:
         """Tokens in the runner's KV: the last sampled token is fed by the next decode."""
         return self.prefilled + max(len(self._output) - 1, 0)
@@ -108,10 +113,14 @@ class Request:
         """An upper bound on the slots this request's KV row can hold (decision 0020)."""
         return len(self.prompt) + self._ticket.max_tokens
 
-    def admit(self, t: float) -> None:
+    def admit(self, t: float, cached: int) -> None:
+        """``cached`` prompt tokens are already in shared blocks: the prefill starts after them."""
         self._move(_S.PREFILLING)
         self._admitted = t
-        self._emit(ev.ReqAdmitted(t=t, rid=self.rid, queue_ms=t - self._arrived))
+        self.prefilled = self._cached = cached
+        self._emit(
+            ev.ReqAdmitted(t=t, rid=self.rid, queue_ms=t - self._arrived, cached_tokens=cached)
+        )
 
     def append(self, token: int, t: float) -> Chunk:
         if self._state not in {_S.PREFILLING, _S.RUNNING}:
@@ -152,7 +161,7 @@ class Request:
             rid=self.rid,
             reason=reason,
             usage=ev.TokenUsage(
-                prompt_tokens=len(self.prompt), completion_tokens=n, cached_tokens=0
+                prompt_tokens=len(self.prompt), completion_tokens=n, cached_tokens=self._cached
             ),
             timings=ev.Timings(
                 queue_ms=self._admitted - self._arrived,

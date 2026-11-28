@@ -2,7 +2,7 @@
 
 import pytest
 
-from ullm.core.block_manager import BlockManager, OutOfBlocks
+from ullm.core.block_manager import BlockManager, OutOfBlocks, prefix_keys
 
 
 def test_a_prompt_takes_one_block_per_16_tokens_rounded_up() -> None:
@@ -284,3 +284,116 @@ def test_usage_counts_each_state_and_the_empty_slots_of_last_blocks() -> None:
 def test_an_idle_pool_wastes_nothing() -> None:
     usage = BlockManager(num_blocks=2).usage()
     assert (usage.free, usage.in_use, usage.empty_slots, usage.waste_ratio) == (2, 0, 0, 0.0)
+
+
+# E10 (decision 0037): chained prefix keys, prompt allocation and caching after the prefill.
+
+
+def test_a_key_stands_for_the_whole_prefix_not_one_block() -> None:
+    a = prefix_keys([1, 2, 3, 4, 5, 6, 7, 8], block_size=4)
+    b = prefix_keys([9, 2, 3, 4, 5, 6, 7, 8], block_size=4)
+    assert len(a) == len(b) == 2
+    assert a[0] != b[0]
+    assert a[1] != b[1]  # same tokens, different history
+
+
+def test_keys_cover_full_blocks_only_and_are_stable() -> None:
+    assert prefix_keys([1, 2, 3, 4, 5, 6, 7], block_size=4) == prefix_keys([1, 2, 3, 4], 4)
+    assert prefix_keys([1, 2, 3], block_size=4) == []
+    assert prefix_keys([1, 2, 3, 4], 4) == prefix_keys([1, 2, 3, 4, 99], 4)
+
+
+def _served(blocks: BlockManager, seq: int, prompt: list[int]) -> int:
+    cached = blocks.allocate_prompt(seq, prompt, share=True)
+    blocks.cache_prompt(seq)
+    return cached
+
+
+def test_a_repeated_prompt_shares_its_full_blocks_but_never_its_last_token() -> None:
+    blocks = BlockManager(num_blocks=8, block_size=4)
+    prompt = list(range(10))  # two full blocks and two tokens
+    assert _served(blocks, 0, prompt) == 0
+    blocks.free(0)
+    assert blocks.num_cached == 2
+    assert _served(blocks, 1, prompt) == 8
+    assert blocks.num_cached == 0
+    assert blocks.ref_count(blocks.table(1)[0]) == 1
+
+
+def test_a_prompt_of_whole_blocks_keeps_its_last_block_for_the_prefill() -> None:
+    blocks = BlockManager(num_blocks=8, block_size=4)
+    prompt = list(range(8))
+    _served(blocks, 0, prompt)
+    assert blocks.allocate_prompt(1, prompt, share=True) == 4
+    first, last = blocks.table(1)
+    assert first == blocks.table(0)[0]
+    assert last != blocks.table(0)[1]
+
+
+def test_one_changed_early_token_gives_no_hit() -> None:
+    blocks = BlockManager(num_blocks=8, block_size=4)
+    _served(blocks, 0, list(range(12)))
+    assert blocks.allocate_prompt(1, [99, *range(1, 12)], share=True) == 0
+
+
+def test_hits_stop_at_the_first_miss() -> None:
+    blocks = BlockManager(num_blocks=12, block_size=4)
+    _served(blocks, 0, list(range(13)))
+    assert blocks.allocate_prompt(1, [*range(4), 99, *range(5, 13)], share=True) == 4
+
+
+def test_blocks_get_keys_only_when_cache_prompt_is_called() -> None:
+    blocks = BlockManager(num_blocks=8, block_size=4)
+    blocks.allocate_prompt(0, list(range(8)), share=True)
+    blocks.free(0)  # the prefill raised: no keys were registered
+    assert (blocks.num_free, blocks.num_cached) == (8, 0)
+
+
+def test_without_share_nothing_is_looked_up_or_cached() -> None:
+    blocks = BlockManager(num_blocks=8, block_size=4)
+    _served(blocks, 0, list(range(8)))
+    assert blocks.allocate_prompt(1, list(range(8)), share=False) == 0
+    own = blocks.table(1)
+    assert not set(own) & set(blocks.table(0))
+    blocks.cache_prompt(1)
+    assert blocks.free(1) == tuple(reversed(own))
+    assert blocks.num_cached == 0
+
+
+def test_cache_prompt_twice_changes_nothing() -> None:
+    blocks = BlockManager(num_blocks=8, block_size=4)
+    _served(blocks, 0, list(range(8)))
+    blocks.cache_prompt(0)
+    blocks.free(0)
+    assert blocks.num_cached == 2
+
+
+def test_a_block_whose_key_another_block_holds_stays_without_a_key() -> None:
+    blocks = BlockManager(num_blocks=8, block_size=4)
+    prompt = list(range(8))
+    blocks.allocate_prompt(0, prompt, share=True)
+    blocks.allocate_prompt(1, prompt, share=True)  # admitted before seq 0's prefill ended
+    blocks.cache_prompt(0)
+    blocks.cache_prompt(1)
+    own = blocks.table(1)
+    assert blocks.free(1) == tuple(reversed(own))
+    blocks.free(0)
+    assert blocks.num_cached == 2
+
+
+def test_decode_blocks_get_no_key() -> None:
+    blocks = BlockManager(num_blocks=8, block_size=4)
+    _served(blocks, 0, list(range(4)))
+    for _ in range(4):
+        blocks.append_slot(0)
+    blocks.cache_prompt(0)
+    blocks.free(0)
+    assert blocks.num_cached == 1
+
+
+def test_usage_reports_the_evictions() -> None:
+    blocks = BlockManager(num_blocks=2, block_size=4)
+    _served(blocks, 0, list(range(8)))
+    blocks.free(0)
+    _served(blocks, 1, [9] * 8)
+    assert blocks.usage().evictions == blocks.evictions == 2

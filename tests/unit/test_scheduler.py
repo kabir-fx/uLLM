@@ -19,17 +19,30 @@ BIG = 1 << 20  # a slot budget that never binds
 POOL = 1 << 12  # blocks: a pool that never binds in these tests
 
 
-def _scheduler(max_num_seqs: int = 1, max_kv_slots: int = BIG, num_blocks: int = POOL) -> Scheduler:
+def _scheduler(
+    max_num_seqs: int = 1,
+    max_kv_slots: int = BIG,
+    num_blocks: int = POOL,
+    prefix_cache: bool = True,
+) -> Scheduler:
     return Scheduler(
-        max_num_seqs=max_num_seqs, max_kv_slots=max_kv_slots, block_size=4, num_blocks=num_blocks
+        max_num_seqs=max_num_seqs,
+        max_kv_slots=max_kv_slots,
+        block_size=4,
+        num_blocks=num_blocks,
+        prefix_cache=prefix_cache,
     )
 
 
 def _request(
-    seq: int, events: list[ev.Event] | None = None, prompt_len: int = 2, max_tokens: int = 8
+    seq: int,
+    events: list[ev.Event] | None = None,
+    prompt_len: int = 2,
+    max_tokens: int = 8,
+    prompt: tuple[int, ...] | None = None,
 ) -> Request:
-    """Reserves ``prompt_len + max_tokens`` slots."""
-    prompt = (seq, *([1] * (prompt_len - 1)))
+    """Reserves ``prompt_len + max_tokens`` slots. No two seqs' prompts share a first block."""
+    prompt = prompt or (seq, *([1] * (prompt_len - 1)))
     ticket = Submit(rid=f"r1-{seq}", prompt=prompt, sampling=GREEDY, max_tokens=max_tokens, stop=())
     stop = StopCheck(FakeDetokenizer(), frozenset(), max_tokens, ())
     sink = events if events is not None else []
@@ -300,3 +313,55 @@ def test_a_request_decodes_to_its_reservation_in_a_pool_that_holds_exactly_it() 
         assert step.rows == (a,)
         a.append(6, 0.0)
     assert scheduler.kv_usage().free == 0
+
+
+# Prefix caching (decision 0037): 4-token blocks
+
+PROMPT = tuple(range(10, 20))  # two full blocks and two tokens
+
+
+def _served(scheduler: Scheduler, req: Request) -> PrefillPlan:
+    scheduler.add(req)
+    step = scheduler.schedule(0.0)
+    assert step is not None
+    assert step.admitted is req
+    assert isinstance(step.plan, PrefillPlan)
+    scheduler.prefilled(req)
+    return step.plan
+
+
+def test_a_repeated_prompt_prefills_only_after_its_cached_blocks() -> None:
+    scheduler = _scheduler(max_num_seqs=2)
+    events: list[ev.Event] = []
+    first = _served(scheduler, _request(0, prompt=PROMPT))
+    again = _request(1, events, prompt=PROMPT)
+    plan = _served(scheduler, again)
+    assert plan.start == 8
+    assert plan.token_ids == PROMPT[8:]
+    assert plan.blocks[:2] == first.blocks[:2]
+    assert plan.blocks[2] != first.blocks[2]
+    admitted = next(e for e in events if isinstance(e, ev.ReqAdmitted))
+    assert admitted.cached_tokens == 8
+
+
+def test_blocks_join_the_cache_only_once_their_prefill_returned() -> None:
+    scheduler = _scheduler(max_num_seqs=2)
+    scheduler.add(_request(0, prompt=PROMPT))
+    scheduler.schedule(0.0)  # no prefilled(): the step did not return
+    assert _served(scheduler, _request(1, prompt=PROMPT)).start == 0
+
+
+def test_with_the_cache_off_every_prefill_starts_at_zero() -> None:
+    scheduler = _scheduler(max_num_seqs=2, prefix_cache=False)
+    _served(scheduler, _request(0, prompt=PROMPT))
+    assert _served(scheduler, _request(1, prompt=PROMPT)).start == 0
+    assert scheduler.kv_usage().cached == 0
+
+
+def test_a_finished_prompt_leaves_its_full_blocks_cached_for_the_next() -> None:
+    scheduler = _scheduler()
+    first = _request(0, prompt=PROMPT)
+    _served(scheduler, first)
+    scheduler.remove(first)
+    assert scheduler.kv_usage().cached == 2
+    assert _served(scheduler, _request(1, prompt=PROMPT)).start == 8

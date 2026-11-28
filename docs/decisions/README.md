@@ -35,6 +35,7 @@ One short file per design decision, numbered in order (roadmap 3.3). A decision 
 | [0034](0034-kv-store.md) | KV store (E9): C3 v2 plans carry each sequence's block table and `release` names the freed blocks; the scheduler owns the `BlockManager`; `BlockKV` (layout B) by default, `ContiguousKV` (E7) as the reference; block output equals contiguous output | M3-T3 |
 | [0035](0035-block-admission.md) | Admission by reserved blocks (`ceil((prompt + max_tokens) / block_size)` each) beside 0020's padded bound until M3-T6; a pool from `--kv-pool-gib` and `RunnerInfo.kv_bytes_per_token`, by default `max_kv_slots` tokens; `kv_blocks{state}`, `kv_waste_ratio`, `kv_max_concurrent_seqs`; a KV usage panel | M3-T4 |
 | [0036](0036-eval-harness.md) | Eval harness (Q5): GSM8K's first 200 test items scored by exact match through `ullm serve`, one request at a time, greedy, thinking off; WikiText-2 raw test perplexity on the weights in 1,024-token windows; datasets copied byte for byte and hash-checked; tool calls left to M6-T2 | M4-T1 |
+| [0037](0037-prefix-caching.md) | Prefix caching (E10): chained 128-bit blake2b keys over full 16-token prompt blocks; `allocate_prompt` shares the leading hits, capped before the last prompt token; `cache_prompt` keys blocks only after their prefill; C3 v3; `--prefix-cache on|off`; `cached_tokens` in `usage` and `ullm_kv_evictions_total` | M3-T5 |
 
 ## Template
 

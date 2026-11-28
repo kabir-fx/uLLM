@@ -30,7 +30,7 @@ def _in_state(state: RequestState) -> tuple[Request, list[ev.Event]]:
     if state is S.ABORTED:
         req.abort("client_disconnect", 11.0)
         return req, events
-    req.admit(11.0)
+    req.admit(11.0, cached=0)
     if state is S.PREFILLING:
         return req, events
     req.append(1, 12.0)
@@ -64,7 +64,7 @@ def test_a_reply_emits_its_life_cycle_with_timings() -> None:
     events: list[ev.Event] = []
     req = _request(events, max_tokens=3, t=10.0)
     states = [req.state]
-    req.admit(12.0)
+    req.admit(12.0, cached=0)
     states.append(req.state)
     first = req.append(1, 15.0)
     states.append(req.state)
@@ -91,7 +91,7 @@ def test_a_reply_emits_its_life_cycle_with_timings() -> None:
 def test_one_token_finishes_on_its_first_append_without_a_tpot() -> None:
     events: list[ev.Event] = []
     req = _request(events, max_tokens=1)
-    req.admit(11.0)
+    req.admit(11.0, cached=0)
     chunk = req.append(EOS, 12.0)
     assert (chunk.text, chunk.finish_reason) == ("", "stop")
     assert req.state is S.FINISHED
@@ -110,7 +110,7 @@ def test_one_token_finishes_on_its_first_append_without_a_tpot() -> None:
 def test_a_stop_string_finishes_the_reply() -> None:
     events: list[ev.Event] = []
     req = _request(events, max_tokens=10, stop=(" t2",))
-    req.admit(11.0)
+    req.admit(11.0, cached=0)
     req.append(1, 12.0)
     chunk = req.append(2, 13.0)
     assert (chunk.text, chunk.finish_reason) == ("", "stop")
@@ -153,7 +153,7 @@ def test_append_outside_prefilling_or_running_raises_and_changes_nothing(
 def test_admit_outside_waiting_raises(state: RequestState) -> None:
     req, _ = _in_state(state)
     with pytest.raises(IllegalTransition):
-        req.admit(20.0)
+        req.admit(20.0, cached=0)
 
 
 def test_plans_feed_the_prompt_then_the_last_token() -> None:
@@ -169,6 +169,21 @@ def test_plans_feed_the_prompt_then_the_last_token() -> None:
     req.append(8, 13.0)
     assert req.kv_tokens == 4  # the token just sampled is not in the KV yet
     assert req.decode_input() == 8
+
+
+def test_a_prefix_hit_prefills_after_the_cached_tokens_and_reports_them() -> None:
+    events: list[ev.Event] = []
+    req = _request(events, max_tokens=1)
+    req.admit(11.0, cached=2)
+    assert req.prefill_plan(blocks=(7, 3)) == PrefillPlan(
+        seq=4, token_ids=(7,), start=2, blocks=(7, 3)
+    )
+    assert req.kv_tokens == 2
+    req.append(EOS, 12.0)
+    assert events[1] == ev.ReqAdmitted(t=11.0, rid="r1-0", queue_ms=1.0, cached_tokens=2)
+    finished = events[-1]
+    assert isinstance(finished, ev.ReqFinished)
+    assert finished.usage == ev.TokenUsage(prompt_tokens=3, completion_tokens=1, cached_tokens=2)
 
 
 def test_the_ticket_fields_are_carried() -> None:

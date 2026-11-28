@@ -1,9 +1,11 @@
 """Q2 for E6 (decisions 0020 and 0035): over random arrivals, aborts and limits, the engine
 on ``FakeRunner`` ends every request, admits first come first served within ``max_num_seqs``,
-the padded KV slot budget and the block pool, and leaks nothing."""
+the padded KV slot budget and the block pool, and leaks nothing. Prompts of one variant
+share prefixes, and each script runs with the prefix cache on and off: the outputs are the
+same, and no sequence writes a block another holds (decision 0037)."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from queue import SimpleQueue
 
 from hypothesis import given, settings
@@ -54,6 +56,7 @@ GREEDY = SamplingParams(temperature=0.0, top_p=1.0, top_k=0, seed=None)
 class New:
     prompt_len: int
     max_tokens: int
+    variant: int  # prompts of one variant share their prefix
 
 
 @dataclass(frozen=True)
@@ -67,7 +70,8 @@ Action = New | Cancel
 @st.composite
 def _new(draw: st.DrawFn) -> New:
     prompt_len = draw(st.integers(1, 192))
-    return New(prompt_len, draw(st.integers(1, min(64, INFO.max_model_len - prompt_len))))
+    max_tokens = draw(st.integers(1, min(64, INFO.max_model_len - prompt_len)))
+    return New(prompt_len, max_tokens, draw(st.integers(0, 2)))
 
 
 ACTIONS = st.one_of(_new(), _new(), st.builds(Cancel, st.integers(0, 1 << 16)))
@@ -102,7 +106,9 @@ class Checked:
         self.releases += 1
         del self.written[seq]
         table = self.tables.pop(seq, ())
-        if sorted(freed) != sorted(table):
+        others = {b for t in self.tables.values() for b in t}
+        exact = not self.config.prefix_cache and sorted(freed) != sorted(table)
+        if exact or not set(freed) <= set(table) - others:
             self.violations.append(f"seq {seq} freed {freed}, its table was {table}")
 
     def execute(self, plan: StepPlan) -> StepResult:
@@ -122,18 +128,23 @@ class Checked:
         if reserved > self.num_blocks:
             self.violations.append(f"{reserved} blocks reserved, the pool has {self.num_blocks}")
         match plan:
-            case PrefillPlan(seq=seq, token_ids=token_ids, blocks=blocks):
-                self.written[seq] = len(token_ids)
+            case PrefillPlan(seq=seq, token_ids=token_ids, start=start, blocks=blocks):
+                if start and not self.config.prefix_cache:
+                    self.violations.append(f"seq {seq} hit the cache with it off")
+                self.written[seq] = start + len(token_ids)
                 self.tables[seq] = blocks
+                writes = {seq: blocks[start // INFO.block_size :]}
             case DecodePlan(seqs=seqs, blocks=blocks):
                 self.tables.update(zip(seqs, blocks, strict=True))
                 if sorted(seqs) != sorted(self.written):
                     self.violations.append(f"decode of {seqs}, held {sorted(self.written)}")
+                writes = {s: (self.tables[s][self.written[s] // INFO.block_size],) for s in seqs}
                 for s in seqs:
                     self.written[s] += 1
-        held = [b for table in self.tables.values() for b in table]
-        if len(held) != len(set(held)):
-            self.violations.append(f"two held sequences share a block: {self.tables}")
+        for seq, written in writes.items():
+            others = {b for s, table in self.tables.items() if s != seq for b in table}
+            if others & set(written):
+                self.violations.append(f"seq {seq} writes a block another holds: {self.tables}")
         if rows * max(self.written.values()) > self.config.max_kv_slots:
             self.violations.append(f"{rows} rows x {max(self.written.values())} slots written")
         return self.inner.execute(plan)
@@ -167,10 +178,10 @@ class Script:
 
     def _ticket(self, action: Action) -> Ticket | None:
         match action:
-            case New(prompt_len=n, max_tokens=m):
+            case New(prompt_len=n, max_tokens=m, variant=v):
                 submit = Submit(
                     rid=f"r1-{len(self.submitted)}",
-                    prompt=tuple(1 + i % (INFO.vocab_size - 1) for i in range(n)),
+                    prompt=tuple(1 + (i + v) % (INFO.vocab_size - 1) for i in range(n)),
                     sampling=GREEDY,
                     max_tokens=m,
                     stop=(),
@@ -205,21 +216,15 @@ def _admitted_first_come_first_served(events: list[ev.Event]) -> None:
                 settled.add(rid)
 
 
-@settings(deadline=None)
-@given(
-    max_num_seqs=st.integers(1, 8),
-    max_kv_slots=st.integers(INFO.max_model_len, 4 * INFO.max_model_len),
-    num_blocks=st.integers(MIN_BLOCKS, 4 * MIN_BLOCKS),
-    turns=TURNS,
-)
-def test_every_request_ends_first_come_first_served_within_the_limits(
-    max_num_seqs: int, max_kv_slots: int, num_blocks: int, turns: list[list[Action]]
-) -> None:
-    config = EngineConfig(
-        max_num_seqs=max_num_seqs,
-        max_kv_slots=max_kv_slots,
-        kv_pool_bytes=num_blocks * INFO.block_size,  # one byte a token
-    )
+@dataclass
+class Ran:
+    runner: Checked
+    script: Script
+    events: list[ev.Event]
+    loads: list[Load]
+
+
+def _run(config: EngineConfig, num_blocks: int, turns: list[list[Action]]) -> Ran:
     events: list[ev.Event] = []
     arrivals: list[ev.ReqArrived] = []
 
@@ -229,7 +234,7 @@ def test_every_request_ends_first_come_first_served_within_the_limits(
             arrivals.append(e)
 
     runner = Checked(config, num_blocks, arrivals)
-    script = Script(turns)
+    script = Script([list(turn) for turn in turns])
     inbound: SimpleQueue[Ticket] = SimpleQueue()
     script.feed(inbound)
     loads: list[Load] = []
@@ -239,7 +244,11 @@ def test_every_request_ends_first_come_first_served_within_the_limits(
         script.deliver(batch, load, inbound)
 
     Engine(runner, FakeDetokenizer, config, inbound, deliver, emit).run()
+    return Ran(runner, script, events, loads)
 
+
+def _check(ran: Ran) -> None:
+    runner, script, events, loads = ran.runner, ran.script, ran.events, ran.loads
     assert runner.violations == []
     for submit in script.submitted:
         *deltas, last = script.outputs[submit.rid]
@@ -253,5 +262,53 @@ def test_every_request_ends_first_come_first_served_within_the_limits(
     assert runner.adds == runner.releases
     assert runner.written == {}
     assert (loads[-1].waiting, loads[-1].running) == (0, 0)
-    assert loads[-1].kv.free == loads[-1].kv.num_blocks
+    kv = loads[-1].kv
+    assert kv.free + kv.cached == kv.num_blocks
     assert check_trace(frames_from(events, "r1")).problems == []
+
+
+@settings(deadline=None)
+@given(
+    max_num_seqs=st.integers(1, 8),
+    max_kv_slots=st.integers(INFO.max_model_len, 4 * INFO.max_model_len),
+    num_blocks=st.integers(MIN_BLOCKS, 4 * MIN_BLOCKS),
+    turns=TURNS,
+)
+def test_every_request_ends_first_come_first_served_within_the_limits(
+    max_num_seqs: int, max_kv_slots: int, num_blocks: int, turns: list[list[Action]]
+) -> None:
+    on, off = (
+        _run(
+            EngineConfig(
+                max_num_seqs=max_num_seqs,
+                max_kv_slots=max_kv_slots,
+                kv_pool_bytes=num_blocks * INFO.block_size,  # one byte a token
+                prefix_cache=cache,
+            ),
+            num_blocks,
+            turns,
+        )
+        for cache in (True, False)
+    )
+    _check(on)
+    _check(off)
+    assert off.loads[-1].kv.cached == 0
+    assert _uncached(on.script.outputs) == off.script.outputs
+
+
+def _uncached(outputs: dict[str, list[Output]]) -> dict[str, list[Output]]:
+    return {
+        rid: [replace(o, cached_tokens=0) if isinstance(o, Finished) else o for o in out]
+        for rid, out in outputs.items()
+    }
+
+
+def _cached(ran: Ran) -> int:
+    return sum(e.cached_tokens for e in ran.events if isinstance(e, ev.ReqAdmitted))
+
+
+def test_the_property_sees_prefix_hits() -> None:
+    """Guards the strategy: a repeated variant hits, so the comparison above is not vacuous."""
+    turns: list[list[Action]] = [[New(40, 4, 0)], [New(40, 4, 0)]]
+    config = EngineConfig(kv_pool_bytes=MIN_BLOCKS * INFO.block_size)
+    assert _cached(_run(config, MIN_BLOCKS, turns)) == 32

@@ -15,7 +15,7 @@
   "engines": [
     {
       "name": "ullm",
-      "launch": "uv run --locked ullm serve --port {port} --max-num-seqs 16 --record {out}/ullm-{block}.jsonl.gz",
+      "launch": "uv run --locked ullm serve --port {port} --prefix-cache off --max-num-seqs 16 --record {out}/ullm-{block}.jsonl.gz",
       "model": null,
       "extra_body": {},
       "footprint_gb": 3

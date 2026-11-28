@@ -167,18 +167,20 @@ class BlockManager:
 
     def cache_prompt(self, seq: SeqId) -> None:
         """Gives the full prompt blocks their keys: call it only once their KV is written."""
-        table = self._tables[seq]
-        for index, key in enumerate(table.prompt_keys):
-            if table.blocks[index] not in self._key_of:
-                self.register(seq, index, key)
+        self._register_new(seq, self._tables[seq].prompt_keys)
 
     def cache_held(self, seq: SeqId, tokens: Sequence[int]) -> None:
         """Gives keys to every full block of ``tokens``, the tokens the sequence's KV holds,
         decode blocks included: a preempted sequence then hits them again (decision 0038)."""
+        held = self._tables[seq].num_tokens
+        if len(tokens) != held:
+            raise ValueError(f"seq {seq} holds {held} tokens, not {len(tokens)}")
+        self._register_new(seq, prefix_keys(tokens, self.block_size))
+
+    def _register_new(self, seq: SeqId, keys: Sequence[BlockKey]) -> None:
+        """``keys[i]`` for the table's block ``i``, unless that block has a key already."""
         table = self._tables[seq]
-        if len(tokens) != table.num_tokens:
-            raise ValueError(f"seq {seq} holds {table.num_tokens} tokens, not {len(tokens)}")
-        for index, key in enumerate(prefix_keys(tokens, self.block_size)):
+        for index, key in enumerate(keys):
             if table.blocks[index] not in self._key_of:
                 self.register(seq, index, key)
 

@@ -14,9 +14,9 @@ Invariants every runner keeps, and every caller may rely on:
 2. Positions are contiguous. A ``PrefillPlan`` starts at the number of tokens
    the runner holds for the sequence; a ``DecodePlan`` row appends one token.
    One exception, a prefix hit: when ``prefix_caching`` is true, a sequence's
-   first prefill after ``add`` may start at a multiple of ``block_size``. Its first ``start``
-   tokens are then in its table's first ``start // block_size`` blocks, which
-   another sequence filled.
+   first prefill after ``add`` may start at a multiple of ``block_size``. Its
+   first ``start`` tokens are then in its table's first ``start // block_size``
+   blocks, which another sequence, or this id before its release, filled.
    No sequence grows past ``max_model_len``, and every token ID is in
    ``[0, vocab_size)``. A violation raises ``ValueError`` before any forward
    pass and changes nothing. Plans, ``SamplingParams``, ``add`` and ``release``

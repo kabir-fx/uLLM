@@ -42,6 +42,8 @@ for req, freed in sched.preempted:
 - With the default pool (`max_kv_slots` tokens), decision 0020's bound still caps the sum of reservations, so preemption fires only when `--kv-pool-gib` sets a smaller pool, or by block rounding. A smaller pool is now safe instead of idle.
 - A request without a seed draws a new seed when it is added again. `seed=None` promises no reproducibility, and every position's key is independent, so the reply is still a valid sample.
 - A request can be preempted and admitted again repeatedly when the pool is too small for the batch. `ullm_preemptions_total` shows it, as E11 says.
+- Each admission emits `ReqAdmitted`, so `ullm_queue_seconds` observes a resumed request's wait since its preemption, and `ullm_prefix_cache_hit_tokens_total` counts its re-prefill's hits: work saved, as the token counters count work done (decision 0024).
+- The fake server cannot show a preemption: its pool is `--max-kv-slots` tokens, and decision 0020's bound keeps the KV under it. The real model shows one at the smallest pool: `ullm serve --kv-pool-gib 4.375 --max-kv-slots 163840 --max-num-seqs 16`, then 16 concurrent requests of about 5,300 to 6,200 prompt tokens and `max_tokens` 300. All 16 finished with 300 tokens, and `ullm_preemptions_total` was 1.
 - Decode blocks get keys only at preemption. A later request whose prompt contains a preempted reply can hit them, and their KV is the real KV of those tokens.
 
 ## Alternatives

@@ -38,7 +38,7 @@ A throwaway script, run before this design, used the 10 golden prompts on the re
 
 ## What you get at the end
 
-- `ullm serve --kv-pool-gib` with a small pool, and many concurrent requests: replies finish, and `/metrics` shows `ullm_preemptions_total` above 0.
+- `ullm serve --kv-pool-gib 4.375 --max-kv-slots 163840 --max-num-seqs 16` with 16 long concurrent prompts. The agent ran this with prompts of about 5,300 to 6,200 tokens. All 16 replies finished, and `ullm_preemptions_total` was 1.
 - `make equivalence` runs a forced preemption through `MLXRunner` at batch 1. The tokens must equal mlx-lm restarted from the same context, with the cache on and off.
 - `make equivalence` also runs the engine with a small pool at batch 2, 4 and 8. The trace must show preemptions, and each token must meet decision 0021's near-tie rule.
 - The scheduler property test drives small pools on `FakeRunner`. Each reply must equal the reply with a large pool, and no block may leak.

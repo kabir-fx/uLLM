@@ -218,6 +218,8 @@ class ChatCompletionRequest(BaseModel):
     # Extensions beyond OpenAI's API.
     top_k: int = Field(default=0, ge=0)  # 0 means off
     chat_template_kwargs: dict[str, StrictBool] | None = None
+    # vLLM's field: requests with different salts never share prefix-cache blocks (0039).
+    cache_salt: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="before")
     @classmethod

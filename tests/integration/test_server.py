@@ -152,6 +152,28 @@ def test_a_repeated_prompt_reports_its_cached_tokens(http: TestClient, stream: b
     assert [_cached(http, stream) for _ in range(2)] == [0, 32]
 
 
+def _salted(http: TestClient, salt: str | None) -> int:
+    request = body(messages=[{"role": "user", "content": LONG}], cache_salt=salt)
+    reply = http.post("/v1/chat/completions", json=request)
+    assert reply.status_code == 200, reply.text
+    return ChatCompletion.model_validate(reply.json()).usage.prompt_tokens_details.cached_tokens
+
+
+def test_a_repeated_prompt_hits_only_under_its_own_cache_salt(http: TestClient) -> None:
+    """Decision 0039: absent and null are one shared namespace."""
+    salts = ["a", "b", None, "a", "b", None]
+    assert [_salted(http, s) for s in salts] == [0, 0, 0, 32, 32, 32]
+
+
+def test_the_cache_salt_is_never_logged(http: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.DEBUG)
+    request = body(cache_salt="s3cret-salt", metadata={"k": "v"})
+    assert http.post("/v1/chat/completions", json=request).status_code == 200
+    assert "metadata" in caplog.text  # the unknown-field warning ran
+    assert "cache_salt" not in caplog.text
+    assert "s3cret-salt" not in caplog.text
+
+
 def test_with_the_cache_off_no_reply_reports_cached_tokens() -> None:
     server = Server(engine=EngineConfig(prefix_cache=False))
     with TestClient(server.app, base_url=LOCAL) as http:

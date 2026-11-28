@@ -120,6 +120,7 @@ def test_a_sequence_released_and_added_again_continues_from_its_context(
 ) -> None:
     """C3 v4, preemption (0038): its first block, filled by a decode, stays Cached, and a
     prefill of the rest of its context samples the token the next decode would have."""
+
     def decoded(steps: int) -> list[int]:
         runner.add(1, GREEDY)
         out = list(runner.execute(plans.prefill(seq=1, token_ids=(5, 6, 7), start=0)).tokens)

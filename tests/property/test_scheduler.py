@@ -70,7 +70,7 @@ Action = New | Cancel
 
 @st.composite
 def _new(draw: st.DrawFn) -> New:
-    prompt_len = draw(st.integers(1, 192))
+    prompt_len = draw(st.integers(1, INFO.max_model_len - 1))
     max_tokens = draw(st.integers(1, min(64, INFO.max_model_len - prompt_len)))
     return New(prompt_len, max_tokens, draw(st.integers(0, 2)))
 
@@ -156,6 +156,7 @@ class Script:
     submitted: list[Submit] = field(default_factory=list)
     cancelled: set[str] = field(default_factory=set)
     outputs: dict[str, list[Output]] = field(default_factory=dict)
+    turns_left: int = 20_000  # an engine that admits nobody fails the check instead of spinning
 
     def feed(self, inbound: "SimpleQueue[Ticket]") -> None:
         while self.turns:
@@ -172,6 +173,9 @@ class Script:
     ) -> None:
         for rid, out in batch:
             self.outputs.setdefault(rid, []).append(out)
+        self.turns_left -= 1
+        if self.turns_left == 0:
+            inbound.put(Shutdown())
         self.feed(inbound)
 
     def _ticket(self, action: Action) -> Ticket | None:

@@ -459,3 +459,13 @@ def test_the_last_row_is_never_preempted() -> None:
         assert _decoded(scheduler).preempted == ()
     with pytest.raises(OutOfBlocks):
         scheduler.schedule(1.0)  # the engine refuses such a pool at startup (0035)
+
+
+@pytest.mark.parametrize("prompt_len", [13, 15, 16])
+def test_a_request_alone_joins_when_its_context_fills_the_pool(prompt_len: int) -> None:
+    """Alone, a row never needs a spare block: no other row can take one from it."""
+    scheduler = _scheduler(num_blocks=4)
+    scheduler.add(_request(0, prompt_len=prompt_len, max_tokens=1))
+    step = scheduler.schedule(0.0)
+    assert step is not None
+    assert step.admitted is not None

@@ -675,3 +675,24 @@ def test_an_abort_of_a_preempted_request_fails_it_without_releasing_it_again() -
     assert recording.adds == recording.releases
     assert recording.live == set()
     assert check_trace(frames_from(ran_events, "r1")).problems == []
+
+
+def test_a_legal_request_that_fills_the_smallest_pool_finishes() -> None:
+    """A pool of one ``max_model_len`` request, the smallest the engine accepts (0035)."""
+    turns = 0
+
+    def shut_down_on_end_or_after_1000_turns(
+        batch: Sequence[tuple[str, Output]], inbound: "SimpleQueue[Ticket]"
+    ) -> None:
+        nonlocal turns
+        turns += 1
+        if turns == 1000 or any(isinstance(o, Finished | Failed) for _, o in batch):
+            inbound.put(Shutdown())
+
+    ran = _run(
+        [_submit(prompt=tuple([1] * 255), max_tokens=1)],
+        shut_down_on_end_or_after_1000_turns,
+        runner=FakeRunner(POOL_INFO, FAST, sleep=lambda s: None),
+        config=EngineConfig(kv_pool_bytes=INFO.max_model_len),
+    )
+    assert isinstance(_ends_once(ran.outputs["r1-0"]), Finished)

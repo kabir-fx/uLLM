@@ -357,7 +357,7 @@ class _Reply(Response):
 
 
 def _usage(done: Finished) -> Usage:
-    return Usage.of(prompt_tokens=done.prompt_tokens, completion_tokens=done.completion_tokens)
+    return Usage.of(done.prompt_tokens, done.completion_tokens, done.cached_tokens)
 
 
 class _TelemetryStream(Response):

@@ -129,6 +129,35 @@ def test_a_stream_follows_c1s_order(server: Server, http: TestClient, include_us
     assert text == server.sampled_text(chunks[0].id)
 
 
+LONG = "x" * 40  # 46 prompt tokens: two full 16-token blocks, then 14 tokens
+
+
+def _cached(http: TestClient, stream: bool) -> int:
+    request = body(messages=[{"role": "user", "content": LONG}], stream=stream)
+    if not stream:
+        return ChatCompletion.model_validate(
+            http.post("/v1/chat/completions", json=request).json()
+        ).usage.prompt_tokens_details.cached_tokens
+    request["stream_options"] = {"include_usage": True}
+    with http.stream("POST", "/v1/chat/completions", json=request) as response:
+        *_, last, done = sse_events(response.iter_lines())
+    assert done == "[DONE]"
+    usage = ChatCompletionChunk.model_validate_json(last).usage
+    assert usage is not None
+    return usage.prompt_tokens_details.cached_tokens
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_a_repeated_prompt_reports_its_cached_tokens(http: TestClient, stream: bool) -> None:
+    assert [_cached(http, stream) for _ in range(2)] == [0, 32]
+
+
+def test_with_the_cache_off_no_reply_reports_cached_tokens() -> None:
+    server = Server(engine=EngineConfig(prefix_cache=False))
+    with TestClient(server.app, base_url=LOCAL) as http:
+        assert [_cached(http, stream) for stream in (False, True)] == [0, 0]
+
+
 def test_each_sse_event_is_one_data_line_then_a_blank_line(http: TestClient) -> None:
     request = body(stream=True, stream_options={"include_usage": True})
     with http.stream("POST", "/v1/chat/completions", json=request) as response:

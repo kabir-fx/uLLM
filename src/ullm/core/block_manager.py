@@ -47,6 +47,7 @@ class KvUsage:
     in_use: int
     cached: int
     empty_slots: int  # unwritten slots in each table's last block: the only waste
+    evictions: int = 0  # Cached blocks taken for new contents, since the pool was built
 
     @classmethod
     def idle(cls, num_blocks: int, block_size: int) -> "KvUsage":
@@ -102,6 +103,7 @@ class BlockManager:
             empty_slots=sum(
                 len(t.blocks) * self.block_size - t.num_tokens for t in self._tables.values()
             ),
+            evictions=self.evictions,
         )
 
     def ref_count(self, block: BlockId) -> int:

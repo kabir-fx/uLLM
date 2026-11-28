@@ -1,4 +1,4 @@
-"""``ullm serve``'s flags become the engine's config (decisions 0020 and 0035)."""
+"""``ullm serve``'s flags become the engine's config (decisions 0020, 0035 and 0036)."""
 
 from typing import Any
 
@@ -30,3 +30,8 @@ def test_without_kv_pool_gib_the_pool_follows_the_slot_budget(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     assert _config(monkeypatch).engine.kv_pool_bytes is None
+
+
+def test_the_prefix_cache_is_on_unless_turned_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert _config(monkeypatch).engine.prefix_cache
+    assert not _config(monkeypatch, "--prefix-cache", "off").engine.prefix_cache

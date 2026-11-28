@@ -389,3 +389,11 @@ def test_decode_blocks_get_no_key() -> None:
     blocks.cache_prompt(0)
     blocks.free(0)
     assert blocks.num_cached == 1
+
+
+def test_usage_reports_the_evictions() -> None:
+    blocks = BlockManager(num_blocks=2, block_size=4)
+    _served(blocks, 0, list(range(8)))
+    blocks.free(0)
+    _served(blocks, 1, [9] * 8)
+    assert blocks.usage().evictions == blocks.evictions == 2

@@ -120,6 +120,7 @@ def _serve(args: argparse.Namespace) -> int:
             max_kv_slots=args.max_kv_slots,
             kv_pool_bytes=None if args.kv_pool_gib is None else int(args.kv_pool_gib * 2**30),
             max_in_flight=args.max_in_flight,
+            prefix_cache=args.prefix_cache == "on",
         ),
         record=args.record,
     )
@@ -166,6 +167,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve.add_argument("--max-in-flight", type=int, default=EngineConfig().max_in_flight)
     serve.add_argument("--fake", action="store_true", help="FakeRunner and FakeTokenizer: no model")
     serve.add_argument("--telemetry", choices=["on", "off"], default="on")
+    serve.add_argument(
+        "--prefix-cache",
+        choices=["on", "off"],
+        default="on",
+        help="share KV blocks of repeated prompt prefixes; off for comparison runs",
+    )
     serve.add_argument("--record", type=Path, help="write the run's telemetry to this .jsonl.gz")
     sim = commands.add_parser("sim", help="run the real engine on FakeRunner with fake clients")
     sim.add_argument("--clients", type=int, default=50)

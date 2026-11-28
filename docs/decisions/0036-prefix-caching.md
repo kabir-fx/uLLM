@@ -46,6 +46,8 @@ Engine(contiguous_runner, ..., EngineConfig(prefix_cache=True))  # ValueError
 7. **Reporting.** `Request.admit(t, cached)` sets `prefilled = cached` and emits it on `ReqAdmitted`. `ReqFinished.usage.cached_tokens` and `Finished.cached_tokens` carry it. The server passes it to `Usage.of`, streamed and not.
 8. **Metrics.** The hit rate is `ullm_prefix_cache_hit_tokens_total / (that + ullm_prompt_tokens_total)` in PromQL: the prompt counter counts prefilled tokens, which no longer include hits. `KvUsage.evictions` carries `BlockManager.evictions`. `ullm_kv_evictions_total` is a counter that `Metrics.render` advances by the difference since the last scrape.
 
+`cache_prompt` keys every full prompt block, so it is correct only while one step prefills the whole prompt. E13's chunked prefill must call it after the last chunk, or key only the blocks written so far.
+
 What this does not do: change admission (a hit does not let a request in sooner, until M3-T6's rule), copy a block on write, share a partial block, salt the chain (M3-T7), or measure TTFT (M3-T9 runs workload B with the cache on and off).
 
 ## Failure and operation
@@ -53,7 +55,7 @@ What this does not do: change admission (a hit does not let a request in sooner,
 - **Twice.** `allocate_prompt` of a live `seq` raises, as `allocate` does. `cache_prompt` a second time finds every block already keyed by itself and does nothing.
 - **A raise halfway.** `allocate_prompt` changes nothing when it raises `OutOfBlocks` (0032 point 7). A raising prefill never reaches `cache_prompt`.
 - **Concurrent writers.** None: the engine thread owns the manager and the store (rule 2). A shared block is full and read-only, and `BlockKV._cut` starts at `start // block_size`, so a prefill never writes a shared block.
-- **Trust boundary.** Prompt token ids come from clients through the tokenizer. The key is a 128-bit cryptographic digest, so a client cannot build a collision. Different tenants share blocks until M3-T7's salt, which is E12's timing side channel.
+- **Trust boundary.** Prompt token ids come from clients through the tokenizer. The key is a 128-bit cryptographic digest, so a client cannot build a collision. Different tenants share blocks until M3-T7's salt, which is E12's timing side channel. `cached_tokens` in each reply is a sharper channel than TTFT: it tells a client, to 16 tokens and with no noise, whether another request already sent the same prefix. The salt closes both, and E12's demonstration should read both.
 - **In production.** `cached_tokens` in each reply and on `ReqAdmitted`, the hit-token counter, `ullm_kv_blocks{state="cached"}` and `ullm_kv_evictions_total`. One changed early token, such as a timestamp in a system prompt, gives zero hits: the hit counter stays flat while traffic repeats.
 
 ## Trade-offs accepted

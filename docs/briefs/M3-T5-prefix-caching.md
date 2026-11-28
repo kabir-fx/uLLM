@@ -1,6 +1,6 @@
 # M3-T5: Prefix caching, equivalence with the cache on and off, `cached_tokens`
 
-**State:** approved, building. You chose the recommended answer to all three open questions.
+**State:** DONE at `97c4ef3`. Read the Result, then run `/ship`.
 **Decision record:** [0036](../decisions/0036-prefix-caching.md) (the full design, for agents) · **Spec:** roadmap E10, task M3-T5
 
 ## The goal
@@ -58,7 +58,7 @@ What you do not get yet:
 ## Where this puts the project
 
 ```
-M3  █ █ █ █ ▓ ░ ░ ░ ░
+M3  █ █ █ █ █ ░ ░ ░ ░
 ```
 
 This slice opens M3-T6 and M3-T7. It also opens M5-T3, prefix-aware routing.
@@ -107,3 +107,39 @@ It runs 16 tokens. The hits stop before the last prompt token, so only the first
 </details>
 
 ## Result
+
+State: DONE. The proof is VERIFIED at `97c4ef3`. A verifier agent on Opus exercised 9 claims on the real artifact. The review is READY at `2b6a85c`, from 2 reviewer agents on Opus. Its fix commits run to `97c4ef3`.
+
+`make ci` passed at `97c4ef3`. The change used 4 agent runs. The first verifier stopped before its report, so a second verifier ran.
+
+What the verifier saw:
+- The fake server gave `cached_tokens` 0, then 352, for a prompt of 358 tokens. Streamed replies gave the same figures.
+- With `--prefix-cache off`, all 7 replies gave 0.
+- The real model gave 0, then 80, for a prompt of 85 tokens.
+- `ullm_prompt_tokens_total` plus `ullm_prefix_cache_hit_tokens_total` equals the prompt tokens in the replies: 1,100 plus 704 is 1,804.
+- `make equivalence` passed 16 tests. A hit cap one block later made the prefix test fail.
+
+Changes against the plan:
+- `/health` now carries `kv.evictions`.
+- `ullm_prompt_tokens_total` now counts only prefilled tokens. Claim 26 and two integration tests now use the sum with the hit counter.
+- The server equivalence test keeps the cache on. Its streamed reply is a hit, so mlx-lm with the same prompt cache is its reference.
+- The M1 and M2 bench groups now pass `--prefix-cache off`. Their baseline has no prompt cache.
+
+Bugs that review found:
+- After the engine thread stopped, every `/metrics` scrape failed. The eviction counter took a negative step. A test now scrapes after the engine stops.
+- No bench group turned the cache off for a comparison run.
+- Decision 0036 did not name `cached_tokens` as a channel between tenants. It also did not name the risk for chunked prefill in E13.
+
+All three are fixed. The first one landed as a failing test, then the fix.
+
+What is not proven:
+- TTFT with the cache on and off. That is M3-T9.
+- Evictions on the real model. Only the fake runner caused them.
+- A prompt token ID of 2 to the power 32 or more stops the engine thread. Only code that puts a `Submit` on the queue directly can send one. The HTTP path checks the vocabulary first.
+
+`make bench-smoke` ran twice in a row on AC power. Base `f68da76` gave 27.1 output tok/s, and head `2b6a85c` gave 32.3. An earlier base run on battery gave 58.8. The machine state moved the figure. Workload A got 1,008 hit tokens of 8,232.
+
+Read these yourself:
+- `src/ullm/core/block_manager.py:147`: the cap before the last prompt token.
+- `src/ullm/core/engine.py:246`: blocks get keys only after the step returns.
+- `src/ullm/runner/ledger.py:77`: the one exception to contiguous positions.

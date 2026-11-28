@@ -156,6 +156,7 @@ def test_every_submit_finishes_with_its_own_tokens() -> None:
             reason="length",
             prompt_tokens=2,
             completion_tokens=1 + 3 * i,
+            cached_tokens=0,
         )
         assert ran.text(rid) == "".join(f" t{t}" for t in sampled[rid])
         assert len(sampled[rid]) == 1 + 3 * i
@@ -321,6 +322,8 @@ def test_a_bug_in_the_loop_aborts_every_live_request_in_the_trace_and_raises() -
         ({"kv_pool_bytes": 0}, "kv_pool_bytes"),
         ({"kv_pool_bytes": True}, "kv_pool_bytes"),
         ({"kv_pool_bytes": 1.5}, "kv_pool_bytes"),
+        ({"prefix_cache": 1}, "prefix_cache"),
+        ({"prefix_cache": "off"}, "prefix_cache"),
     ],
     ids=repr,
 )
@@ -556,3 +559,57 @@ def test_events_are_timed_on_the_clock_it_is_given() -> None:
     hello = events[0]
     assert isinstance(hello, ev.Hello)
     assert (hello.t, hello.epoch_unix_ms) == (10_000.0, 1_700_000_000_000)
+
+
+# Prefix caching (decision 0036): 16-token blocks
+
+LONG = tuple(range(1, 41))  # two full blocks and eight tokens
+
+
+def _finished(ran: Ran, rid: str) -> Finished:
+    last = _ends_once(ran.outputs[rid])
+    assert isinstance(last, Finished)
+    return last
+
+
+def test_a_repeated_prompt_reports_its_cached_tokens() -> None:
+    ran = _run([_submit(rid="r1-0", prompt=LONG), _submit(rid="r1-1", prompt=LONG)])
+    assert [_finished(ran, f"r1-{i}").cached_tokens for i in range(2)] == [0, 32]
+    prefills = [e.tokens for e in ran.events if isinstance(e, ev.Step) and e.kind == "prefill"]
+    assert prefills == [40, 8]
+    admitted = [e.cached_tokens for e in ran.events if isinstance(e, ev.ReqAdmitted)]
+    assert admitted == [0, 32]
+    assert ran.report().problems == []
+
+
+def test_with_the_cache_off_nothing_is_cached() -> None:
+    config = EngineConfig(prefix_cache=False)
+    ran = _run([_submit(rid="r1-0", prompt=LONG), _submit(rid="r1-1", prompt=LONG)], config=config)
+    assert [_finished(ran, f"r1-{i}").cached_tokens for i in range(2)] == [0, 0]
+
+
+def test_a_failed_prefill_caches_nothing() -> None:
+    calls = 0
+
+    def fail_first_step(seconds: float) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("the GPU fell over")
+
+    runner = FakeRunner(INFO, FAST, sleep=fail_first_step)
+    ran = _run([_submit(rid="r1-0", prompt=LONG), _submit(rid="r1-1", prompt=LONG)], runner=runner)
+    assert isinstance(_ends_once(ran.outputs["r1-0"]), Failed)
+    assert _finished(ran, "r1-1").cached_tokens == 0
+
+
+def _ignore(*args: object) -> None:
+    pass
+
+
+def test_the_cache_needs_a_runner_that_serves_prefix_hits() -> None:
+    runner = FakeRunner(dataclasses.replace(INFO, prefix_caching=False), FAST)
+    with pytest.raises(ValueError, match="prefix_caching"):
+        Engine(runner, FakeDetokenizer, EngineConfig(), SimpleQueue(), _ignore, _ignore)
+    ran = _run([_submit(prompt=LONG)], runner=runner, config=EngineConfig(prefix_cache=False))
+    assert _finished(ran, "r1-0").cached_tokens == 0

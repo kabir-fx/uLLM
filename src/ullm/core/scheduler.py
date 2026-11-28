@@ -21,9 +21,15 @@ class Scheduled:
 
 class Scheduler:
     def __init__(
-        self, max_num_seqs: int, max_kv_slots: int, block_size: int, num_blocks: int
+        self,
+        max_num_seqs: int,
+        max_kv_slots: int,
+        block_size: int,
+        num_blocks: int,
+        prefix_cache: bool,
     ) -> None:
         self._max_num_seqs = max_num_seqs
+        self._prefix_cache = prefix_cache
         self._max_kv_slots = max_kv_slots
         self._blocks = BlockManager(num_blocks, block_size)
         self._waiting: deque[Request] = deque()
@@ -60,9 +66,9 @@ class Scheduler:
         """
         if self._waiting and self._fits(self._waiting[0]):
             req = self._waiting.popleft()
-            req.admit(t)
+            cached = self._blocks.allocate_prompt(req.seq, req.prompt, share=self._prefix_cache)
+            req.admit(t, cached)
             self._running.append(req)
-            self._blocks.allocate(req.seq, len(req.prompt))
             prefill = req.prefill_plan(self._blocks.table(req.seq))
             return Scheduled(plan=prefill, rows=(req,), admitted=req)
         if self._running:
@@ -76,6 +82,10 @@ class Scheduler:
             )
             return Scheduled(plan=plan, rows=rows, admitted=None)
         return None
+
+    def prefilled(self, req: Request) -> None:
+        """The admitted request's prefill returned: its full prompt blocks join the cache."""
+        self._blocks.cache_prompt(req.seq)
 
     def _fits(self, req: Request) -> bool:
         """Nothing preempts a row until M3-T6, so each row reserves the most it can hold.

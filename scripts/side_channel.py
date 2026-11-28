@@ -7,7 +7,7 @@ the same length, with another question, and guesses from TTFT and, apart, from
 first in its own namespace: a fresh prefix, then the same prefix again.
 
     uv run ullm serve --port 8000
-    uv run python scripts/side_channel.py --port 8000 --out bench/results/m3/side-channel
+    uv run python -m scripts.side_channel --port 8000 --out bench/results/m3/side-channel
 """
 
 import argparse

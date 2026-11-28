@@ -33,7 +33,7 @@ prefix_keys(tokens, 16, salt="tenant-a")  # root = blake2b("tenant-a", digest_si
 # no key of one salt equals a key of another or of None, short of a blake2b collision
 
 # the demonstration, against a running real-model server with the cache on
-uv run python scripts/side_channel.py --port 8000 --out bench/results/m3/side-channel
+uv run python -m scripts.side_channel --port 8000 --out bench/results/m3/side-channel
 ```
 
 ## Shape

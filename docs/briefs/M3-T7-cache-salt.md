@@ -36,7 +36,7 @@ The script has three conditions: no salt, different salts, and the same salt. Fo
 
 ## What you get at the end
 
-- `uv run python scripts/side_channel.py --port 8000 --out <dir>` against `ullm serve`.
+- `uv run python -m scripts.side_channel --port 8000 --out <dir>` against `ullm serve`.
 - `bench/results/m3/side-channel/summary.md`: the accuracy of each guess, per condition and length, with a 95% interval.
 - Unit tests show that different salts give different keys, and that no salt gives the old keys.
 - A block manager test shows that a request with another salt gets no hit.

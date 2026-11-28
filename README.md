@@ -70,6 +70,14 @@ Why each gap exists, from uLLM's own step recordings and mlx-lm's source, is in 
 - **That costs some TPOT.** uLLM prefills one prompt per step, so running requests pause for other requests' prefill: 0.101, 0.218 and 0.311 of a decode span at concurrency 2, 4 and 8 ([claim 31](docs/CLAIMS.md)).
 - **Concurrency 16 has no ratio.** The baseline held 11.5 GiB and the Mac swapped, so both sessions were discarded ([claim 33](docs/CLAIMS.md)).
 
+## Quantization
+
+Qwen3-0.6B in bf16, 8-bit and 4-bit (the pre-quantized mlx-community weights), each scored by `make evals-quant` on the same machine and commit. This table is generated from the committed runs in [`evals/results/m4/`](evals/results/m4/) by `make readme`, and CI fails if it drifts from them ([claim 44](docs/CLAIMS.md)).
+
+<!-- evals.table: generated from evals/results/m4/t2-* by `make readme` -->
+Not measured yet.
+<!-- evals.table: end -->
+
 ## Verify it yourself
 
 On any Apple Silicon Mac with [uv](https://docs.astral.sh/uv/), Go 1.25, Node 24 and pnpm:

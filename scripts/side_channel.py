@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 import httpx2
 from bench.conditions import environment
@@ -181,7 +181,7 @@ def ask(
     if salt is not None:
         body["cache_salt"] = salt
     first: float | None = None
-    usage: dict[str, object] | None = None
+    usage: dict[str, Any] | None = None
     start = time.perf_counter()
     with client.stream("POST", "/v1/chat/completions", json=body) as reply:
         if reply.status_code != 200:
@@ -198,9 +198,8 @@ def ask(
             usage = event.get("usage") or usage
     if first is None or usage is None:
         raise RuntimeError("the reply had no token or no usage")
-    details = usage["prompt_tokens_details"]
-    assert isinstance(details, dict)
-    return (first - start) * 1000, int(details["cached_tokens"]), int(str(usage["prompt_tokens"]))
+    cached = usage["prompt_tokens_details"]["cached_tokens"]
+    return (first - start) * 1000, cached, usage["prompt_tokens"]
 
 
 def run(

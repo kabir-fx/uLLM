@@ -27,18 +27,18 @@ The engine will admit a request when its prompt fits the KV pool, not its whole 
      free(seq), front of the queue                                    then decode as before
 ```
 
-1. `Scheduler._fits`, in `src/ullm/core/scheduler.py`, admits the head when its tokens after prefix hits fit. It also keeps one spare block for each row. The reservation of decision 0035 goes away.
+1. `Scheduler._fits`, in `src/ullm/core/scheduler.py`, admits the head when its tokens after prefix hits fit. It also keeps one spare block for each row. A request that runs alone needs no spare block. The reservation of decision 0035 goes away.
 2. `Scheduler.schedule` makes room before each decode. While the pool cannot give each full row a block, it preempts the newest row.
 3. `Request.preempt`, in `src/ullm/core/request.py`, moves the request to PREEMPTED, then to WAITING, and emits `req.preempted`.
 4. With the prefix cache on, the victim's full blocks get keys before they are freed. So its next prefill reuses them, and only its last partial block runs again.
 5. `Engine._step` releases the victim in the runner before the step runs. When the victim is admitted again, the engine adds the same `SeqId` again.
 6. `Request.context` is the prompt plus each token that the request sampled. The next prefill runs it and samples the next token. The stop check and the detokenizer keep their state, so the client gets no repeated text.
 
-A throwaway script, run before this design, used the 10 golden prompts on the real model for 64 tokens. It paused each request after 1, 3, 8, 17, 33 and 50 tokens. Against plain mlx-lm, 53 of 60 runs were equal after a full prefill. With reused blocks, 54 of 60 were equal. The other runs differ at near-ties of 0.0 and 0.125 logprob. Against mlx-lm restarted from the same tokens, 60 of 60 runs were equal in both modes.
+A script ran the 10 golden prompts on the real model for 64 tokens. Its result is in `bench/results/m3/preemption-reference/`. It paused each request after 1, 3, 8, 17, 33 and 50 tokens. Against plain mlx-lm, 53 of 60 runs were equal after a full prefill. With reused blocks, 54 of 60 were equal. Against mlx-lm restarted from the same tokens, 60 of 60 runs were equal in both modes.
 
 ## What you get at the end
 
-- `ullm serve --kv-pool-gib 4.375 --max-kv-slots 163840 --max-num-seqs 16` with 16 long concurrent prompts. The agent ran this with prompts of about 5,300 to 6,200 tokens. All 16 replies finished, and `ullm_preemptions_total` was 1.
+- `ullm serve --kv-pool-gib 4.375 --max-kv-slots 163840 --max-num-seqs 16` with 16 long concurrent prompts. The verifier ran this with prompts of 5,501 to 6,207 tokens, in `bench/results/m3/preemption-serve/`. All 16 replies finished, and `ullm_preemptions_total` was 1.
 - `make equivalence` runs a forced preemption through `MLXRunner` at batch 1. The tokens must equal mlx-lm restarted from the same context, with the cache on and off.
 - `make equivalence` also runs the engine with a small pool at batch 2, 4 and 8. The trace must show preemptions, and each token must meet decision 0021's near-tie rule.
 - The scheduler property test drives small pools on `FakeRunner`. Each reply must equal the reply with a large pool, and no block may leak.

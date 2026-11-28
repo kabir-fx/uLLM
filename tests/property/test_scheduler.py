@@ -294,24 +294,32 @@ def test_every_request_ends_first_come_first_served_within_the_limits(
     _check(on)
     _check(off)
     assert off.loads[-1].kv.cached == 0
-    assert _uncached(on.script.outputs) == off.script.outputs
+    _same_replies(on.script, off.script)
     ample = _run(
         EngineConfig(max_num_seqs=max_num_seqs, max_kv_slots=max_kv_slots), POOL_BLOCKS, turns
     )
-    assert _completed(on.script) == _completed(ample.script)
+    _same_replies(on.script, ample.script)
 
 
 POOL_BLOCKS = -(-EngineConfig().max_kv_slots // INFO.block_size)  # the default pool: ample
 
 
-def _completed(script: Script) -> dict[str, str]:
-    """The text of each reply that was not cancelled: a cancel lands at another step when
-    the pool differs."""
-    return {
-        rid: "".join(o.text for o in out if not isinstance(o, Failed))
-        for rid, out in script.outputs.items()
-        if rid not in script.cancelled
-    }
+def _same_replies(a: Script, b: Script) -> None:
+    """Prefix hits count as room at admission, and a small pool preempts, so the two runs
+    can take different steps and a cancel can land at another token (decision 0038). Every
+    reply that was not cancelled is the same; a cancelled one is a prefix of the other."""
+    ours, theirs = _uncached(a.outputs), _uncached(b.outputs)
+    assert ours.keys() == theirs.keys()
+    for rid in ours:
+        if rid not in a.cancelled:
+            assert ours[rid] == theirs[rid], rid
+            continue
+        x, y = (_text(ours[rid]), _text(theirs[rid]))
+        assert x.startswith(y) or y.startswith(x), rid
+
+
+def _text(outputs: list[Output]) -> str:
+    return "".join(o.text for o in outputs if not isinstance(o, Failed))
 
 
 def _uncached(outputs: dict[str, list[Output]]) -> dict[str, list[Output]]:

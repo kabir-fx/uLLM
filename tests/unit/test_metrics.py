@@ -201,6 +201,15 @@ def test_evictions_count_up_to_the_pool_total_at_each_render() -> None:
     assert _value(_samples(metrics, kv=replace(kv, evictions=7)), "ullm_kv_evictions_total") == 7
 
 
+def test_a_scrape_after_the_engine_exits_keeps_the_eviction_count() -> None:
+    """The client reports an idle pool once the engine thread is gone (decision 0035)."""
+    metrics = Metrics()
+    kv = KvUsage(num_blocks=8, block_size=16, free=0, in_use=2, cached=6, empty_slots=0)
+    _samples(metrics, kv=replace(kv, evictions=3))
+    assert _value(_samples(metrics), "ullm_kv_evictions_total") == 3
+    assert _value(_samples(metrics, kv=replace(kv, evictions=5)), "ullm_kv_evictions_total") == 5
+
+
 def _hello(max_num_seqs: int, num_blocks: int, max_model_len: int = 256) -> ev.Hello:
     return ev.Hello(
         t=0.0,

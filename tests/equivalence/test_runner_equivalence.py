@@ -8,7 +8,8 @@ one GPU. So the match must be exact. Decision 0008 measured that a single
 near-tie allowance would hide.
 
 With a prefix hit (decision 0037), the reference is mlx-lm started from a prompt cache that
-holds the same prefix, so the match stays exact.
+holds the same prefix, so the match stays exact. After a forced preemption (decision 0038),
+it is mlx-lm restarted from the context the sequence held.
 
 Also E1's chat-template golden: ``MLXTokenizer.render`` gives each golden's
 prompt token IDs.
@@ -121,3 +122,111 @@ def test_a_prefix_hit_gives_mlx_lms_tokens_from_the_same_prompt_cache(
         if got != want:
             failures.append(divergence(case["id"], got, want, margins))
     assert not failures, "a prefix hit differs from mlx-lm's prompt cache:\n" + "\n".join(failures)
+
+
+def _restarted(
+    model: Any, tokenizer: Any, prompt: list[int], sampled: list[int], cached: int, max_tokens: int
+) -> tuple[list[int], list[float]]:
+    """mlx-lm's greedy tokens and top-2 margins, restarted from ``prompt + sampled`` (decision
+    0038). Its first ``cached`` tokens come from mlx-lm's own cache as its decode wrote them,
+    trimmed to them: the blocks a preempted sequence finds Cached."""
+    import mlx.core as mx
+    from mlx_lm.generate import generate_step
+    from mlx_lm.models.cache import make_prompt_cache, trim_prompt_cache
+
+    context = [*prompt, *sampled]
+    cache = make_prompt_cache(model)
+    if cached:
+        model(mx.array(prompt[:-1])[None], cache=cache)
+        for fed in context[len(prompt) - 1 : -1]:
+            model(mx.array([[fed]]), cache=cache)
+        trim_prompt_cache(cache, len(context) - 1 - cached)
+    eos = set(tokenizer.eos_token_ids)
+    tokens: list[int] = []
+    margins: list[float] = []
+    steps = generate_step(
+        mx.array(context[cached:]), model, max_tokens=max_tokens, prompt_cache=cache
+    )
+    for token, logprobs in steps:
+        top2 = mx.topk(logprobs.astype(mx.float32), 2)
+        margins.append(round(float(top2.max() - top2.min()), 4))
+        tokens.append(int(token))
+        if tokens[-1] in eos:
+            break
+    return tokens, margins
+
+
+def _preempted(
+    runner: "MLXRunner",
+    blocks: BlockManager,
+    seq: int,
+    prompt: tuple[int, ...],
+    after: int,
+    share: bool,
+) -> tuple[list[int], int]:
+    """Greedy tokens of a sequence the core preempts after ``after`` sampled tokens, as
+    ``Scheduler`` does: keys for its full blocks when ``share``, release, add, prefill its
+    context after the hits. Returns the tokens and the hits of the second prefill."""
+    eos = runner.info().eos_token_ids
+
+    def admitted(context: tuple[int, ...]) -> list[int]:
+        cached = blocks.allocate_prompt(seq, context, share=share)
+        runner.add(seq, GREEDY)
+        plan = PrefillPlan(seq, context[cached:], cached, blocks.table(seq))
+        out = list(runner.execute(plan).tokens)
+        blocks.cache_prompt(seq)
+        hits.append(cached)
+        return out
+
+    hits: list[int] = []
+    tokens = admitted(prompt)
+    while tokens[-1] not in eos and len(tokens) < TOKENS:
+        if len(tokens) == after:
+            if share:
+                blocks.cache_held(seq, (*prompt, *tokens[:-1]))
+            runner.release(seq, blocks.free(seq))
+            tokens += admitted((*prompt, *tokens))
+            continue
+        blocks.append_slot(seq)
+        decode = DecodePlan((seq,), (tokens[-1],), (blocks.table(seq),))
+        tokens += runner.execute(decode).tokens
+    runner.release(seq, blocks.free(seq))
+    return tokens, hits[-1]
+
+
+@pytest.mark.parametrize("share", [False, True], ids=["cache off", "cache on"])
+def test_a_preempted_sequence_continues_with_mlx_lms_tokens_restarted_from_its_context(
+    golden: dict[str, Any], mlx_loaded: "tuple[MLXRunner, MLXTokenizer]", share: bool
+) -> None:
+    """Rule 1 with a forced preemption (decision 0038). Plain mlx-lm is not the reference:
+    the re-prefill is a forward of another shape, which flips near-ties (0008, measured in
+    0038)."""
+    runner, tokenizer = mlx_loaded
+    failures = []
+    compared: set[int] = set()
+    for i, case in enumerate(golden["cases"]):
+        for after in (1, 8, 17):
+            # A pool of its own, so no run hits blocks that another run's prefill wrote.
+            blocks = BlockManager(num_blocks=64, block_size=runner.info().block_size)
+            prompt = tuple(case["prompt_ids"])
+            got, cached = _preempted(runner, blocks, 2000 + i, prompt, after, share)
+            if len(got) <= after:
+                continue  # it ended before the preemption
+            compared.add(after)
+            full = 16 * ((len(prompt) + after - 1) // 16)
+            assert cached == (full if share else 0), case["id"]
+            want, margins = _restarted(
+                runner.model,
+                tokenizer.wrapped,
+                case["prompt_ids"],
+                got[:after],
+                cached,
+                TOKENS - after,
+            )
+            if got[after:] != want:
+                name = f"{case['id']} preempted after {after}"
+                failures.append(divergence(name, got[after:], want, margins))
+    assert compared == {1, 8, 17}, "a preemption point was never reached"
+    assert not failures, "a preempted sequence differs from mlx-lm restarted:\n" + "\n".join(
+        failures
+    )

@@ -250,3 +250,23 @@ def test_two_instances_keep_separate_counts() -> None:
     a, b = Metrics(), Metrics()
     a.observe([_finished("a", "stop", 3, 20.0)], 0)
     assert _value(_samples(b), "ullm_requests_total", finish_reason="stop") == 0
+
+
+def test_the_prefill_of_a_preempted_request_counts_the_token_it_samples() -> None:
+    """Decision 0038: it samples the next token, and no second first token says so."""
+    m = Metrics()
+    m.observe(
+        [
+            _step("prefill", ["a"], 4, 1.0),
+            ev.ReqFirstToken(t=1.0, rid="a", ttft_ms=1.0),
+            _step("decode", ["a"], 1, 1.0),
+            ev.ReqPreempted(t=2.0, rid="a", completion_tokens=2, blocks_freed=1),
+            ev.ReqAdmitted(t=3.0, rid="a", queue_ms=1.0),
+            _step("prefill", ["a"], 6, 1.0),
+            _step("decode", ["a"], 1, 1.0),
+            ev.ReqPreempted(t=4.0, rid="b", completion_tokens=1, blocks_freed=1),
+            ev.ReqAborted(t=5.0, rid="b", reason="client_disconnect", completion_tokens=1),
+        ],
+        0,
+    )
+    assert _value(_samples(m), "ullm_generation_tokens_total") == 4

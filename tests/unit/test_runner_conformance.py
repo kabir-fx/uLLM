@@ -1,4 +1,4 @@
-"""C3 v3: every runner keeps the protocol's invariants (decisions 0008 and 0037).
+"""C3 v4: every runner keeps the protocol's invariants (decisions 0008, 0037 and 0038).
 
 The same checks run on ``FakeRunner`` everywhere and on ``MLXRunner`` where
 MLX and the model are present, so the core can be tested on the fake and trust
@@ -113,6 +113,29 @@ def test_a_released_sequence_is_gone_and_its_id_reusable(runner: Runner, plans: 
         runner.release(1, plans.release(1))
     runner.add(1, GREEDY)
     assert runner.execute(plans.prefill(seq=1, token_ids=(5, 6, 7), start=0)).tokens == first.tokens
+
+
+def test_a_sequence_released_and_added_again_continues_from_its_context(
+    runner: Runner, plans: Plans
+) -> None:
+    """C3 v4, preemption (0038): its first block, filled by a decode, stays Cached, and a
+    prefill of the rest of its context samples the token the next decode would have."""
+
+    def decoded(steps: int) -> list[int]:
+        runner.add(1, GREEDY)
+        out = list(runner.execute(plans.prefill(seq=1, token_ids=(5, 6, 7), start=0)).tokens)
+        for _ in range(steps):
+            out += runner.execute(plans.decode(seqs=(1,), token_ids=(out[-1],))).tokens
+        return out
+
+    t1, t2, t3, t4 = decoded(3)  # never preempted
+    runner.release(1, plans.release(1))
+    assert decoded(2) == [t1, t2, t3]
+    cached, last = plans.table(1)
+    runner.release(1, (last,))
+    runner.add(1, GREEDY)
+    resumed = PrefillPlan(seq=1, token_ids=(t2, t3), start=4, blocks=(cached, last))
+    assert runner.execute(resumed).tokens == (t4,)
 
 
 # Invariant 2: contiguous positions and limits

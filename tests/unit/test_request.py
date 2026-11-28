@@ -163,7 +163,6 @@ def test_plans_feed_the_prompt_then_the_last_token() -> None:
     )
     assert req.kv_tokens == 0
     req.append(9, 12.0)
-    assert req.prefilled == 3
     assert req.kv_tokens == 3
     assert req.decode_input() == 9
     req.append(8, 13.0)
@@ -214,3 +213,67 @@ def test_the_ticket_fields_are_carried() -> None:
     assert events == [
         ev.ReqArrived(t=0.0, rid="r1-9", prompt_tokens=1, max_tokens=1, tenant="acme")
     ]
+
+
+def _running_with(events: list[ev.Event], tokens: tuple[int, ...], cached: int = 0) -> Request:
+    req = _request(events, max_tokens=5)
+    req.admit(11.0, cached=cached)
+    for i, token in enumerate(tokens):
+        req.append(token, 12.0 + i)
+    return req
+
+
+def test_a_preempted_request_waits_again_and_holds_no_kv() -> None:
+    events: list[ev.Event] = []
+    req = _running_with(events, (1, 2, 3))
+    req.preempt(20.0, blocks_freed=2)
+    assert req.state is S.WAITING
+    assert req.kv_tokens == 0
+    assert req.context == (5, 6, 7, 1, 2, 3)
+    assert events[-1] == ev.ReqPreempted(t=20.0, rid="r1-0", completion_tokens=3, blocks_freed=2)
+
+
+@pytest.mark.parametrize("state", [S.WAITING, S.PREFILLING, S.PREEMPTED, S.FINISHED, S.ABORTED])
+def test_only_a_running_request_can_be_preempted(state: RequestState) -> None:
+    req, events = _in_state(state)
+    seen = len(events)
+    with pytest.raises(IllegalTransition):
+        req.preempt(20.0, blocks_freed=0)
+    assert req.state is state
+    assert len(events) == seen
+
+
+def test_a_resumed_request_prefills_its_context_and_continues_its_reply() -> None:
+    """Decision 0038: the re-prefill samples the next token, with no second first token."""
+    events: list[ev.Event] = []
+    req = _running_with(events, (1, 2, 3))
+    req.preempt(20.0, blocks_freed=1)
+    req.admit(23.0, cached=4)
+    admitted = events[-1]
+    assert admitted == ev.ReqAdmitted(t=23.0, rid="r1-0", queue_ms=3.0, cached_tokens=4)
+    assert req.prefill_plan(blocks=(8, 9)) == PrefillPlan(
+        seq=4, token_ids=(2, 3), start=4, blocks=(8, 9)
+    )
+    assert req.kv_tokens == 4
+    chunk = req.append(4, 25.0)
+    assert (chunk.text, chunk.finish_reason) == (" t4", None)
+    assert req.state is S.RUNNING
+    assert req.kv_tokens == 6  # the prompt and 1, 2, 3: token 4 is fed by the next decode
+    assert req.decode_input() == 4
+    req.append(EOS, 26.0)
+    assert [e.type for e in events].count("req.first_token") == 1
+    finished = events[-1]
+    assert isinstance(finished, ev.ReqFinished)
+    assert finished.usage == ev.TokenUsage(prompt_tokens=3, completion_tokens=5, cached_tokens=0)
+    assert finished.timings == ev.Timings(queue_ms=1.0, ttft_ms=2.0, tpot_ms=3.5, e2e_ms=16.0)
+
+
+def test_usage_reports_the_first_admissions_hits_after_a_preemption() -> None:
+    events: list[ev.Event] = []
+    req = _running_with(events, (1,), cached=2)
+    req.preempt(20.0, blocks_freed=0)
+    req.admit(21.0, cached=0)
+    req.append(EOS, 22.0)
+    finished = events[-1]
+    assert isinstance(finished, ev.ReqFinished)
+    assert finished.usage.cached_tokens == 2

@@ -142,7 +142,7 @@ export class TelemetryStore {
       case "req.admitted":
         this.update(event.rid, (r) => {
           r.state = "prefilling";
-          r.cachedTokens = event.cached_tokens;
+          r.cachedTokens ??= event.cached_tokens; // a re-admission after a preemption keeps the first (0038)
         });
         return;
       case "req.first_token":

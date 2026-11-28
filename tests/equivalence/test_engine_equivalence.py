@@ -7,13 +7,17 @@ another shape and can flip a near-tie, so each token is scored by mlx-lm on uLLM
 prefix: it must be in mlx-lm's top 2 and within ``BATCH_NEAR_TIE`` of its best.
 
 With the prefix cache on (decision 0037), every prompt runs twice, and the second run hits.
-Its reference is mlx-lm started from a prompt cache that holds the same prefix."""
+Its reference is mlx-lm started from a prompt cache that holds the same prefix.
+
+With a pool the goldens outgrow (decision 0038), requests are preempted and prefill their
+context again; their tokens meet the same near-tie rule."""
 
 import asyncio
 import json
 import os
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any, Literal
 
 import pytest
 from tests.equivalence.divergence import divergence
@@ -77,11 +81,25 @@ def _through_the_engine(
 ) -> list[tuple[list[int], int]]:
     """Each case's greedy tokens and cached tokens, all submitted at once; checks the run's
     own invariants."""
+    config = EngineConfig(max_num_seqs=max_num_seqs, prefix_cache=prefix_cache)
+    replies, recording, _ = _run(runner, tokenizer, cases, config)
+    assert max(len(seqs) for seqs, _ in recording.steps) == max_num_seqs
+    assert recording.adds == recording.releases == len(cases)
+    return replies
+
+
+def _run(
+    runner: "MLXRunner",
+    tokenizer: "MLXTokenizer",
+    cases: list[dict[str, Any]],
+    config: EngineConfig,
+) -> tuple[list[tuple[list[int], int]], RecordingRunner, list[ev.Event]]:
+    """Each case's greedy tokens and first cached tokens, all submitted at once; checks that
+    every reply finished and the trace."""
     recording = RecordingRunner(runner)
     events: list[ev.Event] = []
 
     async def main() -> list[tuple[str, list[Output]]]:
-        config = EngineConfig(max_num_seqs=max_num_seqs, prefix_cache=prefix_cache)
         engine = EngineClient.start(recording, tokenizer.detokenizer, config, events.append)
         streams = [
             engine.submit(tuple(case["prompt_ids"]), GREEDY, max_tokens=TOKENS) for case in cases
@@ -97,12 +115,13 @@ def _through_the_engine(
 
     replies = asyncio.run(main())
     assert all(isinstance(outputs[-1], Finished) for _, outputs in replies)
-    assert max(len(seqs) for seqs, _ in recording.steps) == max_num_seqs
     assert check_trace(frames_from(events, "r1")).problems == []
-    assert recording.adds == recording.releases == len(cases)
     sampled = tokens_by_rid(events, recording.steps)
-    cached = {e.rid: e.cached_tokens for e in events if isinstance(e, ev.ReqAdmitted)}
-    return [(sampled[rid], cached[rid]) for rid, _ in replies]
+    cached: dict[str, int] = {}
+    for e in events:
+        if isinstance(e, ev.ReqAdmitted):
+            cached.setdefault(e.rid, e.cached_tokens)
+    return [(sampled[rid], cached[rid]) for rid, _ in replies], recording, events
 
 
 @pytest.mark.parametrize("max_num_seqs", [1, 2, 4, 8])
@@ -167,3 +186,51 @@ def test_a_prompt_run_twice_with_the_cache_on_matches_mlx_lm_from_the_same_prefi
             misses = _forced_misses(runner.model, case["prompt_ids"], got, cached)
             failures += [f"{name}, {m}" for m in misses]
     assert not failures, "the engine with a prefix hit differs from mlx-lm:\n" + "\n".join(failures)
+
+
+@pytest.mark.parametrize("max_num_seqs", [2, 4, 8])
+def test_greedy_tokens_through_a_pool_that_forces_preemptions_meet_the_near_tie_rule(
+    mlx_loaded: "tuple[MLXRunner, MLXTokenizer]", max_num_seqs: int
+) -> None:
+    """Rule 1 with a forced preemption through the loop (decision 0038). Preemption needs two
+    rows, so decision 0021's rule applies, scored on uLLM's own prefix. The runner reports a
+    short ``max_model_len``, so the engine accepts a pool that the short goldens outgrow."""
+    import dataclasses
+
+    from scripts.make_goldens import golden_path
+
+    from ullm.runner.mlx_runner import MLXRunner
+
+    runner, tokenizer = mlx_loaded
+    cases: list[dict[str, Any]] = json.loads(golden_path(DEFAULT_MODEL).read_text())["cases"]
+    short = [c for c in cases if len(c["prompt_ids"]) < 64]
+    assert len(short) >= max_num_seqs
+    block = runner.info().block_size
+    tokens = -(-(max(len(c["prompt_ids"]) for c in short) + TOKENS) // block) * block
+    info = dataclasses.replace(runner.info(), max_model_len=tokens)
+    assert info.kv_bytes_per_token is not None
+    config = EngineConfig(max_num_seqs=max_num_seqs, kv_pool_bytes=tokens * info.kv_bytes_per_token)
+    layouts = {}
+    runs: list[tuple[Literal["blocks", "contiguous"], bool]] = [
+        ("blocks", True),
+        ("blocks", False),
+        ("contiguous", False),
+    ]
+    for kv, cache in runs:
+        small = MLXRunner(runner.model, info, kv=kv)
+        layouts[kv, cache] = _run(small, tokenizer, short, replace(config, prefix_cache=cache))
+    assert layouts["blocks", False][0] == layouts["contiguous", False][0], (
+        "the block layout differs from the contiguous layout"
+    )
+    eos = runner.info().eos_token_ids
+    failures = []
+    for (kv, cache), (replies, recording, events) in layouts.items():
+        preempted = sum(isinstance(e, ev.ReqPreempted) for e in events)
+        assert preempted > 0, f"{kv}, cache {cache}: the pool never ran short"
+        assert recording.adds == recording.releases == len(short) + preempted
+        for (got, _), case in zip(replies, short, strict=True):
+            name = f"{case['id']} ({kv}, cache {cache})"
+            assert len(got) == TOKENS or got[-1] in eos, f"{name} stopped early"
+            misses = _forced_misses(runner.model, case["prompt_ids"], got)
+            failures += [f"{name}, {m}" for m in misses]
+    assert not failures, "the engine with preemptions differs from mlx-lm:\n" + "\n".join(failures)

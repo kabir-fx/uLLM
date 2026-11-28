@@ -1,5 +1,7 @@
 """Rule 1 over HTTP: greedy replies from the server, on the real model, are the text of
-mlx-lm's tokens, on this machine (decision 0011)."""
+mlx-lm's tokens, on this machine (decision 0011). The server runs its default, the prefix
+cache on, so each streamed reply repeats a prompt and hits: its reference is mlx-lm from a
+prompt cache that holds the same prefix (decision 0036)."""
 
 import json
 import os
@@ -44,10 +46,18 @@ def test_greedy_replies_over_http_are_mlx_lms_text(
     app = create_app(runner, tokenizer, ServeConfig(served_model=DEFAULT_MODEL.repo))
     with TestClient(app, base_url="http://127.0.0.1") as http:
         for case in golden:
-            want, _, finish = reference(runner.model, tokenizer.wrapped, case["prompt_ids"], TOKENS)
-            detokenizer = tokenizer.detokenizer()
-            want_text = "".join(detokenizer.add(t) for t in want if t not in eos)
-            want_text += detokenizer.flush()
+
+            def text_of(tokens: list[int]) -> str:
+                detokenizer = tokenizer.detokenizer()
+                return "".join(detokenizer.add(t) for t in tokens if t not in eos) + (
+                    detokenizer.flush()
+                )
+
+            ids = case["prompt_ids"]
+            want, _, finish = reference(runner.model, tokenizer.wrapped, ids, TOKENS)
+            want_text = text_of(want)
+            hit = 16 * ((len(ids) - 1) // 16)
+            warm, _, _ = reference(runner.model, tokenizer.wrapped, ids, TOKENS, cached=hit)
             request = {
                 "model": DEFAULT_MODEL.repo,
                 "messages": messages[case["id"]],
@@ -62,11 +72,12 @@ def test_greedy_replies_over_http_are_mlx_lms_text(
                 choice["finish_reason"],
                 usage["prompt_tokens"],
                 usage["completion_tokens"],
+                usage["prompt_tokens_details"]["cached_tokens"],
             )
-            if got != (want_text, finish, len(case["prompt_ids"]), len(want)):
+            if got != (want_text, finish, len(ids), len(want), 0):
                 failures.append(f"{case['id']}: {got!r}")
-            if _streamed_text(http, request) != (want_text, True):
-                failures.append(f"{case['id']} streamed differs")
+            if _streamed_text(http, request) != (text_of(warm), True):
+                failures.append(f"{case['id']} streamed, cached {hit}, differs")
     assert not failures, "the server differs from mlx-lm:\n" + "\n".join(failures)
 
 

@@ -109,11 +109,13 @@ class Scheduler:
     def _fits(self, req: Request) -> bool:
         """The working tensor pads every row to the longest reservation, so each row reserves
         its most there (decision 0020). The pool needs only the context after prefix hits,
-        and one spare block per row so the next decode preempts nobody (decision 0038)."""
+        and one spare block per row so the next decode preempts nobody (decision 0038). A row
+        alone needs no spare: the pool holds a whole ``max_model_len`` request (0035)."""
         batch = (*self._running, req)
         longest = max(r.kv_reservation for r in batch)
+        spare = len(batch) if self._running else 0
         return (
             len(batch) <= self._max_num_seqs
             and len(batch) * longest <= self._max_kv_slots
-            and self._blocks.prompt_fits(req.context, self._prefix_cache, spare=len(batch))
+            and self._blocks.prompt_fits(req.context, self._prefix_cache, spare)
         )

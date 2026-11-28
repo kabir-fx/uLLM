@@ -74,11 +74,12 @@ class SeqLedger:
                         f"sequence {seq} is decoding; a prefill comes before its first decode "
                         "(0019)"
                     )
-                if start != live.held:
+                if start != live.held and not self._is_prefix_hit(live, start):
                     raise ValueError(
                         f"sequence {seq} holds {live.held} tokens; prefill start {start}"
+                        + ("" if self._info.prefix_caching else " (no prefix caching)")
                     )
-                growth = {seq: live.held + len(token_ids)}
+                growth = {seq: start + len(token_ids)}
                 tables = {seq: blocks}
             case DecodePlan(seqs=seqs, token_ids=token_ids, blocks=blocks):
                 growth = {seq: self.held(seq) + 1 for seq in seqs}
@@ -112,6 +113,9 @@ class SeqLedger:
                     f"{-(-held // size)} blocks of {size}; the plan names {len(tables[seq])}"
                 )
         return growth
+
+    def _is_prefix_hit(self, live: _Live, start: int) -> bool:
+        return self._info.prefix_caching and live.held == 0 and start % self._info.block_size == 0
 
     def _live(self, seq: SeqId) -> SeqId:
         if seq not in self._seqs:

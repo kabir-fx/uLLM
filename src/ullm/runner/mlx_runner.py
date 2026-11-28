@@ -4,6 +4,7 @@ Only the engine thread calls ``MLXRunner`` (rule 2). ``MLXTokenizer`` holds no
 MLX arrays, so other threads may call it.
 """
 
+import dataclasses
 import secrets
 import time
 from collections.abc import Mapping, Sequence
@@ -147,6 +148,7 @@ class MLXRunner:
         """``kv`` is the layout: blocks (decision 0033), or E7 alone, the reference that the
         equivalence tests compare it against (rule 1)."""
         self.model = model  # an mlx-lm model module: model(inputs, cache=[one per layer])
+        info = dataclasses.replace(info, prefix_caching=info.prefix_caching and kv == "blocks")
         self._info = info
         self._ledger = SeqLedger(info)
         n_layers = len(model.layers)

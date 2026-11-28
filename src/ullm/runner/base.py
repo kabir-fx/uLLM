@@ -1,4 +1,4 @@
-"""C3: the runner protocol, v2 (decisions 0003, 0008 and 0034).
+"""C3: the runner protocol, v3 (decisions 0003, 0008, 0034 and 0036).
 
 The boundary between the core, which makes every decision, and the runner,
 which owns every tensor. The core says which sequences run and which tokens
@@ -12,6 +12,10 @@ Invariants every runner keeps, and every caller may rely on:
    an unknown id, raises ``ValueError``.
 2. Positions are contiguous. A ``PrefillPlan`` starts at the number of tokens
    the runner holds for the sequence; a ``DecodePlan`` row appends one token.
+   One exception, a prefix hit: when ``prefix_caching`` is true, a sequence's
+   first prefill may start at a multiple of ``block_size``. Its first ``start``
+   tokens are then in its table's first ``start // block_size`` blocks, which
+   another sequence filled.
    No sequence grows past ``max_model_len``, and every token ID is in
    ``[0, vocab_size)``. A violation raises ``ValueError`` before any forward
    pass and changes nothing. Plans, ``SamplingParams``, ``add`` and ``release``
@@ -99,6 +103,7 @@ class RunnerInfo:
     max_model_len: int
     block_size: int = 16  # tokens per KV block; the core sizes its block tables by it
     kv_bytes_per_token: int | None = None  # None: no real KV, so no pool from bytes (0035)
+    prefix_caching: bool = True  # a first prefill may start after shared blocks (0036)
 
 
 @dataclass(frozen=True, slots=True)

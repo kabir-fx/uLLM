@@ -122,6 +122,22 @@ def test_the_block_layout_gives_the_contiguous_layouts_tokens(
     assert blocks == _batched(MLXRunner(loaded.model, info, kv="contiguous"), orders)
 
 
+def test_only_the_block_layout_serves_prefix_hits() -> None:
+    """E7's layout ignores block ids, so it cannot read another sequence's blocks (0036)."""
+    from ullm.runner.mlx_runner import MLXRunner
+
+    class Stub:
+        layers: ClassVar[list[Any]] = []
+
+    info = RunnerInfo("stub", QWEN3_VOCAB, frozenset(), max_model_len=8)
+    assert MLXRunner(Stub(), info, kv="blocks").info().prefix_caching
+    contiguous = MLXRunner(Stub(), info, kv="contiguous")
+    assert not contiguous.info().prefix_caching
+    contiguous.add(1, GREEDY)
+    with pytest.raises(ValueError, match="prefix caching"):
+        contiguous.execute(PrefillPlan(seq=1, token_ids=(1,), start=16, blocks=(0, 1)))
+
+
 def test_greedy_picks_the_argmax_of_log_probabilities_not_of_logits(plans: Plans) -> None:
     import mlx.core as mx
 

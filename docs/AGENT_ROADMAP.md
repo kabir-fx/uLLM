@@ -291,7 +291,7 @@ Freeze these early. Lanes depend on them and nothing else.
 
 **C1 OpenAI-compatible API.**
 
-- `POST /v1/chat/completions`. Fields: `model`, `messages`, `stream`, `stream_options.include_usage`, `max_tokens` and `max_completion_tokens`, `temperature`, `top_p`, `stop`, `seed`. Extensions: `top_k`, `chat_template_kwargs` (for `enable_thinking`), `cache_salt` (E12, a non-empty string; absent or null is the shared namespace). Added later: `tools`, `tool_choice` (A2), `response_format` (A3).
+- `POST /v1/chat/completions`. Fields: `model`, `messages`, `stream`, `stream_options.include_usage`, `max_tokens` and `max_completion_tokens`, `temperature`, `top_p`, `stop`, `seed`. Extensions: `top_k`, `chat_template_kwargs` (for `enable_thinking`), `cache_salt` (E12, a string of 1 to 256 characters; absent or null is the shared namespace). Added later: `tools`, `tool_choice` (A2), `response_format` (A3).
 - Non-streaming reply: one JSON with `choices[0].message`, `finish_reason` and `usage`.
 - Streaming reply: SSE events in this order: a delta with the role, one content delta per decoded chunk, a final delta with `finish_reason`, a usage chunk with empty `choices` when `include_usage` is set, then `data: [DONE]`.
 - `usage` is exact, counted by the engine. `prompt_tokens_details.cached_tokens` reports prefix-cache hits from M3.

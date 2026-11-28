@@ -28,7 +28,7 @@ A client can send `cache_salt` with a chat request. Requests with different salt
 1. `prefix_keys`, in `src/ullm/core/block_manager.py`, starts the key chain from a root. No salt gives the old root of zero bytes. A salt gives a blake2b digest of the salt.
 2. `BlockManager.allocate_prompt` stores the salt on the sequence's table. `cache_held` uses that stored salt. So the keys of one sequence always come from one salt.
 3. `Submit` and `Request`, in `src/ullm/core/`, carry the salt. The `Scheduler` gives it to the block manager.
-4. `ChatCompletionRequest`, in `src/ullm/server/schemas.py`, accepts `cache_salt`. An empty string gets a 400 reply.
+4. `ChatCompletionRequest`, in `src/ullm/server/schemas.py`, accepts `cache_salt` of 1 to 256 characters. Another value gets a 400 reply.
 5. The salt goes in no event, log, metric or reply.
 6. `scripts/side_channel.py` runs the attack against a real server. It writes its results to `bench/results/m3/side-channel/`.
 
@@ -61,7 +61,7 @@ This slice opens the per-tenant salt of M8.
 
 - **The salt seeds the root of the key chain.** This beat a table indexed by salt and key, and one pool for each salt. E10 and decision 0037 name the root, and it adds no state.
 - **The table keeps the salt.** This beat a salt argument on `cache_held`. A caller then cannot mix two salts in one sequence.
-- **No length limit on the salt.** The body limit bounds it already.
+- **A limit of 256 characters on the salt.** The review found that the engine hashes the salt again on each step while its request waits. Without a limit, a 6 MB salt cost 4.4 ms each time.
 
 Open questions, with my recommended answers:
 

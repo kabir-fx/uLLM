@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from importlib.metadata import version
 from queue import Empty, SimpleQueue
-from typing import Literal
+from typing import Final, Literal
 
 from ullm.core.block_manager import KvUsage
 from ullm.core.request import AbortReason, Emit, Request, RequestState
@@ -29,6 +29,20 @@ from ullm.telemetry import events as ev
 from ullm.telemetry.bus import TelemetryClock
 
 _log = logging.getLogger(__name__)
+
+
+# Each scheduling attempt hashes the salt again while its request waits (decision 0039).
+MAX_CACHE_SALT: Final = 256
+
+
+def _hashable_salt(salt: object) -> bool:
+    if type(salt) is not str or not 1 <= len(salt) <= MAX_CACHE_SALT:
+        return False
+    try:
+        salt.encode()
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,10 +76,10 @@ class Submit:
             value = getattr(self, name)
             if value is not None and type(value) is not str:
                 raise ValueError(f"{name} must be a str or None, got {value!r}")
-        if self.cache_salt is not None and (
-            type(self.cache_salt) is not str or not self.cache_salt
-        ):
-            raise ValueError("cache_salt must be a non-empty str or None")
+        if self.cache_salt is not None and not _hashable_salt(self.cache_salt):
+            raise ValueError(
+                f"cache_salt must be None or a str of 1 to {MAX_CACHE_SALT} chars that encodes"
+            )
 
 
 @dataclass(frozen=True, slots=True)

@@ -3,16 +3,34 @@
 The manager owns every block table. A block is Free (no contents), In use
 (ref count >= 1, never evicted) or Cached (ref count 0, contents and key kept
 for a later prefix hit, evicted least recently cached first). Keys are E10's
-chained prefix hashes; this module only stores them.
+chained prefix hashes (decision 0036).
 """
 
+import hashlib
+import struct
 from collections import OrderedDict, deque
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ullm.runner.base import BlockId, SeqId
 
 BlockKey = int
+
+
+def prefix_keys(tokens: Sequence[int], block_size: int) -> list[BlockKey]:
+    """One key per full block, each over the key before it: a key names the whole prefix.
+
+    A cryptographic digest, because prompts come from clients and a collision would let
+    one request read another's KV (decision 0036). M3-T7 seeds the root from the salt.
+    """
+    keys = []
+    prev = bytes(16)
+    for end in range(block_size, len(tokens) + 1, block_size):
+        h = hashlib.blake2b(prev, digest_size=16)
+        h.update(struct.pack(f"<{block_size}I", *tokens[end - block_size : end]))
+        prev = h.digest()
+        keys.append(int.from_bytes(prev, "little"))
+    return keys
 
 
 class OutOfBlocks(Exception):
@@ -45,6 +63,7 @@ class KvUsage:
 class _Table:
     blocks: list[BlockId]
     num_tokens: int
+    prompt_keys: list[BlockKey] = field(default_factory=list)  # registered by cache_prompt
 
 
 class BlockManager:
@@ -113,6 +132,31 @@ class BlockManager:
             self._refs[block] += 1
         new = [self._take() for _ in range(self._blocks_for(num_tokens) - len(shared))]
         self._tables[seq] = _Table([*shared, *new], num_tokens)
+
+    def allocate_prompt(self, seq: SeqId, prompt: Sequence[int], share: bool) -> int:
+        """A table for ``prompt`` whose leading blocks are prefix hits; returns the cached tokens.
+
+        Hits stop before the last prompt token, so the prefill computes the next-token
+        logits in a block of the sequence's own (decision 0036). Without ``share``,
+        nothing is looked up and ``cache_prompt`` registers nothing.
+        """
+        keys = prefix_keys(prompt, self.block_size) if share else []
+        hits = []
+        for key in keys[: (len(prompt) - 1) // self.block_size]:
+            block = self._block_of.get(key)
+            if block is None:
+                break
+            hits.append(block)
+        self.allocate(seq, len(prompt), hits)
+        self._tables[seq].prompt_keys = keys
+        return len(hits) * self.block_size
+
+    def cache_prompt(self, seq: SeqId) -> None:
+        """Gives the full prompt blocks their keys: call it only once their KV is written."""
+        table = self._tables[seq]
+        for index, key in enumerate(table.prompt_keys):
+            if table.blocks[index] not in self._key_of:
+                self.register(seq, index, key)
 
     def can_append(self, seq: SeqId) -> bool:
         has_slot = self._tables[seq].num_tokens % self.block_size != 0

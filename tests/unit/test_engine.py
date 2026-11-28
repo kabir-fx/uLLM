@@ -59,6 +59,8 @@ def _submit(**changes: Any) -> Submit:
         ({"stop": ("",)}, "stop"),
         ({"trace": 1}, "trace"),
         ({"tenant": b"acme"}, "tenant"),
+        ({"cache_salt": ""}, "cache_salt"),
+        ({"cache_salt": b"a"}, "cache_salt"),
     ],
     ids=repr,
 )
@@ -68,7 +70,7 @@ def test_a_malformed_submit_is_refused(changes: dict[str, Any], field: str) -> N
 
 
 def test_a_well_formed_submit_is_built() -> None:
-    assert _submit(trace="00-a-b-01", tenant="acme").prompt == (1, 2)
+    assert _submit(trace="00-a-b-01", tenant="acme", cache_salt="a").prompt == (1, 2)
 
 
 # --- the loop ---------------------------------------------------------------------
@@ -696,3 +698,57 @@ def test_a_legal_request_that_fills_the_smallest_pool_finishes() -> None:
         config=EngineConfig(kv_pool_bytes=INFO.max_model_len),
     )
     assert isinstance(_ends_once(ran.outputs["r1-0"]), Finished)
+
+
+# --- the cache salt (decision 0039) -----------------------------------------------
+
+
+def test_a_repeated_prompt_hits_only_under_its_own_salt() -> None:
+    salts = ["a", "b", "a", None, None]
+    ran = _run([_submit(rid=f"r1-{i}", prompt=LONG, cache_salt=s) for i, s in enumerate(salts)])
+    assert [_finished(ran, f"r1-{i}").cached_tokens for i in range(5)] == [0, 0, 32, 0, 32]
+
+
+def _preempting_run(probes: list[Submit]) -> Ran:
+    """Two requests with salt "a" overflow a 16-block pool, so the newer is preempted.
+    The pool then holds every block the victim keyed, so ``probes``, sent once both end,
+    find them unless their salt keeps them out."""
+    submits = [
+        _submit(rid=f"r1-{i}", prompt=(i + 1, 2), max_tokens=140, cache_salt="a") for i in range(2)
+    ]
+    ended = 0
+
+    def probe_after_the_two(
+        batch: Sequence[tuple[str, Output]], inbound: "SimpleQueue[Ticket]"
+    ) -> None:
+        nonlocal ended
+        before = ended
+        ended += sum(isinstance(o, Finished | Failed) for _, o in batch)
+        if before < 2 <= ended:
+            for probe in probes:
+                inbound.put(probe)
+        if ended == 2 + len(probes):
+            inbound.put(Shutdown())
+
+    return _run(
+        list(submits),
+        probe_after_the_two,
+        runner=FakeRunner(POOL_INFO, FAST, sleep=lambda s: None),
+        config=EngineConfig(max_num_seqs=2, kv_pool_bytes=256),
+    )
+
+
+def test_a_preempted_requests_decode_blocks_hit_only_under_its_salt() -> None:
+    """The prompts are two tokens, so every hit is a block that decode filled (0038)."""
+    first = _preempting_run([])
+    victim = next(e.rid for e in first.events if isinstance(e, ev.ReqPreempted))
+    sampled = tokens_by_rid(first.events, first.runner.steps)[victim]
+    context = (int(victim[-1]) + 1, 2, *sampled[:31])  # two full blocks and one token
+    probes = [
+        _submit(rid=f"r1-{2 + i}", prompt=context, max_tokens=1, cache_salt=salt)
+        for i, salt in enumerate(["b", None, "a"])
+    ]
+    ran = _preempting_run(probes)
+    assert next(e.rid for e in ran.events if isinstance(e, ev.ReqPreempted)) == victim
+    # The "a" probe runs last, so its two blocks were Cached for the other two probes.
+    assert [_finished(ran, p.rid).cached_tokens for p in probes] == [0, 0, 32]

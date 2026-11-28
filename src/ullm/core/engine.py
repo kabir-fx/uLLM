@@ -42,6 +42,7 @@ class Submit:
     stop: tuple[str, ...]
     trace: str | None = None  # W3C traceparent, carried across the thread boundary (C4)
     tenant: str | None = None  # DEC-9 hook; set from M8
+    cache_salt: str | None = None  # the prefix-cache namespace; None is the shared one (0039)
 
     def __post_init__(self) -> None:
         if type(self.rid) is not str or not self.rid:
@@ -61,6 +62,10 @@ class Submit:
             value = getattr(self, name)
             if value is not None and type(value) is not str:
                 raise ValueError(f"{name} must be a str or None, got {value!r}")
+        if self.cache_salt is not None and (
+            type(self.cache_salt) is not str or not self.cache_salt
+        ):
+            raise ValueError("cache_salt must be a non-empty str or None")
 
 
 @dataclass(frozen=True, slots=True)

@@ -92,6 +92,10 @@ class Request:
         return self._ticket.tenant
 
     @property
+    def cache_salt(self) -> str | None:
+        return self._ticket.cache_salt
+
+    @property
     def state(self) -> RequestState:
         return self._state
 

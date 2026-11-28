@@ -1,4 +1,4 @@
-# 0036: Prefix caching: the block manager hashes prompts, and blocks join the cache after their prefill
+# 0037: Prefix caching: the block manager hashes prompts, and blocks join the cache after their prefill
 
 **Status:** accepted · **Task:** M3-T5 (E10)
 

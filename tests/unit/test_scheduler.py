@@ -315,7 +315,7 @@ def test_a_request_decodes_to_its_reservation_in_a_pool_that_holds_exactly_it() 
     assert scheduler.kv_usage().free == 0
 
 
-# Prefix caching (decision 0036): 4-token blocks
+# Prefix caching (decision 0037): 4-token blocks
 
 PROMPT = tuple(range(10, 20))  # two full blocks and two tokens
 

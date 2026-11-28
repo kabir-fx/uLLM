@@ -67,7 +67,7 @@ def reference(
 
     With ``cached``, mlx-lm starts from a prompt cache that holds the first ``cached``
     tokens, made as uLLM's first prefill of the prompt makes them: one forward of all but
-    the last token (decision 0036).
+    the last token (decision 0037).
     """
     generate_step = import_module("mlx_lm.generate").generate_step
     eos = set(tokenizer.eos_token_ids)

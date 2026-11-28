@@ -1,6 +1,6 @@
 """Q2 for E8 (decision 0032): random allocate, share, append, register, preempt, free and
 evict sequences, with every invariant checked after each operation. E10's prompts
-(decision 0036) draw tokens from two values, so their prefixes repeat often.
+(decision 0037) draw tokens from two values, so their prefixes repeat often.
 
 The model knows each sequence's token count, which key each of its blocks was given,
 and the order in which blocks became Cached, so it can tell when the manager hands

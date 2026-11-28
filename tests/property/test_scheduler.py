@@ -2,7 +2,7 @@
 on ``FakeRunner`` ends every request, admits first come first served within ``max_num_seqs``,
 the padded KV slot budget and the block pool, and leaks nothing. Prompts of one variant
 share prefixes, and each script runs with the prefix cache on and off: the outputs are the
-same, and no sequence writes a block another holds (decision 0036)."""
+same, and no sequence writes a block another holds (decision 0037)."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace

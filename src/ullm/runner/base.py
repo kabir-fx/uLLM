@@ -1,4 +1,4 @@
-"""C3: the runner protocol, v3 (decisions 0003, 0008, 0034 and 0036).
+"""C3: the runner protocol, v3 (decisions 0003, 0008, 0034 and 0037).
 
 The boundary between the core, which makes every decision, and the runner,
 which owns every tensor. The core says which sequences run and which tokens
@@ -103,7 +103,7 @@ class RunnerInfo:
     max_model_len: int
     block_size: int = 16  # tokens per KV block; the core sizes its block tables by it
     kv_bytes_per_token: int | None = None  # None: no real KV, so no pool from bytes (0035)
-    prefix_caching: bool = True  # a first prefill may start after shared blocks (0036)
+    prefix_caching: bool = True  # a first prefill may start after shared blocks (0037)
 
 
 @dataclass(frozen=True, slots=True)

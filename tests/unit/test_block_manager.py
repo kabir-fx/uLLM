@@ -286,7 +286,7 @@ def test_an_idle_pool_wastes_nothing() -> None:
     assert (usage.free, usage.in_use, usage.empty_slots, usage.waste_ratio) == (2, 0, 0, 0.0)
 
 
-# E10 (decision 0036): chained prefix keys, prompt allocation and caching after the prefill.
+# E10 (decision 0037): chained prefix keys, prompt allocation and caching after the prefill.
 
 
 def test_a_key_stands_for_the_whole_prefix_not_one_block() -> None:

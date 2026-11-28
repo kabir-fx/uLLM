@@ -1,7 +1,7 @@
 """Rule 1 over HTTP: greedy replies from the server, on the real model, are the text of
 mlx-lm's tokens, on this machine (decision 0011). The server runs its default, the prefix
 cache on, so each streamed reply repeats a prompt and hits: its reference is mlx-lm from a
-prompt cache that holds the same prefix (decision 0036)."""
+prompt cache that holds the same prefix (decision 0037)."""
 
 import json
 import os

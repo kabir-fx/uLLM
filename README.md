@@ -138,7 +138,7 @@ Start with the engine thread and follow one request.
 - **Batched output is close, not identical.** Above batch size 1 the forward runs at other shapes, and bf16 arithmetic can flip a near-tied token. The test holds each token to mlx-lm's top 2 within 0.25 logprob, not to exact IDs (decision 0021).
 - **No preemption yet.** Admission reserves every row's prompt plus `max_tokens`, in padded slots and in KV blocks (decisions 0020 and 0035). So a prefix-cache hit saves prefill work but does not admit a request sooner. Preemption comes in M3-T6.
 - **A prefix-cache hit needs the same tokens from the start.** One changed early token, such as a timestamp in a system prompt, gives zero hits: `ullm_prefix_cache_hit_tokens_total` stays flat while similar traffic repeats. Tenants share cached blocks until the cache salt in M3-T7. `ullm serve --prefix-cache off` turns the cache off.
-- **A prefix-cache hit can flip a near-tie.** The prefill after a hit runs at another shape, so its tokens are held to mlx-lm started from a prompt cache of the same prefix, not to plain mlx-lm (decision 0036).
+- **A prefix-cache hit can flip a near-tie.** The prefill after a hit runs at another shape, so its tokens are held to mlx-lm started from a prompt cache of the same prefix, not to plain mlx-lm (decision 0037).
 - **One prompt per prefill step.** Running requests pause for each new prompt's prefill, which costs them TPOT (claim 31). Chunked or batched prefill is not built.
 - **No router yet.** The Go router in `router/` is a stub; prefix-aware routing, retries and a circuit breaker come in M5.
 - **No quality evals yet.** M4 adds them.

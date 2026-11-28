@@ -87,7 +87,7 @@ class Finished:
     reason: FinishReason
     prompt_tokens: int
     completion_tokens: int
-    cached_tokens: int  # prompt tokens served from the prefix cache (0036)
+    cached_tokens: int  # prompt tokens served from the prefix cache (0037)
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,7 +113,7 @@ class EngineConfig:
     max_num_seqs: int = 16  # E6's starting value
     max_kv_slots: int = 40_960  # padded KV slots, rows x the longest reservation (0020)
     kv_pool_bytes: int | None = None  # None: a pool of max_kv_slots tokens (0035)
-    prefix_cache: bool = True  # share full prompt blocks between requests (0036)
+    prefix_cache: bool = True  # share full prompt blocks between requests (0037)
     max_in_flight: int = 64  # submitted and not yet ended; beyond it, Unavailable
     replica: str = "r1"
     source: Literal["engine", "sim"] = "engine"

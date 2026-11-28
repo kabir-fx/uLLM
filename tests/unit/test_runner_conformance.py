@@ -1,4 +1,4 @@
-"""C3 v3: every runner keeps the protocol's invariants (decisions 0008 and 0036).
+"""C3 v3: every runner keeps the protocol's invariants (decisions 0008 and 0037).
 
 The same checks run on ``FakeRunner`` everywhere and on ``MLXRunner`` where
 MLX and the model are present, so the core can be tested on the fake and trust
@@ -129,7 +129,7 @@ def test_prefill_must_start_where_the_sequence_ends(runner: Runner, plans: Plans
 
 
 def test_a_first_prefill_may_start_after_a_prefix_hit(runner: Runner, plans: Plans) -> None:
-    """C3 v3: the first ``start`` tokens are in blocks another sequence filled (0036)."""
+    """C3 v3: the first ``start`` tokens are in blocks another sequence filled (0037)."""
     assert runner.info().prefix_caching
     runner.add(1, GREEDY)
     whole = runner.execute(plans.prefill(seq=1, token_ids=(5, 6, 7, 8, 9), start=0)).tokens

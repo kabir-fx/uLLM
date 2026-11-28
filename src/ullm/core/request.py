@@ -52,7 +52,7 @@ class Request:
         self._state = _S.WAITING
         self._output: list[int] = []
         self.prefilled = 0  # prompt tokens in the runner's KV: PREFILLING's progress (E13)
-        self._cached = 0  # prompt tokens from prefix-cache hits (decision 0036)
+        self._cached = 0  # prompt tokens from prefix-cache hits (decision 0037)
         self._arrived = t
         self._admitted = t
         self._first = t

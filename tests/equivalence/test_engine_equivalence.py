@@ -6,7 +6,7 @@ At batch size 1 the tokens must be exactly mlx-lm's. Above 1 the batched forward
 another shape and can flip a near-tie, so each token is scored by mlx-lm on uLLM's own
 prefix: it must be in mlx-lm's top 2 and within ``BATCH_NEAR_TIE`` of its best.
 
-With the prefix cache on (decision 0036), every prompt runs twice, and the second run hits.
+With the prefix cache on (decision 0037), every prompt runs twice, and the second run hits.
 Its reference is mlx-lm started from a prompt cache that holds the same prefix."""
 
 import asyncio

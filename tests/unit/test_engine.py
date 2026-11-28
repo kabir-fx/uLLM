@@ -561,7 +561,7 @@ def test_events_are_timed_on_the_clock_it_is_given() -> None:
     assert (hello.t, hello.epoch_unix_ms) == (10_000.0, 1_700_000_000_000)
 
 
-# Prefix caching (decision 0036): 16-token blocks
+# Prefix caching (decision 0037): 16-token blocks
 
 LONG = tuple(range(1, 41))  # two full blocks and eight tokens
 

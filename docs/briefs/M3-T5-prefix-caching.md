@@ -1,7 +1,7 @@
 # M3-T5: Prefix caching, equivalence with the cache on and off, `cached_tokens`
 
 **State:** DONE at `97c4ef3`. Read the Result, then run `/ship`.
-**Decision record:** [0036](../decisions/0036-prefix-caching.md) (the full design, for agents) · **Spec:** roadmap E10, task M3-T5
+**Decision record:** [0037](../decisions/0037-prefix-caching.md) (the full design, for agents) · **Spec:** roadmap E10, task M3-T5
 
 ## The goal
 
@@ -65,7 +65,7 @@ This slice opens M3-T6 and M3-T7. It also opens M5-T3, prefix-aware routing.
 
 ## What you approve
 
-- **The block manager hashes.** It beat a design where the scheduler calls `lookup`, `allocate` and `register` itself. The one-block-fewer rule then stays in one module, with one property test. This goes against an alternative that decision 0032 rejected, and 0036 says why.
+- **The block manager hashes.** It beat a design where the scheduler calls `lookup`, `allocate` and `register` itself. The one-block-fewer rule then stays in one module, with one property test. This goes against an alternative that decision 0032 rejected, and 0037 says why.
 - **Keys after the prefill.** It beat keys at admission. A prefill that fails must not leave a keyed block without contents.
 - **A whole last block is computed again.** For a prompt of a multiple of 16 tokens, the prefill runs 16 tokens, not only the last token. It beat copy-on-write of a shared block.
 - **A runner capability.** `RunnerInfo.prefix_caching` is false for `ContiguousKV`. The engine refuses the cache on with such a runner at startup.
@@ -128,7 +128,7 @@ Changes against the plan:
 Bugs that review found:
 - After the engine thread stopped, every `/metrics` scrape failed. The eviction counter took a negative step. A test now scrapes after the engine stops.
 - No bench group turned the cache off for a comparison run.
-- Decision 0036 did not name `cached_tokens` as a channel between tenants. It also did not name the risk for chunked prefill in E13.
+- Decision 0037 did not name `cached_tokens` as a channel between tenants. It also did not name the risk for chunked prefill in E13.
 
 All three are fixed. The first one landed as a failing test, then the fix.
 

@@ -123,7 +123,7 @@ def test_the_block_layout_gives_the_contiguous_layouts_tokens(
 
 
 def test_only_the_block_layout_serves_prefix_hits() -> None:
-    """E7's layout ignores block ids, so it cannot read another sequence's blocks (0036)."""
+    """E7's layout ignores block ids, so it cannot read another sequence's blocks (0037)."""
     from ullm.runner.mlx_runner import MLXRunner
 
     class Stub:

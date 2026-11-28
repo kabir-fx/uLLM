@@ -3,7 +3,7 @@
 The manager owns every block table. A block is Free (no contents), In use
 (ref count >= 1, never evicted) or Cached (ref count 0, contents and key kept
 for a later prefix hit, evicted least recently cached first). Keys are E10's
-chained prefix hashes (decision 0036).
+chained prefix hashes (decision 0037).
 """
 
 import hashlib
@@ -21,7 +21,7 @@ def prefix_keys(tokens: Sequence[int], block_size: int) -> list[BlockKey]:
     """One key per full block, each over the key before it: a key names the whole prefix.
 
     A cryptographic digest, because prompts come from clients and a collision would let
-    one request read another's KV (decision 0036). M3-T7 seeds the root from the salt.
+    one request read another's KV (decision 0037). M3-T7 seeds the root from the salt.
     """
     keys = []
     prev = bytes(16)
@@ -139,7 +139,7 @@ class BlockManager:
         """A table for ``prompt`` whose leading blocks are prefix hits; returns the cached tokens.
 
         Hits stop before the last prompt token, so the prefill computes the next-token
-        logits in a block of the sequence's own (decision 0036). Without ``share``,
+        logits in a block of the sequence's own (decision 0037). Without ``share``,
         nothing is looked up and ``cache_prompt`` registers nothing.
         """
         keys = prefix_keys(prompt, self.block_size) if share else []

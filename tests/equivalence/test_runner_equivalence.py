@@ -7,7 +7,7 @@ one GPU. So the match must be exact. Decision 0008 measured that a single
 ``[1, L]`` prefill differs from mlx-lm at margins of 0.0 and 0.125, which a
 near-tie allowance would hide.
 
-With a prefix hit (decision 0036), the reference is mlx-lm started from a prompt cache that
+With a prefix hit (decision 0037), the reference is mlx-lm started from a prompt cache that
 holds the same prefix, so the match stays exact.
 
 Also E1's chat-template golden: ``MLXTokenizer.render`` gives each golden's

@@ -46,7 +46,7 @@ def test_a_scrape_right_after_each_reply_already_counts_it() -> None:
                 assert scrape.headers["content-type"].startswith("text/plain")
                 totals = metric_totals(scrape.text)
                 assert totals["ullm_requests_total"] == i
-                # Prompt tokens are prefilled or served from the prefix cache (decision 0036).
+                # Prompt tokens are prefilled or served from the prefix cache (decision 0037).
                 assert totals["ullm_prompt_tokens_total"] == prompt - cached
                 assert totals["ullm_prefix_cache_hit_tokens_total"] == cached
                 assert totals["ullm_generation_tokens_total"] == completion

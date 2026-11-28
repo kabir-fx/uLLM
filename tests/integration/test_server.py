@@ -286,7 +286,7 @@ def test_health_reports_a_dead_engine_and_requests_get_503() -> None:
 def test_health_reports_the_load(http: TestClient) -> None:
     response = http.get("/health")
     assert response.status_code == 200
-    # C4: the load summary carries the free blocks from M3 (decisions 0011 and 0035).
+    # C4: the load summary carries the pool from M3 (decisions 0011, 0035 and 0036).
     pool = {
         "num_blocks": 2560,
         "block_size": 16,
@@ -294,6 +294,7 @@ def test_health_reports_the_load(http: TestClient) -> None:
         "in_use": 0,
         "cached": 0,
         "empty_slots": 0,
+        "evictions": 0,
     }
     assert response.json() == {
         "alive": True,

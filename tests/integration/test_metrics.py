@@ -27,7 +27,7 @@ def _run(main: Callable[[], Awaitable[None]]) -> None:
 def test_a_scrape_right_after_each_reply_already_counts_it() -> None:
     async def main() -> None:
         app = create_app(FakeRunner(INFO, FAST), FakeTokenizer(), ServeConfig(served_model=SERVED))
-        prompt = completion = 0
+        prompt = completion = cached = 0
         async with serving_app(app) as client:
             for i in range(1, 6):
                 reply = await client.post(
@@ -40,15 +40,19 @@ def test_a_scrape_right_after_each_reply_already_counts_it() -> None:
                 )
                 usage = reply.json()["usage"]
                 prompt += usage["prompt_tokens"]
+                cached += usage["prompt_tokens_details"]["cached_tokens"]
                 completion += usage["completion_tokens"]
                 scrape = await client.get("/metrics")
                 assert scrape.headers["content-type"].startswith("text/plain")
                 totals = metric_totals(scrape.text)
                 assert totals["ullm_requests_total"] == i
-                assert totals["ullm_prompt_tokens_total"] == prompt
+                # Prompt tokens are prefilled or served from the prefix cache (decision 0036).
+                assert totals["ullm_prompt_tokens_total"] == prompt - cached
+                assert totals["ullm_prefix_cache_hit_tokens_total"] == cached
                 assert totals["ullm_generation_tokens_total"] == completion
                 assert totals["ullm_e2e_seconds_count"] == i
                 assert (totals["ullm_queue_depth"], totals["ullm_batch_size"]) == (0, 0)
+        assert cached > 0
 
     _run(main)
 

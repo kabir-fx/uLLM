@@ -16,7 +16,7 @@ from ullm.runner.base import BlockId, DecodePlan, StepPlan
 class Scheduled:
     plan: StepPlan
     rows: tuple[Request, ...]  # one per sampled row, in plan order
-    admitted: Request | None  # admitted this step: the engine calls runner.add for it
+    admitted: Request | None  # admitted this step: the engine adds it, then calls prefilled
 
 
 class Scheduler:

@@ -752,3 +752,10 @@ def test_a_preempted_requests_decode_blocks_hit_only_under_its_salt() -> None:
     assert next(e.rid for e in ran.events if isinstance(e, ev.ReqPreempted)) == victim
     # The "a" probe runs last, so its two blocks were Cached for the other two probes.
     assert [_finished(ran, p.rid).cached_tokens for p in probes] == [0, 0, 32]
+
+
+def test_the_cache_salt_is_in_no_telemetry_event() -> None:
+    ran = _run([_submit(prompt=LONG, cache_salt="s3cret-salt")])
+    assert _finished(ran, "r1-0").cached_tokens == 0
+    assert ran.events
+    assert not [e for e in ran.events if "s3cret-salt" in e.model_dump_json()]

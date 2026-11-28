@@ -64,8 +64,8 @@ def test_the_protocol_reads_the_cached_tokens_channel_and_the_salt_closes_it() -
     app = create_app(runner, FakeTokenizer(), ServeConfig(served_model="fake"), lambda e: None)
     with TestClient(app, base_url="http://127.0.0.1:8000") as client:
         probes = run(client, lengths=(32,), trials=6, calibration=2, seed=1)
-    """FakeTokenizer makes a token of each byte, so a fresh secret can share its first block
-    with an earlier one: the fake shows the hits, not the misses."""
+    # FakeTokenizer makes a token of each byte, so a fresh secret can share its first block
+    # with an earlier one: the fake shows the hits, not the misses.
     assert len(probes) == len(CONDITIONS) * (2 * 2 + 6)
     trials = [p for p in probes if p.kind == "probe"]
     sent = {

@@ -1,0 +1,27 @@
+0 200 (5875, 300, {'cached_tokens': 0}, 'length')
+1 200 (5645, 300, {'cached_tokens': 0}, 'length')
+2 200 (5503, 300, {'cached_tokens': 0}, 'length')
+3 200 (5670, 300, {'cached_tokens': 0}, 'length')
+4 200 (5768, 300, {'cached_tokens': 0}, 'length')
+5 200 (6207, 300, {'cached_tokens': 0}, 'length')
+6 200 (6094, 300, {'cached_tokens': 0}, 'length')
+7 200 (5768, 300, {'cached_tokens': 0}, 'length')
+8 200 (5690, 300, {'cached_tokens': 0}, 'length')
+9 200 (5976, 300, {'cached_tokens': 0}, 'length')
+10 200 (6126, 300, {'cached_tokens': 0}, 'length')
+11 200 (5982, 300, {'cached_tokens': 0}, 'length')
+12 200 (5996, 300, {'cached_tokens': 0}, 'length')
+13 200 (5673, 300, {'cached_tokens': 0}, 'length')
+14 200 (5501, 300, {'cached_tokens': 0}, 'length')
+15 200 (5689, 300, {'cached_tokens': 0}, 'length')
+ullm_kv_blocks{state="free"} 2560.0
+ullm_kv_blocks{state="in_use"} 0.0
+ullm_kv_blocks{state="cached"} 0.0
+ullm_requests_total{finish_reason="stop"} 0.0
+ullm_requests_total{finish_reason="length"} 16.0
+ullm_requests_total{finish_reason="tool_calls"} 0.0
+ullm_requests_created{finish_reason="stop"} 1.795896637278765e+09
+ullm_requests_created{finish_reason="length"} 1.795896637278768e+09
+ullm_requests_created{finish_reason="tool_calls"} 1.79589663727877e+09
+ullm_preemptions_total 1.0
+health {"alive":true,"in_flight":0,"waiting":0,"running":0,"kv":{"num_blocks":2560,"block_size":16,"free":2560,"in_use":0,"cached":0,"empty_slots":0,"evictions":0}}

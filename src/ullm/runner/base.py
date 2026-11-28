@@ -1,4 +1,4 @@
-"""C3: the runner protocol, v3 (decisions 0003, 0008, 0034 and 0037).
+"""C3: the runner protocol, v4 (decisions 0003, 0008, 0034, 0037 and 0038).
 
 The boundary between the core, which makes every decision, and the runner,
 which owns every tensor. The core says which sequences run and which tokens
@@ -9,11 +9,12 @@ Invariants every runner keeps, and every caller may rely on:
 
 1. Lifecycle per ``SeqId``: ``add`` once, then ``execute`` any number of times,
    then ``release`` once. ``add`` of a live id, or ``execute`` or ``release`` of
-   an unknown id, raises ``ValueError``.
+   an unknown id, raises ``ValueError``. A released id may be added again, and
+   starts empty: that is how the core rebuilds a preempted sequence.
 2. Positions are contiguous. A ``PrefillPlan`` starts at the number of tokens
    the runner holds for the sequence; a ``DecodePlan`` row appends one token.
    One exception, a prefix hit: when ``prefix_caching`` is true, a sequence's
-   first prefill may start at a multiple of ``block_size``. Its first ``start``
+   first prefill after ``add`` may start at a multiple of ``block_size``. Its first ``start``
    tokens are then in its table's first ``start // block_size`` blocks, which
    another sequence filled.
    No sequence grows past ``max_model_len``, and every token ID is in

@@ -1,6 +1,6 @@
 # M3-T6: Preemption, and equivalence with a forced preemption
 
-**State:** in build. You approved the design with the five recommended answers.
+**State:** DONE at `cb07f16`. Read the Result, then run `/ship`.
 **Decision record:** [0038](../decisions/0038-preemption.md) (the full design, for agents) · **Spec:** roadmap E11, E6, task M3-T6
 
 ## The goal
@@ -101,3 +101,28 @@ The sampler has no state between steps. It draws each token with a key from the 
 </details>
 
 ## Result
+
+**DONE.** The proof is VERIFIED at `f404e56`, by the verifier. The review is READY, by two reviewers at `f404e56` and one scoped re-check at `cb07f16`. `make ci` passed at `cb07f16`.
+
+Changes against the plan:
+
+- A request that runs alone needs no spare block. Both reviewers found that a lone request whose context fills the pool never joined. The engine then used a full CPU core. The default server config can reach this state. The fix came with a failing test first.
+- A resumed prefill now adds its token to `ullm_generation_tokens_total`.
+- The terminal keeps the first `cached_tokens` of a request.
+- The cache on and off can take different steps now. So the property test compares each reply that was not cancelled. A cancelled reply must be a prefix of the other reply.
+- The figures in decision 0038 come from `bench/results/m3/preemption-reference/` and `bench/results/m3/preemption-serve/`.
+- Decision 0038 records a trust boundary. Generated tokens become prefix keys, and M3-T7's salt must cover them.
+
+What is not proven:
+
+- The repeated preemption of one request on the real model. Each real run preempted once.
+- The new seed for a request without a seed.
+
+What passes to later slices: M3-T7 salts the decode keys too. M3-T9 measures preemption cost on workload C.
+
+Read these yourself:
+
+- `src/ullm/core/scheduler.py:78`: the loop that preempts. Check that it stops at one row.
+- `src/ullm/core/scheduler.py:116`: the admission rule, with the spare block for each row and none for a row alone.
+- `src/ullm/core/request.py:129`: how a resumed request keeps its first admission's figures.
+

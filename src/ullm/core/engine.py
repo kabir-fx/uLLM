@@ -232,6 +232,8 @@ class Engine:
         scheduled = self._scheduler.schedule(self._now())
         if scheduled is None:
             return
+        for req, freed in scheduled.preempted:
+            self._runner.release(req.seq, freed)  # added again when it is admitted (0038)
         if scheduled.admitted is not None:
             self._runner.add(scheduled.admitted.seq, scheduled.admitted.sampling)
         try:

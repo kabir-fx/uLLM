@@ -1,12 +1,13 @@
-"""E6 (decisions 0010, 0020 and 0035): FCFS admission within ``max_num_seqs``, the padded KV
-slot budget and the block pool, one prefill per step, else one decode of every running
-request."""
+"""E6 (decisions 0010, 0020, 0035 and 0038): FCFS admission within ``max_num_seqs``, the padded
+KV slot budget and the block pool, one prefill per step, else one decode of every running
+request, after preempting the newest rows the pool cannot hold."""
 
 import pytest
 
+from ullm.core.block_manager import OutOfBlocks
 from ullm.core.engine import Submit
 from ullm.core.request import Request, RequestState
-from ullm.core.scheduler import Scheduler
+from ullm.core.scheduler import Scheduled, Scheduler
 from ullm.core.stop import StopCheck
 from ullm.runner.base import DecodePlan, PrefillPlan, SamplingParams
 from ullm.runner.fake_runner import FakeDetokenizer
@@ -247,13 +248,24 @@ def test_removing_a_running_request_frees_its_blocks_and_a_waiting_one_has_none(
     assert sorted(scheduler.remove(a)) == [0, 1]
 
 
-# Admission by reserved blocks (decision 0035): 4-token blocks
+# Admission by the context's blocks plus one spare block per row (decision 0038): 4-token blocks
 
 
-def test_the_head_waits_while_its_reserved_blocks_would_overfill_the_pool() -> None:
+def test_the_head_joins_while_its_blocks_and_one_spare_block_per_row_fit_the_pool() -> None:
     scheduler = _scheduler(max_num_seqs=4, num_blocks=5)
-    a = _request(0, prompt_len=2, max_tokens=8)  # reserves 10 slots: 3 blocks
-    b = _request(1, prompt_len=4, max_tokens=8)  # reserves 12 slots: 3 blocks, 6 > 5
+    scheduler.add(_request(0, prompt_len=2))  # 1 block and 1 spare
+    scheduler.add(_request(1, prompt_len=8))  # 2 blocks and 2 spare: 4 of the 4 left
+    _admit_and_prefill(scheduler, 5)
+    step = scheduler.schedule(0.0)
+    assert step is not None
+    assert step.admitted is not None
+    assert step.admitted.seq == 1
+
+
+def test_the_head_waits_while_its_blocks_and_the_spare_would_overfill_the_pool() -> None:
+    scheduler = _scheduler(max_num_seqs=4, num_blocks=5)
+    a = _request(0, prompt_len=2)
+    b = _request(1, prompt_len=9)  # 3 blocks and 2 spare: 5 of the 4 left
     scheduler.add(a)
     scheduler.add(b)
     _admit_and_prefill(scheduler, 5)
@@ -267,32 +279,22 @@ def test_the_head_waits_while_its_reserved_blocks_would_overfill_the_pool() -> N
     assert step.admitted is b
 
 
-def test_reservations_that_fill_the_pool_exactly_admit() -> None:
-    scheduler = _scheduler(max_num_seqs=4, num_blocks=6)
-    scheduler.add(_request(0, prompt_len=2, max_tokens=8))  # 3 blocks
-    scheduler.add(_request(1, prompt_len=4, max_tokens=8))  # 3 blocks
+def test_admission_no_longer_reserves_the_blocks_for_max_tokens() -> None:
+    """Decision 0035 reserved 3 blocks each here, 6 of a pool of 4."""
+    scheduler = _scheduler(max_num_seqs=2, num_blocks=4)
+    scheduler.add(_request(0, prompt_len=2, max_tokens=8))
+    scheduler.add(_request(1, prompt_len=2, max_tokens=8))
     _admit_and_prefill(scheduler, 5)
     step = scheduler.schedule(0.0)
     assert step is not None
     assert step.admitted is not None
-    assert step.admitted.seq == 1
-
-
-def test_a_reservation_counts_whole_blocks() -> None:
-    scheduler = _scheduler(max_num_seqs=4, num_blocks=3)
-    scheduler.add(_request(0, prompt_len=1, max_tokens=4))  # 5 slots: 2 blocks
-    scheduler.add(_request(1, prompt_len=1, max_tokens=4))  # 10 slots fit 12, 4 blocks do not
-    _admit_and_prefill(scheduler, 5)
-    step = scheduler.schedule(0.0)
-    assert step is not None
-    assert step.admitted is None
 
 
 def test_no_request_skips_ahead_of_a_head_the_pool_cannot_hold() -> None:
     scheduler = _scheduler(max_num_seqs=4, num_blocks=6)
-    a = _request(0, prompt_len=2, max_tokens=8)  # 3 blocks
-    head = _request(1, prompt_len=8, max_tokens=8)  # 4 blocks: 7 > 6
-    behind = _request(2, prompt_len=1, max_tokens=1)  # 1 block would fit
+    a = _request(0, prompt_len=2)
+    head = _request(1, prompt_len=13)  # 4 blocks and 2 spare: 6 of the 5 left
+    behind = _request(2, prompt_len=1)  # 1 block would fit
     for req in (a, head, behind):
         scheduler.add(req)
     _admit_and_prefill(scheduler, 5)
@@ -365,3 +367,95 @@ def test_a_finished_prompt_leaves_its_full_blocks_cached_for_the_next() -> None:
     scheduler.remove(first)
     assert scheduler.kv_usage().cached == 2
     assert _served(scheduler, _request(1, prompt=PROMPT)).start == 8
+
+
+# Preemption (decision 0038): 4-token blocks
+
+
+def _decoded(scheduler: Scheduler, token: int = 6) -> Scheduled:
+    step = scheduler.schedule(1.0)
+    assert step is not None
+    assert isinstance(step.plan, DecodePlan)
+    for req in step.rows:
+        req.append(token, 1.0)
+    return step
+
+
+def _two_rows_with_full_blocks(
+    events: list[ev.Event], prefix_cache: bool = True
+) -> tuple[Scheduler, Request, Request]:
+    """Two rows of 8 tokens in a pool of 4 blocks: the next decode needs 2 more."""
+    scheduler = _scheduler(max_num_seqs=2, num_blocks=4, prefix_cache=prefix_cache)
+    a = _request(0, prompt_len=3, max_tokens=20)
+    b = _request(1, events, prompt_len=3, max_tokens=20)
+    for req in (a, b):
+        scheduler.add(req)
+        _admit_and_prefill(scheduler, 5)
+        scheduler.prefilled(req)
+    for _ in range(5):
+        assert _decoded(scheduler).preempted == ()
+    assert (a.kv_tokens, b.kv_tokens, scheduler.kv_usage().free) == (8, 8, 0)
+    return scheduler, a, b
+
+
+def test_a_decode_that_needs_more_blocks_than_the_pool_has_preempts_the_newest_row() -> None:
+    events: list[ev.Event] = []
+    scheduler, a, b = _two_rows_with_full_blocks(events)
+    step = _decoded(scheduler)
+    assert step.rows == (a,)
+    assert [req for req, _ in step.preempted] == [b]
+    assert b.state is RequestState.WAITING
+    assert (scheduler.running, scheduler.waiting) == (1, 1)
+    assert events[-1] == ev.ReqPreempted(t=1.0, rid="r1-1", completion_tokens=6, blocks_freed=2)
+
+
+def test_the_victims_full_blocks_stay_cached_and_its_prefill_hits_them() -> None:
+    scheduler, a, b = _two_rows_with_full_blocks([])
+    assert _decoded(scheduler).preempted == ((b, ()),)  # Cached, not Free
+    scheduler.remove(a)
+    resumed = scheduler.schedule(2.0)
+    assert resumed is not None
+    assert resumed.admitted is b
+    # a took one of b's two Cached blocks, its tail, so b hits the first
+    assert isinstance(resumed.plan, PrefillPlan)
+    assert (resumed.plan.start, resumed.plan.token_ids) == (4, b.context[4:])
+    assert len(b.context) == 9
+
+
+def test_with_the_cache_off_the_victims_blocks_are_free_and_its_prefill_starts_at_zero() -> None:
+    scheduler, a, b = _two_rows_with_full_blocks([], prefix_cache=False)
+    ((victim, freed),) = _decoded(scheduler).preempted
+    assert victim is b
+    assert len(freed) == 2
+    scheduler.remove(a)
+    resumed = scheduler.schedule(2.0)
+    assert resumed is not None
+    assert isinstance(resumed.plan, PrefillPlan)
+    assert (resumed.plan.start, resumed.plan.token_ids) == (0, b.context)
+
+
+def test_a_preempted_row_waits_ahead_of_the_requests_that_were_waiting() -> None:
+    scheduler, a, b = _two_rows_with_full_blocks([])
+    waiting = _request(2, prompt_len=1, max_tokens=1)
+    scheduler.add(waiting)
+    _decoded(scheduler)
+    scheduler.remove(a)
+    order = []
+    while scheduler.waiting:
+        step = scheduler.schedule(2.0)
+        assert step is not None
+        assert step.admitted is not None
+        order.append(step.admitted)
+        scheduler.remove(step.admitted)
+    assert order == [b, waiting]
+
+
+def test_the_last_row_is_never_preempted() -> None:
+    scheduler = _scheduler(num_blocks=2)
+    a = _request(0, prompt_len=3, max_tokens=20)
+    scheduler.add(a)
+    _admit_and_prefill(scheduler, 5)
+    for _ in range(5):
+        assert _decoded(scheduler).preempted == ()
+    with pytest.raises(OutOfBlocks):
+        scheduler.schedule(1.0)  # the engine refuses such a pool at startup (0035)

@@ -1,8 +1,9 @@
-"""Q2 for E6 (decisions 0020 and 0035): over random arrivals, aborts and limits, the engine
-on ``FakeRunner`` ends every request, admits first come first served within ``max_num_seqs``,
-the padded KV slot budget and the block pool, and leaks nothing. Prompts of one variant
-share prefixes, and each script runs with the prefix cache on and off: the outputs are the
-same, and no sequence writes a block another holds (decision 0037)."""
+"""Q2 for E6 (decisions 0020, 0035 and 0038): over random arrivals, aborts and limits, the
+engine on ``FakeRunner`` ends every request, admits first come first served within
+``max_num_seqs``, the padded KV slot budget and the block pool, and leaks nothing. Prompts of
+one variant share prefixes, and each script runs with the prefix cache on and off: the outputs
+are the same, and no sequence writes a block another holds (decision 0037). A pool too small
+for the batch preempts, and every reply that ran to its end is the one an ample pool gives."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
@@ -121,12 +122,6 @@ class Checked:
             self.violations.append(f"{rows} rows held, max_num_seqs {self.config.max_num_seqs}")
         if rows * reservation > self.config.max_kv_slots:
             self.violations.append(f"{rows} rows x reservation {reservation} reserved")
-        reserved = sum(
-            -(-(self.arrivals[s].prompt_tokens + self.arrivals[s].max_tokens) // INFO.block_size)
-            for s in self.written
-        )
-        if reserved > self.num_blocks:
-            self.violations.append(f"{reserved} blocks reserved, the pool has {self.num_blocks}")
         match plan:
             case PrefillPlan(seq=seq, token_ids=token_ids, start=start, blocks=blocks):
                 if start and not self.config.prefix_cache:
@@ -141,6 +136,9 @@ class Checked:
                 writes = {s: (self.tables[s][self.written[s] // INFO.block_size],) for s in seqs}
                 for s in seqs:
                     self.written[s] += 1
+        held = {b for table in self.tables.values() for b in table}
+        if len(held) > self.num_blocks or any(not 0 <= b < self.num_blocks for b in held):
+            self.violations.append(f"blocks {sorted(held)} held, the pool has {self.num_blocks}")
         for seq, written in writes.items():
             others = {b for s, table in self.tables.items() if s != seq for b in table}
             if others & set(written):
@@ -201,7 +199,8 @@ class Script:
 
 
 def _admitted_first_come_first_served(events: list[ev.Event]) -> None:
-    """At each admission, every earlier arrival is already admitted or has ended."""
+    """At each admission, every earlier arrival is running or has ended: a preempted request
+    waits at the front, so nobody behind it is admitted first (decision 0038)."""
     order: list[str] = []
     settled: set[str] = set()
     for e in events:
@@ -212,6 +211,8 @@ def _admitted_first_come_first_served(events: list[ev.Event]) -> None:
                 earlier = order[: order.index(rid)]
                 assert settled.issuperset(earlier), f"{rid} skipped ahead"
                 settled.add(rid)
+            case ev.ReqPreempted(rid=rid):
+                settled.discard(rid)
             case ev.ReqAborted(rid=rid) | ev.ReqFinished(rid=rid):
                 settled.add(rid)
 
@@ -294,6 +295,23 @@ def test_every_request_ends_first_come_first_served_within_the_limits(
     _check(off)
     assert off.loads[-1].kv.cached == 0
     assert _uncached(on.script.outputs) == off.script.outputs
+    ample = _run(
+        EngineConfig(max_num_seqs=max_num_seqs, max_kv_slots=max_kv_slots), POOL_BLOCKS, turns
+    )
+    assert _completed(on.script) == _completed(ample.script)
+
+
+POOL_BLOCKS = -(-EngineConfig().max_kv_slots // INFO.block_size)  # the default pool: ample
+
+
+def _completed(script: Script) -> dict[str, str]:
+    """The text of each reply that was not cancelled: a cancel lands at another step when
+    the pool differs."""
+    return {
+        rid: "".join(o.text for o in out if not isinstance(o, Failed))
+        for rid, out in script.outputs.items()
+        if rid not in script.cancelled
+    }
 
 
 def _uncached(outputs: dict[str, list[Output]]) -> dict[str, list[Output]]:
@@ -312,3 +330,16 @@ def test_the_property_sees_prefix_hits() -> None:
     turns: list[list[Action]] = [[New(40, 4, 0)], [New(40, 4, 0)]]
     config = EngineConfig(kv_pool_bytes=MIN_BLOCKS * INFO.block_size)
     assert _cached(_run(config, MIN_BLOCKS, turns)) == 32
+
+
+def _preemptions(ran: Ran) -> int:
+    return sum(isinstance(e, ev.ReqPreempted) for e in ran.events)
+
+
+def test_the_property_sees_preemptions() -> None:
+    """Guards the strategy: four rows that outgrow the smallest pool preempt."""
+    turns: list[list[Action]] = [[New(1, 64, v % 3) for v in range(8)]]
+    config = EngineConfig(max_num_seqs=8, kv_pool_bytes=MIN_BLOCKS * INFO.block_size)
+    ran = _run(config, MIN_BLOCKS, turns)
+    _check(ran)
+    assert _preemptions(ran) > 0

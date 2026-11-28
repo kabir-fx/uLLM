@@ -186,6 +186,11 @@ class BlockManager:
         has_slot = self._tables[seq].num_tokens % self.block_size != 0
         return has_slot or bool(self._free) or bool(self._cached)
 
+    def can_append_all(self, seqs: Sequence[SeqId]) -> bool:
+        """Whether one more token for each of ``seqs`` fits: a full last block takes a block."""
+        full = sum(self._tables[seq].num_tokens % self.block_size == 0 for seq in seqs)
+        return full <= len(self._free) + len(self._cached)
+
     def append_slot(self, seq: SeqId) -> None:
         """Room for one more token: decode writes into the last block, or a new one when full."""
         table = self._tables[seq]

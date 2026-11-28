@@ -1,4 +1,5 @@
-"""Which requests run next (E6, decision 0010). Pure decisions; it never calls the runner.
+"""Which requests run next (E6, decisions 0010 and 0038). Pure decisions; it never calls the
+runner.
 
 E6's first step, removing finished requests, happens at the end of the step
 that finished them, so a reply's last chunk is not delayed a step.
@@ -17,6 +18,7 @@ class Scheduled:
     plan: StepPlan
     rows: tuple[Request, ...]  # one per sampled row, in plan order
     admitted: Request | None  # admitted this step: the engine adds it, then calls prefilled
+    preempted: tuple[tuple[Request, tuple[BlockId, ...]], ...] = ()  # each with its Free blocks
 
 
 class Scheduler:
@@ -66,12 +68,17 @@ class Scheduler:
         """
         if self._waiting and self._fits(self._waiting[0]):
             req = self._waiting.popleft()
-            cached = self._blocks.allocate_prompt(req.seq, req.prompt, share=self._prefix_cache)
+            cached = self._blocks.allocate_prompt(req.seq, req.context, share=self._prefix_cache)
             req.admit(t, cached)
             self._running.append(req)
             prefill = req.prefill_plan(self._blocks.table(req.seq))
             return Scheduled(plan=prefill, rows=(req,), admitted=req)
         if self._running:
+            preempted = []
+            while len(self._running) > 1 and not self._blocks.can_append_all(
+                [r.seq for r in self._running]
+            ):
+                preempted.append(self._preempt(t))
             rows = tuple(self._running)
             for r in rows:
                 self._blocks.append_slot(r.seq)
@@ -80,22 +87,33 @@ class Scheduler:
                 token_ids=tuple(r.decode_input() for r in rows),
                 blocks=tuple(self._blocks.table(r.seq) for r in rows),
             )
-            return Scheduled(plan=plan, rows=rows, admitted=None)
+            return Scheduled(plan=plan, rows=rows, admitted=None, preempted=tuple(preempted))
         return None
 
     def prefilled(self, req: Request) -> None:
         """The admitted request's prefill returned: its full prompt blocks join the cache."""
         self._blocks.cache_prompt(req.seq)
 
+    def _preempt(self, t: float) -> tuple[Request, tuple[BlockId, ...]]:
+        """The newest row has the least work to redo (E11). Its full blocks stay Cached when
+        the cache is on, so its next prefill hits them."""
+        victim = self._running.pop()
+        if self._prefix_cache:
+            self._blocks.cache_held(victim.seq, victim.context[: victim.kv_tokens])
+        held = len(self._blocks.table(victim.seq))
+        freed = self._blocks.free(victim.seq)
+        victim.preempt(t, blocks_freed=held)
+        self._waiting.appendleft(victim)
+        return victim, freed
+
     def _fits(self, req: Request) -> bool:
-        """Nothing preempts a row until M3-T6, so each row reserves the most it can hold.
-        The working tensor pads every row to the longest (decision 0020), and the pool holds
-        each row's blocks (decision 0035): a row that is admitted never runs either out."""
+        """The working tensor pads every row to the longest reservation, so each row reserves
+        its most there (decision 0020). The pool needs only the context after prefix hits,
+        and one spare block per row so the next decode preempts nobody (decision 0038)."""
         batch = (*self._running, req)
         longest = max(r.kv_reservation for r in batch)
-        blocks = sum(-(-r.kv_reservation // self._blocks.block_size) for r in batch)
         return (
             len(batch) <= self._max_num_seqs
             and len(batch) * longest <= self._max_kv_slots
-            and blocks <= self._blocks.num_blocks
+            and self._blocks.prompt_fits(req.context, self._prefix_cache, spare=len(batch))
         )

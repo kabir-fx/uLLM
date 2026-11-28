@@ -115,9 +115,15 @@ evals: ## Q5 evals for one model (decision 0036): EVAL_MODEL=<key>, EVAL_OUT=<ne
 
 .PHONY: evals-quant
 evals-quant: ## M4-T2: the evals for bf16, 8-bit and 4-bit into evals/results/m4/t2-*, on AC power from a clean tree (decision 0037)
-	for q in bf16 8bit 4bit; do \
-		$(UV) python -m evals.run --model qwen3-0.6b-$$q --out evals/results/m4/t2-qwen3-0.6b-$$q || exit 1; \
+	@for q in bf16 8bit 4bit; do \
+		test ! -e evals/results/m4/t2-qwen3-0.6b-$$q || { echo "evals/results/m4/t2-qwen3-0.6b-$$q exists"; exit 2; }; \
 	done
+	# Outside the tree until all three end: an earlier run's untracked results would mark the next one dirty.
+	tmp=$$(mktemp -d) && \
+	for q in bf16 8bit 4bit; do \
+		$(UV) python -m evals.run --model qwen3-0.6b-$$q --out $$tmp/t2-qwen3-0.6b-$$q || exit 1; \
+	done && \
+	mv $$tmp/t2-qwen3-0.6b-* evals/results/m4/
 	$(UV) python -m evals.table
 
 .PHONY: models goldens goldens-check

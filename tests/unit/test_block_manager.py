@@ -397,3 +397,37 @@ def test_usage_reports_the_evictions() -> None:
     blocks.free(0)
     _served(blocks, 1, [9] * 8)
     assert blocks.usage().evictions == blocks.evictions == 2
+
+
+def test_a_prompt_fits_when_its_new_blocks_and_the_spare_fit_the_free_and_cached_blocks() -> None:
+    blocks = BlockManager(num_blocks=7, block_size=4)
+    _served(blocks, 0, list(range(8)))  # two blocks in use, five Free
+    _served(blocks, 1, [70, 71, 72, 73])
+    blocks.free(1)  # one Cached, four Free
+    prompt = [*range(8), 50, 51]  # two hits in use, one new block
+    assert blocks.prompt_fits(prompt, share=True, spare=4)
+    assert not blocks.prompt_fits(prompt, share=True, spare=5)
+    assert blocks.prompt_fits(prompt, share=False, spare=2)
+    assert not blocks.prompt_fits(prompt, share=False, spare=3)
+    assert (blocks.num_free, blocks.num_cached) == (4, 1)
+
+
+def test_cache_held_keys_every_full_block_so_a_preempted_sequence_hits_them_again() -> None:
+    """Decision 0038: the prompt blocks and the blocks its decode filled."""
+    blocks = BlockManager(num_blocks=8, block_size=4)
+    prompt = list(range(6))
+    _served(blocks, 0, prompt)
+    for _ in range(4):
+        blocks.append_slot(0)  # the KV now holds the prompt and four sampled tokens
+    held = [*prompt, 90, 91, 92, 93]
+    blocks.cache_held(0, held)
+    blocks.free(0)
+    assert blocks.num_cached == 2
+    assert blocks.allocate_prompt(1, [*held, 94], share=True) == 8
+
+
+def test_cache_held_needs_the_tokens_the_table_holds() -> None:
+    blocks = BlockManager(num_blocks=8, block_size=4)
+    blocks.allocate_prompt(0, list(range(6)), share=True)
+    with pytest.raises(ValueError, match="holds 6 tokens"):
+        blocks.cache_held(0, list(range(5)))

@@ -143,20 +143,42 @@ class BlockManager:
         nothing is looked up and ``cache_prompt`` registers nothing.
         """
         keys = prefix_keys(prompt, self.block_size) if share else []
+        hits = self._hits(keys, len(prompt))
+        self.allocate(seq, len(prompt), hits)
+        self._tables[seq].prompt_keys = keys
+        return len(hits) * self.block_size
+
+    def prompt_fits(self, prompt: Sequence[int], share: bool, spare: int) -> bool:
+        """Whether ``allocate_prompt`` would succeed and still leave ``spare`` blocks to take."""
+        keys = prefix_keys(prompt, self.block_size) if share else []
+        hits = self._hits(keys, len(prompt))
+        revived = sum(self._refs[b] == 0 for b in hits)
+        new = self._blocks_for(len(prompt)) - len(hits)
+        return new + spare <= len(self._free) + len(self._cached) - revived
+
+    def _hits(self, keys: Sequence[BlockKey], num_tokens: int) -> list[BlockId]:
         hits = []
-        for key in keys[: (len(prompt) - 1) // self.block_size]:
+        for key in keys[: (num_tokens - 1) // self.block_size]:
             block = self._block_of.get(key)
             if block is None:
                 break
             hits.append(block)
-        self.allocate(seq, len(prompt), hits)
-        self._tables[seq].prompt_keys = keys
-        return len(hits) * self.block_size
+        return hits
 
     def cache_prompt(self, seq: SeqId) -> None:
         """Gives the full prompt blocks their keys: call it only once their KV is written."""
         table = self._tables[seq]
         for index, key in enumerate(table.prompt_keys):
+            if table.blocks[index] not in self._key_of:
+                self.register(seq, index, key)
+
+    def cache_held(self, seq: SeqId, tokens: Sequence[int]) -> None:
+        """Gives keys to every full block of ``tokens``, the tokens the sequence's KV holds,
+        decode blocks included: a preempted sequence then hits them again (decision 0038)."""
+        table = self._tables[seq]
+        if len(tokens) != table.num_tokens:
+            raise ValueError(f"seq {seq} holds {table.num_tokens} tokens, not {len(tokens)}")
+        for index, key in enumerate(prefix_keys(tokens, self.block_size)):
             if table.blocks[index] not in self._key_of:
                 self.register(seq, index, key)
 

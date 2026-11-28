@@ -56,6 +56,10 @@ What this does not do: derive the salt from an API key (M8), add a per-tenant po
 - **Trust boundary.** The salt comes from the client and is the client's word until M8. A client that knows another tenant's salt shares its namespace. So before M8 the salt isolates cooperating clients, and M8 makes it a property of the API key. Any string is safe to hash. An empty string is refused, so `""` cannot mean a namespace different from "absent" by accident.
 - **In production.** `cached_tokens` and the hit counter fall when tenants salt traffic that used to share a system prompt. That is the cost, not a fault. `summary.md` shows the cost in its same-salt and different-salt rows.
 
+## Results
+
+`bench/results/m3/side-channel/`, Apple M4, AC, Qwen3-0.6B bf16, commit `7fed3d0`, 40 trials per cell. With no salt the attacker was right in 40 of 40 trials at 32, 256 and 1,024 tokens, from TTFT and from `cached_tokens` alike. At 32 tokens the median TTFT was 32.6 ms when the victim sent the secret and 37.3 ms when it did not, and the threshold still separated every trial on an idle server. With different salts every probe reported `cached_tokens` 0, and both guesses were right in 20 of 40, the trials where the secret was not sent: chance. With the same salt, 40 of 40, so a tenant keeps its own hits. Claims 48 and 49.
+
 ## Trade-offs accepted
 
 - We accept that unsalted requests share one namespace, in exchange for keeping M3-T5's behaviour, every benchmark group and vLLM's meaning of the field.

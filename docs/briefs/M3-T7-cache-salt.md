@@ -1,6 +1,6 @@
 # M3-T7: Cache salt, and the timing side channel
 
-**State:** waiting for your approval. Answer the open questions, then the build starts.
+**State:** DONE at `7d4a70b`. Read the Result, then run `/ship`.
 **Decision record:** [0039](../decisions/0039-cache-salt.md) (the full design, for agents) · **Spec:** roadmap E12, E10, task M3-T7
 
 ## The goal
@@ -100,3 +100,32 @@ A chained hash makes the salt cheap. Each key covers every block before it. So a
 </details>
 
 ## Result
+
+**DONE.** The proof is VERIFIED at `e67a3d4`, by the verifier. The review is READY at `e67a3d4` from the first reviewer, and NOT READY from the second. A scoped re-check is READY at `7d4a70b`, after the fixes. `make ci` passed at `7d4a70b`.
+
+Changes against the plan:
+
+- The salt now has a limit of 256 characters. You approved no limit. The second reviewer found that the engine hashes the salt again on each step while its request waits. A salt of megabytes cost the engine thread milliseconds on each step. The fix came with a failing test first.
+- `Submit` refuses a salt that does not encode to UTF-8. Only an in-process caller can send one, because JSON cannot carry it.
+- A new engine test shows that the scheduler counts hits on running blocks only under the head's own salt.
+- Decision 0039 now says that exactly half of the trials are positive. So 20 of 40 is what an attacker gets that always guesses "not sent".
+
+The run in `bench/results/m3/side-channel/` gave these results:
+
+- With no salt, the attacker was right in 40 of 40 trials at 32, 256 and 1,024 tokens. TTFT and `cached_tokens` gave the same result.
+- With different salts, each probe reported 0 cached tokens. Both guesses were right in 20 of 40 trials.
+- With the same salt, the attacker was right in 40 of 40 trials. So one tenant keeps its own hits.
+- The verifier ran the script again and got the same shape.
+
+What is not proven:
+
+- The TTFT channel under load. The script sends one request at a time.
+- A salt near the real body cap of about 6 MB through `ullm serve`. The re-check sent 70,000 characters through the test app, and the server refused it.
+
+What passes to later slices: M8 makes the salt from the API key. M3-T9 measures the cache on workload B.
+
+Read these yourself:
+
+- `src/ullm/core/block_manager.py:183`: `cache_held` must use the salt of the table, not a salt from the caller.
+- `src/ullm/core/engine.py:35`: the limit and the UTF-8 check on `Submit`.
+- `scripts/side_channel.py:226`: the trial loop, where the attacker uses its own salt and the victim uses the other salt.

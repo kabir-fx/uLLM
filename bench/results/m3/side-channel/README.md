@@ -17,7 +17,8 @@ with a Wilson 95% interval, the attacker's TTFT threshold, and the median TTFT o
 
 Prompts are the secret plus 22 or 23 template and question tokens (53 to 55, 277 to 279 and
 1,045 to 1,047 prompt tokens). With no salt or the same salt, every probe of a sent secret
-reported `cached_tokens` 32, 256 or 1,024: the full 16-token blocks of the prefix it shared with the victim, template tokens and secret together, rounded down to a block. With different salts, every probe
-reported 0, so the attacker guesses "not sent" each time and is right on the 20 trials it was
-not sent. The `hit` lines of that condition report hits because they are the attacker's own
-calibration, in its own namespace.
+reported `cached_tokens` 32, 256 or 1,024: the full 16-token blocks of the prefix it shared
+with the victim, template tokens and secret together, rounded down to a block. With different
+salts, every probe reported 0, so the attacker guesses "not sent" each time and is right on the
+20 trials it was not sent. The `hit` lines of that condition report hits because they are the
+attacker's own calibration, in its own namespace.

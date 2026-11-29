@@ -25,6 +25,7 @@ REPLIES = {
     3: BROKEN,
     4: CALL + "\n" + OSLO,
     5: OPEN,
+    6: CALL + " and more",
 }
 WEATHER = {
     "type": "function",
@@ -167,6 +168,24 @@ def test_a_call_cut_by_max_tokens_is_content_and_counted_unclosed(served: Served
     choice = reply(served, body(5))
     assert (choice["message"]["content"], choice["finish_reason"]) == (OPEN, "stop")
     assert tool_counts(served)["unclosed"] == 2
+
+
+def test_a_call_then_max_tokens_finishes_length_with_the_call(served: Served) -> None:
+    choice = reply(served, body(6, max_tokens=len(CALL) + 4))
+    assert choice["finish_reason"] == "length"
+    assert choice["message"]["content"] == " and"
+    assert [c["function"]["name"] for c in choice["message"]["tool_calls"]] == ["get_weather"]
+    _, calls, finish = streamed(events(served, body(6, max_tokens=len(CALL) + 4)))
+    assert (len(calls), finish) == (1, "length")
+
+
+@pytest.mark.parametrize("offered", [True, False], ids=["tools", "no-tools"])
+def test_the_last_text_rides_on_the_finish_event(served: Served, offered: bool) -> None:
+    request = body(0, max_tokens=5)
+    if not offered:
+        del request["tools"]
+    last = events(served, request)[-1]["choices"][0]
+    assert (last["delta"], last["finish_reason"]) == ({"content": "s"}, "length")
 
 
 def test_each_outcome_is_counted_from_zero(served: Served) -> None:

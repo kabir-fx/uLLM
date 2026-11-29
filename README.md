@@ -75,7 +75,15 @@ Why each gap exists, from uLLM's own step recordings and mlx-lm's source, is in 
 Qwen3-0.6B in bf16, 8-bit and 4-bit (the pre-quantized mlx-community weights), each scored by `make evals-quant` on the same machine and commit. This table is generated from the committed runs in [`evals/results/m4/`](evals/results/m4/) by `make readme`, and CI fails if it drifts from them ([claim 44](docs/CLAIMS.md)).
 
 <!-- evals.table: generated from evals/results/m4/t2-* by `make readme` -->
-Not measured yet.
+| Qwen3-0.6B | bf16 | 8-bit | 4-bit |
+|---|---|---|---|
+| WikiText-2 perplexity | 23.12 ± 0.14 | 23.19 ± 0.14 | 27.17 ± 0.17 |
+| GSM8K exact match, 200 items | 64.5% ± 3.4 | 65.5% ± 3.4 | 46.5% ± 3.5 |
+| No answer / cut off at 512 tokens | 6 / 7 | 7 / 8 | 20 / 19 |
+| Output tok/s, one request at a time | 68.5 | 103.1 | 137.7 |
+| Server peak footprint | 1.77 GiB | 1.26 GiB | 0.99 GiB |
+
+Perplexity ± its standard error (delta method, as mlx-lm's `eval_ppl`), over 298,716 tokens in 1,024-token windows. Exact match ± its binomial standard error in points. Greedy, thinking off, one prompt (decision 0036). Output tok/s and the footprint come from the GSM8K run itself: through `ullm serve --max-num-seqs 1`, HTTP and prefill included. They are not a benchmark under B5. Apple M4, 16 GB, macOS 27.2.1; mlx 0.32.4, mlx-lm 0.32.2; commit `793bd60`; on AC power, Low Power Mode off (decision 0037).
 <!-- evals.table: end -->
 
 ## Verify it yourself

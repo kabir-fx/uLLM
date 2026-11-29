@@ -175,3 +175,34 @@ def test_the_committed_4bit_runner_run_falls_under_the_threshold() -> None:
     )
     assert run.setup == setup("qwen3-0.6b-4bit")
     assert run.exact_match.correct < record.exact_match.correct - MARGIN
+
+
+def test_a_baseline_in_another_shape_is_refused_before_the_server_starts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    served: Server,
+) -> None:
+    old = tmp_path / "baseline.json"
+    old.write_text('{"exact_match": {}}')
+    monkeypatch.setattr(gate, "BASELINE", old)
+    assert main(["--out", str(tmp_path / "run")]) == 2
+    assert "baseline" in capsys.readouterr().err
+    assert served.launch is None
+
+
+def test_a_failed_request_stops_the_gate_without_a_result(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def failing_run(
+        launch: str, port: int, items: Sequence[Item], log: Path
+    ) -> tuple[ExactMatch, list[ItemResult]]:
+        log.write_text("503\n")
+        raise RuntimeError("Server error '503 Service Unavailable'")
+
+    monkeypatch.setattr(gate, "BASELINE", _baseline(tmp_path / "baseline.json", 18))
+    monkeypatch.setattr(exact_match, "run", failing_run)
+    out = tmp_path / "run"
+    with pytest.raises(RuntimeError, match="503"):
+        main(["--out", str(out)])
+    assert sorted(p.name for p in out.iterdir()) == ["server.log"]

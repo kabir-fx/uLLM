@@ -85,11 +85,11 @@ Against the plan:
 - uLLM with the cache off is the baseline, not mlx-lm. mlx-lm ran out of GPU memory on C and, with its cache, on B (claim 57).
 - B at concurrency 8 is DISCARDED. With the cache off, uLLM peaked at 12.84 GB, and swap grew 1,206 MB. B at concurrency 4 carries the cache claim: TTFT 0.066 of the cache-off baseline, output tok/s 2.396× (claim 53).
 - C was DISCARDED once on 258 MB of swap. After a reboot it swapped 256 KB once. The swap gate now allows 1 MB (decision 0042, point 8), set after that run. C is VALID under it.
-- C's stall: 7 decoding rows go 7.1 s without a chunk behind one 6.9 s prefill (claim 54).
+- C's stall: 7 decoding rows go 7.2 s without a chunk behind one 7.0 s prefill (claim 54).
 
 Not proven: no proof or review has run yet. Nothing on B at concurrency 8 is claimed except the footprint.
 
-Passes on: E13 (chunked prefill) has a measured stall to remove. Layout B's working tensor doubles the KV with the cache off and pads C to 64%.
+Passes on: E13 (chunked prefill) has a measured stall to remove. Layout B's working tensor doubles the KV with the cache off and pads C to 63%.
 
 Read these yourself:
 - `bench/analysis.py`, `_memory_gate`: the 1 MB swap limit.

@@ -101,6 +101,9 @@ def test_the_columns_follow_bf16_8bit_4bit_whatever_order_the_runs_come_in() -> 
         ({"commit": "1234567"}, "one setup"),
         ({"macos": "27.3"}, "one setup"),
         ({"libraries": {"mlx": "0.33.0", "mlx-lm": "0.32.2"}}, "one setup"),
+        ({"libraries": {"mlx": "0.32.4", "mlx-lm": "0.33.0"}}, "one setup"),
+        ({"chip": "Apple M4 Pro"}, "one setup"),
+        ({"memory_gb": 24.0}, "one setup"),
     ],
 )
 def test_a_run_outside_the_conditions_or_the_setup_is_refused(
@@ -124,6 +127,25 @@ def test_runs_with_different_eval_settings_are_refused(field: dict[str, Any]) ->
     runs[1] = Run(runs[1].result.model_copy(update=field), runs[1].env)
     with pytest.raises(SystemExit, match="one setup"):
         table(runs)
+
+
+@pytest.mark.parametrize(("part", "field"), [("perplexity", "window"), ("exact_match", "items")])
+def test_runs_with_a_different_window_or_item_count_are_refused(part: str, field: str) -> None:
+    runs = _runs()
+    old = getattr(runs[1].result, part)
+    new = old.model_copy(update={field: getattr(old, field) // 2})
+    runs[1] = Run(runs[1].result.model_copy(update={part: new}), runs[1].env)
+    with pytest.raises(SystemExit, match="one setup"):
+        table(runs)
+
+
+def test_the_exact_match_error_uses_the_runs_own_item_count() -> None:
+    runs = []
+    for r in _runs():
+        em = r.result.exact_match.model_copy(update={"items": 100, "correct": 50, "score": 0.5})
+        runs.append(Run(r.result.model_copy(update={"exact_match": em}), r.env))
+    row = table(runs).splitlines()[3]
+    assert row == "| GSM8K exact match, 100 items | 50.0% ± 5.0 | 50.0% ± 5.0 | 50.0% ± 5.0 |"
 
 
 def test_each_quantization_appears_exactly_once() -> None:

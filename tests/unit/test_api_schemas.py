@@ -182,6 +182,11 @@ def test_128_tools_are_accepted() -> None:
     ChatCompletionRequest.model_validate(request(tools=[_tool(f"f{i}") for i in range(128)]))
 
 
+def _history_call(arguments: str) -> dict[str, Any]:
+    function = {"name": "f", "arguments": arguments}
+    return {"role": "assistant", "content": None, "tool_calls": [{**CALL, "function": function}]}
+
+
 @pytest.mark.parametrize(
     "message",
     [
@@ -195,6 +200,9 @@ def test_128_tools_are_accepted() -> None:
             "content": None,
             "tool_calls": [{**CALL, "function": {"name": "f", "arguments": "{"}}],
         },
+        _history_call('{"x": NaN}'),
+        _history_call('{"x": 1e400}'),
+        _history_call('{"a": ' * 1000 + "1" + "}" * 1000),
         {"role": "assistant", "content": None},
         {"role": "assistant"},
         {"role": "tool", "content": "42"},
@@ -203,6 +211,9 @@ def test_128_tools_are_accepted() -> None:
     ids=[
         "arguments-not-an-object",
         "arguments-not-json",
+        "nan",
+        "overflow",
+        "deep",
         "null-content",
         "no-content",
         "tool-without-id",

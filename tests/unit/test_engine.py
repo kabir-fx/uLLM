@@ -411,6 +411,25 @@ def test_the_engine_builds_at_most_15_snapshots_a_second_while_busy(
     assert len(builds) <= span_ms / (1000 / 15) + 3
 
 
+def test_each_snapshot_owner_holds_the_blocks_of_its_own_request() -> None:
+    # Prompts of 1, 4 and 10 blocks, each of its own token so none is shared, with 10 tokens
+    # to add: their block counts cannot overlap.
+    sizes = {"r1-0": 16, "r1-1": 64, "r1-2": 160}
+    tickets: list[Ticket] = [
+        _submit(rid=rid, prompt=(i + 1,) * n, max_tokens=10)
+        for i, (rid, n) in enumerate(sizes.items())
+    ]
+    ran = _run(tickets, clock=_ticking(30))
+    checked = 0
+    for snapshot in _snapshots(ran.events):
+        states = _states(snapshot)
+        for i, rid in enumerate(snapshot.owners):
+            held = states.count(ev.BLOCK_OWNED_BASE + i)
+            assert sizes[rid] // 16 <= held <= (sizes[rid] + 10 + 15) // 16, (rid, held)
+            checked += 1
+    assert checked >= 3
+
+
 def test_the_engine_going_idle_emits_its_last_change_at_once() -> None:
     ran = _run([_submit(rid="r1-0", max_tokens=3)], clock=_ticking(0))
     *_, finished, snapshot = [

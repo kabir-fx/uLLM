@@ -10,9 +10,15 @@ WEATHER = {"get_weather": frozenset({"city"}), "now": frozenset()}
 
 
 def _parse(*chunks: str) -> list[Piece]:
+    """The pieces, adjacent content joined."""
     parser = ToolCallParser(WEATHER)
-    pieces = [piece for chunk in chunks for piece in parser.feed(chunk)]
-    return [p for p in pieces + parser.end() if p != ""]
+    out: list[Piece] = []
+    for piece in [p for chunk in chunks for p in parser.feed(chunk)] + parser.end():
+        if isinstance(piece, str) and out and isinstance(out[-1], str):
+            out[-1] += piece
+        else:
+            out.append(piece)
+    return out
 
 
 def test_a_call_becomes_one_tool_call_with_arguments_as_a_json_string() -> None:
@@ -33,23 +39,23 @@ def test_two_calls_become_two_tool_calls_and_whitespace_around_them_is_dropped()
 def test_text_before_and_after_a_call_stays_content_in_order() -> None:
     call = '<tool_call>{"name": "now"}</tool_call>'
     assert _parse("Let me check.\n", call, "\nDone.") == [
-        "Let me check.\n",
+        "Let me check.",
         ToolCall("now", "{}"),
-        "\nDone.",
+        "\n\nDone.",
     ]
 
 
 def test_a_tag_split_across_pieces_is_held_until_it_completes() -> None:
     parser = ToolCallParser(WEATHER)
-    assert parser.feed("hi <to") == ["hi "]
+    assert parser.feed("hi <to") == ["hi"]
     assert parser.feed('ol_call>{"name": "now"}</tool') == []
     assert parser.feed("_call>") == [ToolCall("now", "{}")]
 
 
 def test_text_that_only_looks_like_the_start_of_a_tag_is_released() -> None:
     parser = ToolCallParser(WEATHER)
-    assert parser.feed("a <tool") == ["a "]
-    assert parser.feed("box>") == ["<toolbox>"]
+    assert parser.feed("a <tool") == ["a"]
+    assert parser.feed("box>") == [" ", "<toolbox>"]
 
 
 @pytest.mark.parametrize(
@@ -73,14 +79,14 @@ def test_a_broken_block_becomes_content_exactly_as_written(inner: str, reason: F
 
 def test_a_block_that_never_closes_is_returned_at_the_end_as_unclosed() -> None:
     parser = ToolCallParser(WEATHER)
-    assert parser.feed('ok <tool_call>{"name": "now"') == ["ok "]
-    assert parser.end() == [Malformed('<tool_call>{"name": "now"', "unclosed")]
+    assert parser.feed('ok <tool_call>{"name": "now"') == ["ok"]
+    assert parser.end() == [" ", Malformed('<tool_call>{"name": "now"', "unclosed")]
 
 
 def test_held_text_that_could_start_a_tag_is_released_at_the_end() -> None:
     parser = ToolCallParser(WEATHER)
-    assert parser.feed("so <tool_ca") == ["so "]
-    assert parser.end() == ["<tool_ca"]
+    assert parser.feed("so <tool_ca") == ["so"]
+    assert parser.end() == [" ", "<tool_ca"]
 
 
 def test_whitespace_with_no_call_is_kept_exactly() -> None:

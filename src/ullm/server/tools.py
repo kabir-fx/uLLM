@@ -32,14 +32,15 @@ Piece = str | ToolCall | Malformed  # str is content text
 
 class ToolCallParser:
     """For any text, every split of it into ``feed`` calls gives the same pieces once adjacent
-    content is joined. Content that is only whitespace is held; at ``end`` it is dropped if a
-    call was made, so a reply of calls alone has no content."""
+    content is joined. Whitespace that ends the content so far is held until more content
+    follows it; at ``end`` it is dropped if a call was made, so a reply of calls alone has no
+    content."""
 
     def __init__(self, tools: ToolSpecs) -> None:
         self._tools = tools
         self._held = ""  # from OPEN on while in a block, else a tail that could start OPEN
         self._in_block = False
-        self._space = ""  # whitespace-only content not yet released
+        self._space = ""  # whitespace that ends the content so far, not yet released
         self._called = False
         self._ended = False
 
@@ -86,12 +87,10 @@ class ToolCallParser:
         return out
 
     def _content(self, text: str, out: list[Piece]) -> None:
-        if not text:
-            return
-        if text.isspace():
-            self._space += text
-        else:
-            self._release(text, out)
+        kept = text.rstrip()
+        if kept:
+            self._release(kept, out)
+        self._space += text[len(kept) :]
 
     def _release(self, piece: str | Malformed, out: list[Piece]) -> None:
         if self._space:

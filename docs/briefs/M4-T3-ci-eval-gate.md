@@ -1,6 +1,6 @@
 # M4-T3: CI eval gate
 
-**State:** in build. You read this to follow the build.
+**State:** DONE at `9f107bd`. Type `/ship` to open the pull request.
 **Decision record:** [0043](../decisions/0043-ci-eval-gate.md) (the full design, for agents) · **Spec:** roadmap M4-T3 (Q7, F2)
 
 ## The goal
@@ -68,3 +68,23 @@ You chose the subset and the baseline from the runner. You chose no retry after 
 | threshold | The baseline's correct count minus 2. |
 
 ## Result
+
+DONE. The verifier checked the change at `b02218d`. Every behaviour passed, and a break test showed the check has teeth. Its one FAIL came from the brief that the agent wrote. `make ci-evals` exits 2 on any failed recipe, but the gate under it exits 1.
+
+The reviewer found no defect in the code at `b02218d`. Its one Required item was the tick, which the agent wrote after the verdicts. `make ci` passed at `b02218d` in 773 s on AC.
+
+Bugs that proof and review found, all fixed with a failing test first:
+
+- A malformed baseline crashed the gate with exit 1. Now it exits 2 (`f69f49c`).
+- No test covered a failed request (`b93a164`).
+- The `evals` job shared the model cache key with the `mlx` job. A 4-bit run could save a cache with no bf16 in it. Now each model has its own key (`9f107bd`). `gh cache list` shows the new key.
+
+Changes against the plan: with no baseline, the gate records its run and exits 2. The first runner run needed this.
+
+What is not proven: a `pull_request` run of the `evals` job. `/ship` gives the first one. The `evals` check is not yet required on `main`. The agent adds it when that job is green.
+
+Read these yourself:
+
+- `evals/gate.py:28`: the margin and the baseline path.
+- `evals/gate.py:58`: the order of the refusals, before the server starts.
+- `.github/workflows/ci.yml:92`: the fallback to bf16 when a run has no input.

@@ -1,6 +1,6 @@
 # M3-T8: KV block grid and recorded runs of workloads B and C
 
-**State:** in build. You do nothing now.
+**State:** DONE at `36d8016`. Type `/ship` to open the pull request.
 **Decision record:** [0041](../decisions/0041-kv-block-grid.md) (the full design, for agents) · **Spec:** roadmap M3-T8 (T5), with B2 for the workloads
 
 ## The goal
@@ -40,7 +40,20 @@ BlockManager.states() ──► Scheduler.kv_states() ──► Engine._emit_sna
 
 ## What you get at the end
 
-Not filled in until the result.
+- `make terminal-hosted`, then open the build. It opens on the workload B replay, and the KV grid shows 194 shared blocks.
+- Hover a square to see its owner. Click a row in the requests table to dim the blocks of all other requests.
+- `make kv-grid-runs` records the two runs again on your Mac.
+- The README GIF now shows the workload B replay.
+
+New tests:
+
+- `tests/property/test_block_manager.py`: the snapshot bytes match the model after every operation.
+- `tests/unit/test_engine.py`: the snapshot owners, the rate limit, the idle snapshot, and the owner of each block.
+- `tests/unit/test_telemetry_hub.py`: a late reader gets the newest snapshot after `hello`.
+- `terminal/src/kv.test.ts`, `draw.test.ts`, `KvGrid.test.tsx`, `e2e/kv-grid.spec.ts`: the grid, hover and selection.
+- `tests/unit/test_workload_bc.py`: the shapes of workloads B and C.
+
+What you do not get yet: the B and C benchmarks. M3-T9 brings them.
 
 ## Where this puts the project
 
@@ -56,7 +69,10 @@ You chose three things. This slice makes workloads B and C. The engine emits at 
 
 ## What can go wrong
 
-- Not filled in until the result.
+- Two requests can get the same colour. The hover readout names the owner.
+- A shared block names no owner. So a selected request does not show its shared prefix.
+- With `--telemetry off`, the engine still builds up to 15 snapshots a second.
+- The table rows and the grid do not take keyboard selection.
 
 ## Words
 
@@ -67,4 +83,20 @@ You chose three things. This slice makes workloads B and C. The engine emits at 
 
 ## Result
 
-Not filled in yet.
+DONE. Proof VERIFIED at `42b0d53` by the verifier: 8 claims on the real model and in Chromium, with two break tests. Review NOT READY at `42b0d53` on three Required findings, fixed in `4bf7ee6` to `36d8016`. The scoped re-check is READY at `36d8016`. `make ci` passed at `36d8016`.
+
+The review found three bugs:
+
+- The rate limit counted only emitted snapshots, not built ones.
+- A tab opened late showed an empty pool.
+- No test checked the owner of each block.
+
+Changes against the plan: you chose workload B as the hosted default and a new GIF. `make terminal-perf` now writes to `bench/results/m3/`.
+
+Not proven: live mode in a browser that opens during a run.
+
+Read these yourself:
+
+- `src/ullm/core/engine.py:301`: the rate limit and the idle snapshot.
+- `src/ullm/telemetry/bus.py:96`: the snapshot replay to a late reader.
+- `src/ullm/core/block_manager.py:116`: the owner index of each table.

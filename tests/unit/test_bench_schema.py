@@ -86,45 +86,73 @@ def test_the_c16_cache_group_runs_cached_mlx_lm_against_the_c16_baseline() -> No
     assert "--prompt-cache-size" not in cache.engines[0].launch
 
 
+ULLM_RECORD = "--record {out}/{name}-{block}.jsonl.gz"
+MLX_NO_CACHE = "--prompt-cache-size 0"
+
+
+def _m3(name: str) -> Group:
+    return Group.model_validate_json(
+        (Path(__file__).parents[2] / f"bench/groups/{name}.json").read_text()
+    )
+
+
 @pytest.mark.parametrize(("concurrency", "blocks"), [(4, 21), (8, 10)])
-def test_each_workload_b_group_runs_ullm_with_the_cache_on_and_off_against_mlx_lm(
+def test_each_workload_b_group_pairs_ullm_with_the_cache_on_against_it_off(
     concurrency: int, blocks: int
 ) -> None:
-    # Decision 0042: the cache's effect on B, each engine's cache filled by the warm-up.
-    root = Path(__file__).parents[2]
-    group = Group.model_validate_json((root / f"bench/groups/m3-b-c{concurrency}.json").read_text())
+    # Decision 0042: uLLM with the cache off is the baseline, as mlx-lm cannot be on 16 GB.
+    group = _m3(f"m3-b-c{concurrency}")
     assert group.concurrency == concurrency
     assert group.servers == "per_chunk"
     assert group.in_order is None
-    assert group.baseline.name == "mlx-lm-batched-no-cache"
-    assert "--prompt-cache-size 0" in group.baseline.launch
-    engines = {e.name: e.launch for e in group.engines}
-    assert list(engines) == ["ullm-cache-on", "ullm-cache-off", "mlx-lm-batched"]
-    assert "--prefix-cache on" in engines["ullm-cache-on"]
-    assert "--prefix-cache off" in engines["ullm-cache-off"]
-    assert "--prompt-cache-size" not in engines["mlx-lm-batched"]
-    for name in ("ullm-cache-on", "ullm-cache-off"):
-        assert "--max-num-seqs 16" in engines[name]
-        assert f"{{out}}/{name}-{{block}}.jsonl.gz" in engines[name]
-    workload = load_workload(root / "bench/workloads/b-session.json")
+    assert group.baseline.name == "ullm-cache-off"
+    assert "--prefix-cache off" in group.baseline.launch
+    [on, mlx] = group.engines
+    assert on.name == "ullm-cache-on"
+    assert "--prefix-cache on" in on.launch
+    assert mlx.name == "mlx-lm-batched-no-cache"
+    assert MLX_NO_CACHE in mlx.launch
+    for ullm in (group.baseline, on):
+        assert "--max-num-seqs 16" in ullm.launch
+        assert ULLM_RECORD in ullm.launch
+    workload = load_workload(Path(__file__).parents[2] / "bench/workloads/b-session.json")
     names = [s.name for s in group.servers_in_order]
     p = plan(workload.requests, names, group.prompts_per_chunk, group.warmup_per_chunk, 0)
     assert len(p.blocks) == blocks
     assert group.prompts_per_chunk >= 3 * concurrency
 
 
-def test_the_workload_c_group_sends_c_in_order_warmed_up_from_workload_a() -> None:
+def test_the_cached_mlx_lm_attempt_on_b_runs_against_the_c8_baseline() -> None:
+    attempt, b = _m3("m3-b-c8-mlx-cache"), _m3("m3-b-c8")
+    assert attempt.baseline == b.baseline
+    assert attempt.prompts_per_chunk == b.prompts_per_chunk
+    [mlx] = attempt.engines
+    assert mlx.name == "mlx-lm-batched"
+    assert "--prompt-cache-size" not in mlx.launch
+
+
+@pytest.mark.parametrize("name", ["m3-c-c8", "m3-c-c8-mlx"])
+def test_each_workload_c_group_sends_c_in_order_warmed_up_from_workload_a(name: str) -> None:
     root = Path(__file__).parents[2]
-    group = Group.model_validate_json((root / "bench/groups/m3-c-c8.json").read_text())
+    group = _m3(name)
     assert group.concurrency == 8
     assert group.in_order is not None
     assert group.in_order.warmup_workload == "bench/workloads/a.json"
-    assert group.baseline.name == "mlx-lm-batched-no-cache"
-    [ullm] = group.engines
-    assert ullm.name == "ullm"
-    assert "--max-num-seqs 16" in ullm.launch
-    assert "{out}/ullm-{block}.jsonl.gz" in ullm.launch
+    assert group.baseline.name == "ullm"
+    assert "--max-num-seqs 16" in group.baseline.launch
+    assert ULLM_RECORD in group.baseline.launch
     workload = load_workload(root / "bench/workloads/c.json")
     warmup = load_workload(root / group.in_order.warmup_workload).requests
     names = [s.name for s in group.servers_in_order]
     in_order(workload.requests, warmup[: group.warmup_per_chunk], names, group.in_order.blocks)
+
+
+def test_the_c_groups_run_ullm_alone_and_attempt_mlx_lm_in_one_block() -> None:
+    c, attempt = _m3("m3-c-c8"), _m3("m3-c-c8-mlx")
+    assert c.engines == ()
+    assert attempt.baseline == c.baseline
+    [mlx] = attempt.engines
+    assert mlx.name == "mlx-lm-batched-no-cache"
+    assert MLX_NO_CACHE in mlx.launch
+    assert attempt.in_order is not None
+    assert attempt.in_order.blocks == 1

@@ -180,6 +180,26 @@ bench-sweep: models ## M2-T6: the c1 to c16 sessions of decision 0028, on an idl
 	$(UV) python -m bench.analysis $(SWEEP_SESSIONS) --sweep > $(SWEEP)/comparison.md
 	$(MAKE) readme
 
+M3 := bench/results/m3
+
+.PHONY: bench-m3
+bench-m3: models ## M3-T9: workload B with the cache on and off, workload C's stall, KV memory, the gather tax (decision 0042), on an idle Mac on AC power
+	$(UV) python -m bench.session bench/groups/m3-b-c4.json --workload bench/workloads/b-session.json \
+		--settle 600 --out $(M3)/b-c4
+	$(UV) python -m bench.session bench/groups/m3-b-c8.json --workload bench/workloads/b-session.json \
+		--settle 600 --out $(M3)/b-c8
+	$(UV) python -m bench.session bench/groups/m3-c-c8.json --workload bench/workloads/c.json \
+		--settle 600 --out $(M3)/c-c8
+	# Expected to fail on a 16 GB Mac: each records whether mlx-lm fits (decision 0042).
+	-$(UV) python -m bench.session bench/groups/m3-b-c8-mlx-cache.json \
+		--workload bench/workloads/b-session.json --settle 0 --blocks 1 --out $(M3)/b-c8-mlx-cache
+	-$(UV) python -m bench.session bench/groups/m3-c-c8-mlx.json --workload bench/workloads/c.json \
+		--settle 0 --out $(M3)/c-c8-mlx
+	$(UV) python -m bench.stall $(M3)/c-c8 $(M3)/c-c8-mlx
+	$(UV) python -m bench.memory $(M3)/b-c4 $(M3)/b-c8 $(M3)/c-c8
+	$(UV) python -m scripts.kv_layouts --out $(M3)/gather-tax --rows 4 8 --contexts 1024 2048 3328 \
+		--prefixes 3072
+
 .PHONY: readme
 readme: ## Regenerate the README's benchmark and quantization tables from committed results (decisions 0030, 0040)
 	$(UV) python -m bench.readme

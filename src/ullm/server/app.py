@@ -198,6 +198,7 @@ def create_app(
                 max_tokens=max_tokens,
                 stop=req.stop,
                 trace=request.headers.get("traceparent"),
+                cache_salt=req.cache_salt,
             )
         except Unavailable as e:
             raise _unavailable(e.why) from None

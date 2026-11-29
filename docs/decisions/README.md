@@ -37,6 +37,7 @@ One short file per design decision, numbered in order (roadmap 3.3). A decision 
 | [0036](0036-eval-harness.md) | Eval harness (Q5): GSM8K's first 200 test items scored by exact match through `ullm serve`, one request at a time, greedy, thinking off; WikiText-2 raw test perplexity on the weights in 1,024-token windows; datasets copied byte for byte and hash-checked; tool calls left to M6-T2 | M4-T1 |
 | [0037](0037-prefix-caching.md) | Prefix caching (E10): chained 128-bit blake2b keys over full 16-token prompt blocks; `allocate_prompt` shares the leading hits, capped before the last prompt token; `cache_prompt` keys blocks only after their prefill; C3 v3; `--prefix-cache on|off`; `cached_tokens` in `usage` and `ullm_kv_evictions_total` | M3-T5 |
 | [0038](0038-preemption.md) | Preemption (E11): admission by the context after hits plus one spare block per row, 0035's reservation gone, 0020's slot bound kept; the newest row is preempted, its full blocks keyed, released and added again with the same `SeqId`; C3 v4 (text only); rule 1 against mlx-lm restarted from the same context | M3-T6 |
+| [0039](0039-cache-salt.md) | Cache salt (E12): `cache_salt` seeds the prefix-key chain's root (none keeps 0037's zero root); the block table keeps the salt, so `cache_held`'s decode keys share it; never in telemetry, logs or replies; `scripts/side_channel.py` measures the TTFT and `cached_tokens` channels with no salt, different salts and the same salt | M3-T7 |
 
 ## Template
 

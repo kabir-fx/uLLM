@@ -200,3 +200,19 @@ def test_usage_totals_are_derived() -> None:
     usage = Usage.of(prompt_tokens=14, completion_tokens=8, cached_tokens=4)
     assert usage.total_tokens == 22
     assert usage.prompt_tokens_details.cached_tokens == 4
+
+
+def test_cache_salt_is_a_known_field_that_defaults_to_the_shared_namespace() -> None:
+    assert ChatCompletionRequest.model_validate(request()).cache_salt is None
+    assert ChatCompletionRequest.model_validate(request(cache_salt=None)).cache_salt is None
+    req = ChatCompletionRequest.model_validate(request(cache_salt="tenant-a"))
+    assert (req.cache_salt, req.ignored_fields) == ("tenant-a", [])
+    assert ChatCompletionRequest.model_validate(request(cache_salt="x" * 256)).cache_salt
+
+
+@pytest.mark.parametrize(
+    "salt", ["", "x" * 257, 7, ["a"]], ids=["empty", "257 chars", "int", "list"]
+)
+def test_an_empty_overlong_or_non_string_cache_salt_is_rejected(salt: Any) -> None:
+    err = rejected(request(cache_salt=salt))
+    assert (err.status, err.code, err.param) == (400, "invalid_value", "cache_salt")

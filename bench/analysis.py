@@ -666,8 +666,14 @@ def session_summary(session: Session) -> str:
         f"- Baseline `{g.baseline.name}` and its twin; engines "
         + ", ".join(f"`{e.name}`" for e in g.engines)
         + f". {_lifecycle(g).capitalize()}.",
-        f"- {g.prompts_per_chunk} prompts and {g.warmup_per_chunk} warm-up requests a chunk; "
-        f"settle {info.settle_s:g} s; seed {g.seed}.",
+        (
+            f"- The whole workload in file order and {g.warmup_per_chunk} warm-up requests from "
+            f"`{g.in_order.warmup_workload}` a chunk; "
+            if g.in_order
+            else f"- {g.prompts_per_chunk} prompts and {g.warmup_per_chunk} warm-up requests a "
+            "chunk; "
+        )
+        + f"settle {info.settle_s:g} s; seed {g.seed}.",
         _conditions(session),
         "",
         "## Gates",

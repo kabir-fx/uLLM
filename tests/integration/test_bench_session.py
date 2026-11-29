@@ -695,6 +695,8 @@ def test_an_in_order_session_sends_the_workload_whole_and_warms_up_from_another(
     assert warmed == {"w-0"}
     measured = [r for r in session.records if r.phase == "measure"]
     assert len(measured) == 3 * 3 * 4
+    summary = (out / schema.SUMMARY).read_text()
+    assert f"- The whole workload in file order and 1 warm-up requests from `{warm}`" in summary
     report = stall.report(session)
     assert "The long prompt is `t-3`" in report
     # Decision 0016: one row per regime, and a Transition block in none.

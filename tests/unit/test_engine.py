@@ -337,6 +337,12 @@ def test_the_config_refuses_a_malformed_limit(changes: dict[str, Any], field: st
         EngineConfig(**changes)
 
 
+def test_the_config_refuses_more_rows_than_a_kv_snapshot_can_name() -> None:
+    EngineConfig(max_num_seqs=ev.MAX_OWNERS)
+    with pytest.raises(ValueError, match="max_num_seqs"):
+        EngineConfig(max_num_seqs=ev.MAX_OWNERS + 1)
+
+
 def test_the_engine_refuses_a_slot_budget_that_a_legal_request_could_never_fit() -> None:
     with pytest.raises(ValueError, match="max_kv_slots"):
         Engine(

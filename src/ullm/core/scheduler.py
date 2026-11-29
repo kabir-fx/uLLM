@@ -48,6 +48,12 @@ class Scheduler:
     def kv_usage(self) -> KvUsage:
         return self._blocks.usage()
 
+    def kv_states(self) -> tuple[tuple[str, ...], bytes]:
+        """``BlockManager.states`` with each owner named by its request id."""
+        owners, states = self._blocks.states()
+        rid = {r.seq: r.rid for r in self._running}
+        return tuple(rid[seq] for seq in owners), states
+
     def add(self, req: Request) -> None:
         self._waiting.append(req)
 

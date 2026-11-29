@@ -1,6 +1,8 @@
 """E5: the engine loop, run on the test thread with tickets queued in advance."""
 
+import base64
 import dataclasses
+import itertools
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from queue import SimpleQueue
@@ -118,6 +120,7 @@ def _run(
     new_detokenizer: Callable[[], Detokenizer] = FakeDetokenizer,
     inbound: "SimpleQueue[Ticket] | None" = None,
     config: EngineConfig | None = None,
+    clock: TelemetryClock | None = None,
 ) -> Ran:
     recording = RecordingRunner(runner or FakeRunner(INFO, FAST, sleep=lambda s: None))
     inbound = inbound if inbound is not None else SimpleQueue()
@@ -133,7 +136,13 @@ def _run(
         hook(batch, inbound)
 
     engine = Engine(
-        recording, new_detokenizer, config or EngineConfig(), inbound, deliver, ran.events.append
+        recording,
+        new_detokenizer,
+        config or EngineConfig(),
+        inbound,
+        deliver,
+        ran.events.append,
+        clock,
     )
     engine.run()
     return ran
@@ -335,6 +344,62 @@ def test_a_bug_in_the_loop_aborts_every_live_request_in_the_trace_and_raises() -
 def test_the_config_refuses_a_malformed_limit(changes: dict[str, Any], field: str) -> None:
     with pytest.raises(ValueError, match=field):
         EngineConfig(**changes)
+
+
+def _ticking(ms: float) -> TelemetryClock:
+    """A clock that moves ``ms`` forward each time anyone reads it."""
+    now = 0.0
+
+    def monotonic() -> float:
+        nonlocal now
+        now += ms / 1000
+        return now
+
+    return TelemetryClock(0.0, 0, monotonic)
+
+
+def _snapshots(events: list[ev.Event]) -> list[ev.KvSnapshot]:
+    return [e for e in events if isinstance(e, ev.KvSnapshot)]
+
+
+def _states(snapshot: ev.KvSnapshot) -> bytes:
+    return base64.b64decode(snapshot.states)
+
+
+def test_snapshots_name_the_running_owners_and_end_with_none() -> None:
+    tickets: list[Ticket] = [_submit(rid=f"r1-{i}", max_tokens=40) for i in range(4)]
+    ran = _run(tickets, clock=_ticking(5))
+    snapshots = _snapshots(ran.events)
+    hello = next(e for e in ran.events if isinstance(e, ev.Hello))
+    assert len(snapshots) >= 3
+    assert {s.num_blocks for s in snapshots} == {hello.kv.num_blocks}
+    assert any(len(s.owners) == 4 for s in snapshots)
+    last = snapshots[-1]
+    assert last.owners == []
+    assert set(_states(last)) <= {ev.BLOCK_FREE, ev.BLOCK_CACHED}
+    assert check_trace(frames_from(ran.events, "r1")).problems == []
+
+
+def test_snapshots_come_at_most_15_a_second_and_only_on_a_change() -> None:
+    tickets: list[Ticket] = [_submit(rid=f"r1-{i}", max_tokens=60) for i in range(3)]
+    ran = _run(tickets, clock=_ticking(5))
+    snapshots = _snapshots(ran.events)
+    busy = snapshots[:-1]  # the last one comes as the engine goes idle
+    assert len(busy) >= 2
+    assert all(b.t - a.t >= 1000 / 15 for a, b in itertools.pairwise(busy))
+    assert all(
+        (a.owners, a.states) != (b.owners, b.states) for a, b in itertools.pairwise(snapshots)
+    )
+
+
+def test_the_engine_going_idle_emits_its_last_change_at_once() -> None:
+    ran = _run([_submit(rid="r1-0", max_tokens=3)])
+    *_, finished, snapshot = [
+        e for e in ran.events if isinstance(e, ev.ReqFinished | ev.KvSnapshot)
+    ]
+    assert isinstance(finished, ev.ReqFinished)
+    assert isinstance(snapshot, ev.KvSnapshot)
+    assert snapshot.owners == []
 
 
 def test_the_config_refuses_more_rows_than_a_kv_snapshot_can_name() -> None:

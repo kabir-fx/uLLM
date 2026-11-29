@@ -27,7 +27,7 @@ from ullm.core.client import EngineClient, RequestStream, Unavailable
 from ullm.core.engine import Delta as EngineDelta
 from ullm.core.engine import EngineConfig, Failed, Finished
 from ullm.core.request import Emit
-from ullm.runner.base import Runner, SamplingParams, TemplateMessage, Tokenizer
+from ullm.runner.base import Runner, SamplingParams, Tokenizer
 from ullm.server.schemas import (
     ApiError,
     AssistantMessage,
@@ -172,10 +172,12 @@ def create_app(
                 logged_fields.add(name)
                 _log.warning("ignoring unknown request field %r", name)
 
-        messages = [TemplateMessage(role=m.template_role, content=m.text) for m in req.messages]
+        messages = [m.template() for m in req.messages]
         # About 2.8 us a token on the real tokenizer: 115 ms for a full context (decision 0011).
         prompt = await anyio.to_thread.run_sync(
-            partial(tokenizer.render, tools=()), messages, req.chat_template_kwargs or {}
+            partial(tokenizer.render, tools=req.template_tools),
+            messages,
+            req.chat_template_kwargs or {},
         )
         max_tokens = req.output_limit or config.default_max_tokens
         if len(prompt) + max_tokens > info.max_model_len:

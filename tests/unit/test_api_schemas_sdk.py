@@ -88,7 +88,7 @@ def test_non_streaming_round_trip() -> None:
     )
 
     req = seen[0]
-    assert [m.template_role for m in req.messages] == ["system", "user"]
+    assert [m.template()["role"] for m in req.messages] == ["system", "user"]
     assert (req.output_limit, req.temperature, req.seed, req.stop) == (32, 0.0, 7, ("\n\n",))
     assert req.top_k == 20
     assert req.chat_template_kwargs == {"enable_thinking": False}

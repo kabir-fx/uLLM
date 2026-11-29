@@ -1,6 +1,6 @@
 # M6-T1: Tool calling
 
-**State:** waiting for your approval. You answered the four questions. Type `/build M6-T1` to start.
+**State:** DONE at `63f815a`. Type `/ship` to open the pull request.
 **Decision record:** [0043](../decisions/0043-tool-calling.md) (the full design, for agents) · **Spec:** roadmap A2, C1, task M6-T1
 
 ## The goal
@@ -120,3 +120,28 @@ The next piece can complete `<tool_call>`. If the parser sends `<tool` as conten
 </details>
 
 ## Result
+
+**State:** DONE. Proof VERIFIED at `b73860d`. Review READY at `63f815a`, after one re-check of the review fixes. `make ci` passes at `63f815a`.
+
+Against the plan:
+- The real model calls `get_weather` with `{"city": "Paris"}`. Round 2 reads 144 of its 199 prompt tokens from the prefix cache (claim 59).
+- The real round trip runs under the `mlx` marker, not in `make test`. `make test` runs no model.
+- A reply with no tools is the same as on `main`. The verifier compared 48 request shapes, streamed and not.
+- Whitespace between text and a call is dropped. The first rule held whitespace only when it came as a piece by itself, so a split changed the reply.
+
+Bugs found and fixed, each with a test that failed first:
+- A split changed the reply when a newline came as a piece by itself.
+- The number `1e400` from the model became `Infinity` in `arguments`, which is not JSON.
+- A client could send deeply nested `arguments` in the history and get a 500 from the chat template.
+- One open block cost 5,452 ms for 32,000 pieces on the event loop. It now costs 234 ms.
+
+The review also added tests for `length` after a call and for the last text on the finish event.
+
+`make bench-smoke` gave no change that the run order did not explain. Base then head gave TPOT p50 26.7 and 28.4 ms. Head then base gave 17.5 and 18.9 ms.
+
+Not proven: round 2 while streaming on the real model. Only one prompt ran on the real model.
+
+Read these yourself:
+- `src/ullm/server/tools.py`, `ToolCallParser._content` and `feed`: the held whitespace and the tag held at the end.
+- `src/ullm/server/app.py`, `_Reply._write_events`: the last text rides on the finish event.
+- `src/ullm/server/schemas.py`, `ChatCompletionRequest._consistent`: `tool_choice` with no tools is now a 400.

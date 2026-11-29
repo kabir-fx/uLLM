@@ -165,3 +165,13 @@ def test_the_committed_baseline_is_a_clean_bf16_run_on_the_hosted_runner() -> No
     assert record.exact_match.correct == sum(i.correct for i in items)
     env = json.loads((run / "env.json").read_text())
     assert (env["chip"], env["dirty"]) == ("Apple M1 (Virtual)", False)
+
+
+def test_the_committed_4bit_runner_run_falls_under_the_threshold() -> None:
+    record = gate.baseline()
+    assert record is not None
+    run = GateResult.model_validate_json(
+        (gate.BASELINE.parent.parent / "t3-gate-runner-4bit/result.json").read_text()
+    )
+    assert run.setup == setup("qwen3-0.6b-4bit")
+    assert run.exact_match.correct < record.exact_match.correct - MARGIN

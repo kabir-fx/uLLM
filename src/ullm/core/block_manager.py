@@ -3,16 +3,34 @@
 The manager owns every block table. A block is Free (no contents), In use
 (ref count >= 1, never evicted) or Cached (ref count 0, contents and key kept
 for a later prefix hit, evicted least recently cached first). Keys are E10's
-chained prefix hashes; this module only stores them.
+chained prefix hashes (decision 0037).
 """
 
+import hashlib
+import struct
 from collections import OrderedDict, deque
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ullm.runner.base import BlockId, SeqId
 
 BlockKey = int
+
+
+def prefix_keys(tokens: Sequence[int], block_size: int) -> list[BlockKey]:
+    """One key per full block, each over the key before it: a key names the whole prefix.
+
+    A cryptographic digest, because prompts come from clients and a collision would let
+    one request read another's KV (decision 0037). M3-T7 seeds the root from the salt.
+    """
+    keys = []
+    prev = bytes(16)
+    for end in range(block_size, len(tokens) + 1, block_size):
+        h = hashlib.blake2b(prev, digest_size=16)
+        h.update(struct.pack(f"<{block_size}I", *tokens[end - block_size : end]))
+        prev = h.digest()
+        keys.append(int.from_bytes(prev, "little"))
+    return keys
 
 
 class OutOfBlocks(Exception):
@@ -29,6 +47,7 @@ class KvUsage:
     in_use: int
     cached: int
     empty_slots: int  # unwritten slots in each table's last block: the only waste
+    evictions: int = 0  # Cached blocks taken for new contents, since the pool was built
 
     @classmethod
     def idle(cls, num_blocks: int, block_size: int) -> "KvUsage":
@@ -45,6 +64,7 @@ class KvUsage:
 class _Table:
     blocks: list[BlockId]
     num_tokens: int
+    prompt_keys: list[BlockKey] = field(default_factory=list)  # registered by cache_prompt
 
 
 class BlockManager:
@@ -83,6 +103,7 @@ class BlockManager:
             empty_slots=sum(
                 len(t.blocks) * self.block_size - t.num_tokens for t in self._tables.values()
             ),
+            evictions=self.evictions,
         )
 
     def ref_count(self, block: BlockId) -> int:
@@ -114,9 +135,63 @@ class BlockManager:
         new = [self._take() for _ in range(self._blocks_for(num_tokens) - len(shared))]
         self._tables[seq] = _Table([*shared, *new], num_tokens)
 
+    def allocate_prompt(self, seq: SeqId, prompt: Sequence[int], share: bool) -> int:
+        """A table for ``prompt`` whose leading blocks are prefix hits; returns the cached tokens.
+
+        Hits stop before the last prompt token, so the prefill computes the next-token
+        logits in a block of the sequence's own (decision 0037). Without ``share``,
+        nothing is looked up and ``cache_prompt`` registers nothing.
+        """
+        keys = prefix_keys(prompt, self.block_size) if share else []
+        hits = self._hits(keys, len(prompt))
+        self.allocate(seq, len(prompt), hits)
+        self._tables[seq].prompt_keys = keys
+        return len(hits) * self.block_size
+
+    def prompt_fits(self, prompt: Sequence[int], share: bool, spare: int) -> bool:
+        """Whether ``allocate_prompt`` would succeed and still leave ``spare`` blocks to take."""
+        keys = prefix_keys(prompt, self.block_size) if share else []
+        hits = self._hits(keys, len(prompt))
+        revived = sum(self._refs[b] == 0 for b in hits)
+        new = self._blocks_for(len(prompt)) - len(hits)
+        return new + spare <= len(self._free) + len(self._cached) - revived
+
+    def _hits(self, keys: Sequence[BlockKey], num_tokens: int) -> list[BlockId]:
+        hits = []
+        for key in keys[: (num_tokens - 1) // self.block_size]:
+            block = self._block_of.get(key)
+            if block is None:
+                break
+            hits.append(block)
+        return hits
+
+    def cache_prompt(self, seq: SeqId) -> None:
+        """Gives the full prompt blocks their keys: call it only once their KV is written."""
+        self._register_new(seq, self._tables[seq].prompt_keys)
+
+    def cache_held(self, seq: SeqId, tokens: Sequence[int]) -> None:
+        """Gives keys to every full block of ``tokens``, the tokens the sequence's KV holds,
+        decode blocks included: a preempted sequence then hits them again (decision 0038)."""
+        held = self._tables[seq].num_tokens
+        if len(tokens) != held:
+            raise ValueError(f"seq {seq} holds {held} tokens, not {len(tokens)}")
+        self._register_new(seq, prefix_keys(tokens, self.block_size))
+
+    def _register_new(self, seq: SeqId, keys: Sequence[BlockKey]) -> None:
+        """``keys[i]`` for the table's block ``i``, unless that block has a key already."""
+        table = self._tables[seq]
+        for index, key in enumerate(keys):
+            if table.blocks[index] not in self._key_of:
+                self.register(seq, index, key)
+
     def can_append(self, seq: SeqId) -> bool:
         has_slot = self._tables[seq].num_tokens % self.block_size != 0
         return has_slot or bool(self._free) or bool(self._cached)
+
+    def can_append_all(self, seqs: Sequence[SeqId]) -> bool:
+        """Whether one more token for each of ``seqs`` fits: a full last block takes a block."""
+        full = sum(self._tables[seq].num_tokens % self.block_size == 0 for seq in seqs)
+        return full <= len(self._free) + len(self._cached)
 
     def append_slot(self, seq: SeqId) -> None:
         """Room for one more token: decode writes into the last block, or a new one when full."""

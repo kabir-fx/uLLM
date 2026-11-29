@@ -114,7 +114,7 @@ evals: ## Q5 evals for one model (decision 0036): EVAL_MODEL=<key>, EVAL_OUT=<ne
 	$(UV) python -m evals.run --model $(EVAL_MODEL) --out $(EVAL_OUT)
 
 .PHONY: evals-quant
-evals-quant: ## M4-T2: the evals for bf16, 8-bit and 4-bit into evals/results/m4/t2-*, on AC power from a clean tree (decision 0037)
+evals-quant: ## M4-T2: the evals for bf16, 8-bit and 4-bit into evals/results/m4/t2-*, on AC power from a clean tree (decision 0039)
 	@for q in bf16 8bit 4bit; do \
 		test ! -e evals/results/m4/t2-qwen3-0.6b-$$q || { echo "evals/results/m4/t2-qwen3-0.6b-$$q exists"; exit 2; }; \
 	done
@@ -167,7 +167,7 @@ bench-sweep: models ## M2-T6: the c1 to c16 sessions of decision 0028, on an idl
 	$(MAKE) readme
 
 .PHONY: readme
-readme: ## Regenerate the README's benchmark and quantization tables from committed results (decisions 0030, 0037)
+readme: ## Regenerate the README's benchmark and quantization tables from committed results (decisions 0030, 0039)
 	$(UV) python -m bench.readme
 	$(UV) python -m evals.table
 

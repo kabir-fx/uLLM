@@ -1,5 +1,6 @@
 """Q2 for E8 (decision 0032): random allocate, share, append, register, preempt, free and
-evict sequences, with every invariant checked after each operation.
+evict sequences, with every invariant checked after each operation. E10's prompts
+(decision 0037) draw tokens from two values, so their prefixes repeat often.
 
 The model knows each sequence's token count, which key each of its blocks was given,
 and the order in which blocks became Cached, so it can tell when the manager hands
@@ -12,13 +13,14 @@ from collections import Counter
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, precondition, rule
 
-from ullm.core.block_manager import BlockManager, OutOfBlocks
+from ullm.core.block_manager import BlockManager, OutOfBlocks, prefix_keys
 
 NUM_BLOCKS = 6
 BLOCK_SIZE = 4
 KEYS = range(10)  # few, so keys collide and blocks are shared often
 
 PICK = st.integers(0, 1 << 16)
+PROMPTS = st.lists(st.integers(0, 1), min_size=1, max_size=3 * BLOCK_SIZE + 1)
 
 
 def _blocks_for(num_tokens: int) -> int:
@@ -34,6 +36,12 @@ class BlockMachine(RuleBasedStateMachine):
         self.cached: list[int] = []  # the model's Cached blocks, least recently cached first
         self.evictions = 0
         self.next_seq = 0
+        self.seen: list[int] = list(KEYS)  # every key a lookup could find
+        self.pending: dict[int, list[int]] = {}  # live seq -> the prompt keys cache_prompt gives
+
+    def _keyed(self) -> dict[int, int]:
+        """Block -> key, for every block that holds one."""
+        return {b: k for k in self.seen if (b := self.blocks.lookup(k)) is not None}
 
     @property
     def room(self) -> int:
@@ -48,7 +56,13 @@ class BlockMachine(RuleBasedStateMachine):
     def _pick(self, pick: int) -> int:
         return list(self.tokens)[pick % len(self.tokens)]
 
-    def _allocate(self, num_tokens: int, shared: tuple[int, ...], keys: tuple[int, ...]) -> None:
+    def _allocate(
+        self,
+        num_tokens: int,
+        shared: tuple[int, ...],
+        keys: tuple[int, ...],
+        prompt: list[int] | None = None,
+    ) -> int | None:
         seq, self.next_seq = self.next_seq, self.next_seq + 1
         revived = sum(self.blocks.ref_count(b) == 0 for b in shared)
         fits = _blocks_for(num_tokens) - len(shared) <= self.room - revived
@@ -56,22 +70,31 @@ class BlockMachine(RuleBasedStateMachine):
         if not fits:
             before = (self.blocks.num_free, self.blocks.num_cached, self.blocks.evictions)
             try:
-                self.blocks.allocate(seq, num_tokens, shared)
+                self._call_allocate(seq, num_tokens, shared, prompt)
             except OutOfBlocks:
                 after = (self.blocks.num_free, self.blocks.num_cached, self.blocks.evictions)
                 assert after == before
-                return
+                return None
             raise AssertionError("allocate past the pool did not raise")
         self.cached = [b for b in self.cached if b not in shared]
         self._evict(_blocks_for(num_tokens) - len(shared))
-        self.blocks.allocate(seq, num_tokens, shared)
+        self._call_allocate(seq, num_tokens, shared, prompt)
         assert self.blocks.table(seq)[: len(shared)] == shared
         self.tokens[seq] = num_tokens
         for index, key in enumerate(keys):
             self.keys[seq, index] = key
+        return seq
+
+    def _call_allocate(
+        self, seq: int, num_tokens: int, shared: tuple[int, ...], prompt: list[int] | None
+    ) -> None:
+        if prompt is None:
+            self.blocks.allocate(seq, num_tokens, shared)
+        else:
+            assert self.blocks.allocate_prompt(seq, prompt, share=True) == len(shared) * BLOCK_SIZE
 
     def _release(self, seq: int) -> None:
-        keyed = {b for k in KEYS if (b := self.blocks.lookup(k)) is not None}
+        keyed = self._keyed()
         others = {b for s in self.tokens if s != seq for b in self.blocks.table(s)}
         freed = []
         for block in reversed(self.blocks.table(seq)):
@@ -83,6 +106,7 @@ class BlockMachine(RuleBasedStateMachine):
                 freed.append(block)
         assert self.blocks.free(seq) == tuple(freed)
         del self.tokens[seq]
+        self.pending.pop(seq, None)
         self.keys = {k: v for k, v in self.keys.items() if k[0] != seq}
 
     @rule(num_tokens=st.integers(1, NUM_BLOCKS * BLOCK_SIZE + 1))
@@ -98,6 +122,36 @@ class BlockMachine(RuleBasedStateMachine):
         keys = list(dict.fromkeys(list(found)[p % len(found)] for p in picks))
         hits = tuple(found[k] for k in keys)
         self._allocate(len(hits) * BLOCK_SIZE + extra, hits, tuple(keys))
+
+    @rule(prompt=PROMPTS, prefilled=st.booleans())
+    def admit_a_prompt(self, prompt: list[int], prefilled: bool) -> None:
+        """Hits are the leading keys that resolve, stopping before the last prompt token."""
+        keys = prefix_keys(prompt, BLOCK_SIZE)
+        self.seen.extend(k for k in keys if k not in self.seen)
+        hits: list[int] = []
+        for key in keys[: (len(prompt) - 1) // BLOCK_SIZE]:
+            if (block := self.blocks.lookup(key)) is None:
+                break
+            hits.append(block)
+        seq = self._allocate(len(prompt), tuple(hits), tuple(keys[: len(hits)]), prompt)
+        if seq is None:
+            return
+        self.pending[seq] = keys
+        if prefilled:
+            self._cache_prompt(seq)
+
+    def _cache_prompt(self, seq: int) -> None:
+        for index, key in enumerate(self.pending[seq]):
+            if (seq, index) not in self.keys and self.blocks.lookup(key) is None:
+                self.keys[seq, index] = key
+        self.blocks.cache_prompt(seq)
+
+    @precondition(lambda self: self.pending)
+    @rule(pick=PICK)
+    def prefill_returns(self, pick: int) -> None:
+        """A prefill that ends after other prompts were admitted or cached."""
+        seqs = list(self.pending)
+        self._cache_prompt(seqs[pick % len(seqs)])
 
     @precondition(lambda self: self.tokens)
     @rule(pick=PICK)
@@ -147,7 +201,7 @@ class BlockMachine(RuleBasedStateMachine):
     def share_the_oldest_cached_block(self, extra: int) -> None:
         """The hit most at risk: the next block taken may evict it unless it is revived first."""
         oldest = self.cached[0]
-        (key,) = (k for k in KEYS if self.blocks.lookup(k) == oldest)
+        key = self._keyed()[oldest]
         self._allocate(BLOCK_SIZE + extra, (oldest,), (key,))
 
     @rule()
@@ -203,7 +257,7 @@ class BlockMachine(RuleBasedStateMachine):
     @invariant()
     def a_key_finds_its_own_contents_or_a_cached_block(self) -> None:
         cached = 0
-        for key in KEYS:
+        for key in self.seen:
             block = self.blocks.lookup(key)
             if block is None:
                 continue
@@ -216,7 +270,7 @@ class BlockMachine(RuleBasedStateMachine):
 
     @invariant()
     def eviction_takes_the_least_recently_cached_block(self) -> None:
-        cached = {b for k in KEYS if (b := self.blocks.lookup(k)) is not None}
+        cached = set(self._keyed())
         assert {b for b in cached if self.blocks.ref_count(b) == 0} == set(self.cached)
         assert self.blocks.evictions == self.evictions
 

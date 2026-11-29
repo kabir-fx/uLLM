@@ -70,6 +70,9 @@ class Metrics:
         self._cache_hit = counter("prefix_cache_hit_tokens", "Prompt tokens served from cache.")
         self._requests = counter("requests", "Requests finished.", ["finish_reason"])
         self._preemptions = counter("preemptions", "Requests preempted.")
+        self._evictions = counter("kv_evictions", "Cached KV blocks taken for new contents.")
+        self._evictions_seen = 0
+        self._preempted: set[str] = set()  # their next prefill samples a token (0038)
         self._aborts = counter("aborts", "Requests aborted.", ["reason"])
         self._dropped = counter("telemetry_dropped", "Events the telemetry bus dropped.")
 
@@ -85,9 +88,12 @@ class Metrics:
         self._dropped.inc(dropped)
         for event in events:
             match event:
-                case ev.Step(kind="prefill", tokens=tokens, ms=ms):
+                case ev.Step(kind="prefill", rids=rids, tokens=tokens, ms=ms):
                     self._prompt.inc(tokens)
                     self._step.labels("prefill").observe(ms / 1000)
+                    resumed = self._preempted.intersection(rids)
+                    self._generation.inc(len(resumed))
+                    self._preempted -= resumed
                 case ev.Step(kind="decode", rids=rids, ms=ms):
                     self._generation.inc(len(rids))
                     self._step.labels("decode").observe(ms / 1000)
@@ -104,10 +110,12 @@ class Metrics:
                     self._e2e.observe(timings.e2e_ms / 1000)
                     if timings.tpot_ms is not None:
                         self._tpot.observe(timings.tpot_ms / 1000)
-                case ev.ReqAborted(reason=reason):
+                case ev.ReqAborted(rid=rid, reason=reason):
                     self._aborts.labels(reason).inc()
-                case ev.ReqPreempted():
+                    self._preempted.discard(rid)
+                case ev.ReqPreempted(rid=rid):
                     self._preemptions.inc()
+                    self._preempted.add(rid)
                 case ev.Hello(limits=limits, kv=ev.KvInfo(block_size=int(size), num_blocks=int(n))):
                     per_request = -(-limits.max_model_len // size)
                     self._kv_max_seqs.set(min(limits.max_num_seqs, n // per_request))
@@ -120,4 +128,9 @@ class Metrics:
         self._kv_blocks.labels("in_use").set(kv.in_use)
         self._kv_blocks.labels("cached").set(kv.cached)
         self._kv_waste.set(kv.waste_ratio)
+        # The pool keeps the total; a counter only moves up, so it takes the rise past the
+        # highest total seen. After the engine exits, the client reports an idle pool with 0.
+        if kv.evictions > self._evictions_seen:
+            self._evictions.inc(kv.evictions - self._evictions_seen)
+            self._evictions_seen = kv.evictions
         return generate_latest(self._registry)

@@ -70,6 +70,17 @@ describe("TelemetryStore life cycle", () => {
     expect(store.request("a")?.state).toBe("running");
   });
 
+  it("keeps the first admission's cached tokens after a preemption (decision 0038)", () => {
+    const admitted = (t: number, cached: number): ev.Event => ({ type: "req.admitted", t, rid: "a", queue_ms: 0, cached_tokens: cached });
+    const store = storeOf(
+      ev.frames([
+        [ev.hello(), ev.arrived(1, "a"), admitted(1, 16), ev.step(2, "prefill", ["a"])],
+        [{ type: "req.preempted", t: 3, rid: "a", completion_tokens: 40, blocks_freed: 3 }, admitted(4, 48)],
+      ]),
+    );
+    expect(store.request("a")?.cachedTokens).toBe(16);
+  });
+
   it("takes the engine's count when a request ends", () => {
     const store = storeOf(
       ev.frames([[ev.hello(), ev.arrived(1, "a"), ev.admitted(1, "a")], [ev.finished(9, "a", 7, 3)]]),

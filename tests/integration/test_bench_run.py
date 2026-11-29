@@ -92,7 +92,9 @@ def test_a_smoke_run_writes_every_c5_file(
     # O2's proof: the server's counters equal the load generator's totals, warm-up included.
     totals = metric_totals((out / schema.METRICS).read_text())
     assert totals["ullm_requests_total"] == len(raw)
-    assert totals["ullm_prompt_tokens_total"] == sum(r["usage"]["prompt_tokens"] for r in raw)
+    # Prompt tokens are prefilled or served from the prefix cache (decision 0037).
+    prompt = totals["ullm_prompt_tokens_total"] + totals["ullm_prefix_cache_hit_tokens_total"]
+    assert prompt == sum(r["usage"]["prompt_tokens"] for r in raw)
     assert totals["ullm_generation_tokens_total"] == sum(
         r["usage"]["completion_tokens"] for r in raw
     )

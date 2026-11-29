@@ -87,6 +87,7 @@ class Finished:
     reason: FinishReason
     prompt_tokens: int
     completion_tokens: int
+    cached_tokens: int  # prompt tokens served from the prefix cache (0037)
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,6 +113,7 @@ class EngineConfig:
     max_num_seqs: int = 16  # E6's starting value
     max_kv_slots: int = 40_960  # padded KV slots, rows x the longest reservation (0020)
     kv_pool_bytes: int | None = None  # None: a pool of max_kv_slots tokens (0035)
+    prefix_cache: bool = True  # share full prompt blocks between requests (0037)
     max_in_flight: int = 64  # submitted and not yet ended; beyond it, Unavailable
     replica: str = "r1"
     source: Literal["engine", "sim"] = "engine"
@@ -124,6 +126,8 @@ class EngineConfig:
         pool = self.kv_pool_bytes
         if pool is not None and (type(pool) is not int or pool < 1):
             raise ValueError(f"kv_pool_bytes must be an int >= 1 or None, got {pool!r}")
+        if type(self.prefix_cache) is not bool:
+            raise ValueError(f"prefix_cache must be a bool, got {self.prefix_cache!r}")
 
 
 class Engine:
@@ -145,6 +149,10 @@ class Engine:
                 f"max_kv_slots {config.max_kv_slots} is below max_model_len "
                 f"{self._info.max_model_len}"
             )
+        if config.prefix_cache and not self._info.prefix_caching:
+            raise ValueError(
+                f"prefix_cache is on, but runner {self._info.model_id} reports no prefix_caching"
+            )
         self._new_detokenizer = new_detokenizer
         self._config = config
         self._inbound = inbound
@@ -156,6 +164,7 @@ class Engine:
             config.max_kv_slots,
             self._info.block_size,
             pool_blocks(config, self._info),
+            config.prefix_cache,
         )
         self._live: dict[str, Request] = {}
         self._next_seq = 0
@@ -223,6 +232,8 @@ class Engine:
         scheduled = self._scheduler.schedule(self._now())
         if scheduled is None:
             return
+        for req, freed in scheduled.preempted:
+            self._runner.release(req.seq, freed)  # added again when it is admitted (0038)
         if scheduled.admitted is not None:
             self._runner.add(scheduled.admitted.seq, scheduled.admitted.sampling)
         try:
@@ -233,6 +244,8 @@ class Engine:
             for req in scheduled.rows:
                 self._end(req, "error", out)
             return
+        if scheduled.admitted is not None:
+            self._scheduler.prefilled(scheduled.admitted)
         t = self._now()
         self._emit(self._step_event(scheduled, result.total_ms, t))
         for req, token in zip(scheduled.rows, result.tokens, strict=True):
@@ -245,7 +258,13 @@ class Engine:
             out.append(
                 (
                     req.rid,
-                    Finished(chunk.text, chunk.finish_reason, len(req.prompt), req.generated),
+                    Finished(
+                        chunk.text,
+                        chunk.finish_reason,
+                        len(req.prompt),
+                        req.generated,
+                        req.cached_tokens,
+                    ),
                 )
             )
 

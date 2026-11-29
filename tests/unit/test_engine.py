@@ -156,6 +156,7 @@ def test_every_submit_finishes_with_its_own_tokens() -> None:
             reason="length",
             prompt_tokens=2,
             completion_tokens=1 + 3 * i,
+            cached_tokens=0,
         )
         assert ran.text(rid) == "".join(f" t{t}" for t in sampled[rid])
         assert len(sampled[rid]) == 1 + 3 * i
@@ -321,6 +322,8 @@ def test_a_bug_in_the_loop_aborts_every_live_request_in_the_trace_and_raises() -
         ({"kv_pool_bytes": 0}, "kv_pool_bytes"),
         ({"kv_pool_bytes": True}, "kv_pool_bytes"),
         ({"kv_pool_bytes": 1.5}, "kv_pool_bytes"),
+        ({"prefix_cache": 1}, "prefix_cache"),
+        ({"prefix_cache": "off"}, "prefix_cache"),
     ],
     ids=repr,
 )
@@ -556,3 +559,140 @@ def test_events_are_timed_on_the_clock_it_is_given() -> None:
     hello = events[0]
     assert isinstance(hello, ev.Hello)
     assert (hello.t, hello.epoch_unix_ms) == (10_000.0, 1_700_000_000_000)
+
+
+# Prefix caching (decision 0037): 16-token blocks
+
+LONG = tuple(range(1, 41))  # two full blocks and eight tokens
+
+
+def _finished(ran: Ran, rid: str) -> Finished:
+    last = _ends_once(ran.outputs[rid])
+    assert isinstance(last, Finished)
+    return last
+
+
+def test_a_repeated_prompt_reports_its_cached_tokens() -> None:
+    ran = _run([_submit(rid="r1-0", prompt=LONG), _submit(rid="r1-1", prompt=LONG)])
+    assert [_finished(ran, f"r1-{i}").cached_tokens for i in range(2)] == [0, 32]
+    prefills = [e.tokens for e in ran.events if isinstance(e, ev.Step) and e.kind == "prefill"]
+    assert prefills == [40, 8]
+    admitted = [e.cached_tokens for e in ran.events if isinstance(e, ev.ReqAdmitted)]
+    assert admitted == [0, 32]
+    assert ran.report().problems == []
+
+
+def test_with_the_cache_off_nothing_is_cached() -> None:
+    config = EngineConfig(prefix_cache=False)
+    ran = _run([_submit(rid="r1-0", prompt=LONG), _submit(rid="r1-1", prompt=LONG)], config=config)
+    assert [_finished(ran, f"r1-{i}").cached_tokens for i in range(2)] == [0, 0]
+
+
+def test_a_failed_prefill_caches_nothing() -> None:
+    calls = 0
+
+    def fail_first_step(seconds: float) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("the GPU fell over")
+
+    runner = FakeRunner(INFO, FAST, sleep=fail_first_step)
+    ran = _run([_submit(rid="r1-0", prompt=LONG), _submit(rid="r1-1", prompt=LONG)], runner=runner)
+    assert isinstance(_ends_once(ran.outputs["r1-0"]), Failed)
+    assert _finished(ran, "r1-1").cached_tokens == 0
+
+
+def _ignore(*args: object) -> None:
+    pass
+
+
+def test_the_cache_needs_a_runner_that_serves_prefix_hits() -> None:
+    runner = FakeRunner(dataclasses.replace(INFO, prefix_caching=False), FAST)
+    with pytest.raises(ValueError, match="prefix_caching"):
+        Engine(runner, FakeDetokenizer, EngineConfig(), SimpleQueue(), _ignore, _ignore)
+    ran = _run([_submit(prompt=LONG)], runner=runner, config=EngineConfig(prefix_cache=False))
+    assert _finished(ran, "r1-0").cached_tokens == 0
+
+
+# --- preemption (decision 0038) ---------------------------------------------------
+
+POOL_INFO = dataclasses.replace(INFO, kv_bytes_per_token=1)  # 16 blocks of 16 per 256 bytes
+
+
+def test_a_pool_too_small_for_the_batch_preempts_and_every_reply_is_as_it_would_be_alone() -> None:
+    submits = [_submit(rid=f"r1-{i}", prompt=(i + 1, 2), max_tokens=100) for i in range(4)]
+    small = _run(
+        list(submits),
+        runner=FakeRunner(POOL_INFO, FAST, sleep=lambda s: None),
+        config=EngineConfig(max_num_seqs=4, kv_pool_bytes=256),
+    )
+    alone = _run(list(submits), config=EngineConfig(max_num_seqs=1))
+    preempted = [e for e in small.events if isinstance(e, ev.ReqPreempted)]
+    assert len(preempted) > 0
+    for i in range(4):
+        assert isinstance(_ends_once(small.outputs[f"r1-{i}"]), Finished)
+        assert small.text(f"r1-{i}") == alone.text(f"r1-{i}")
+    assert small.runner.adds == small.runner.releases == 4 + len(preempted)
+    assert small.runner.live == set()
+    assert small.report().problems == []
+
+
+def test_an_abort_of_a_preempted_request_fails_it_without_releasing_it_again() -> None:
+    submits = [_submit(rid=f"r1-{i}", prompt=(i + 1, 2), max_tokens=100) for i in range(4)]
+    aborted = False
+
+    def abort_the_first_preempted(
+        batch: Sequence[tuple[str, Output]], inbound: "SimpleQueue[Ticket]"
+    ) -> None:
+        nonlocal aborted
+        victims = [e.rid for e in ran_events if isinstance(e, ev.ReqPreempted)]
+        if victims and not aborted:
+            aborted = True
+            inbound.put(Abort(victims[0]))
+        ends = [o for outs in outputs.values() for o in outs if isinstance(o, Finished | Failed)]
+        if len(ends) + sum(isinstance(o, Finished | Failed) for _, o in batch) == 4:
+            inbound.put(Shutdown())
+
+    ran_events: list[ev.Event] = []
+    outputs: dict[str, list[Output]] = {}
+    recording = RecordingRunner(FakeRunner(POOL_INFO, FAST, sleep=lambda s: None))
+    inbound: SimpleQueue[Ticket] = SimpleQueue()
+    for ticket in submits:
+        inbound.put(ticket)
+
+    def deliver(batch: Sequence[tuple[str, Output]], load: Load) -> None:
+        abort_the_first_preempted(batch, inbound)
+        for rid, out in batch:
+            outputs.setdefault(rid, []).append(out)
+
+    config = EngineConfig(max_num_seqs=4, kv_pool_bytes=256)
+    Engine(recording, FakeDetokenizer, config, inbound, deliver, ran_events.append).run()
+    victim = next(e.rid for e in ran_events if isinstance(e, ev.ReqPreempted))
+    assert outputs[victim][-1] == Failed("client_disconnect")
+    after = [e.type for e in ran_events if getattr(e, "rid", None) == victim][-2:]
+    assert after == ["req.preempted", "req.aborted"]  # aborted while it waited
+    assert recording.adds == recording.releases
+    assert recording.live == set()
+    assert check_trace(frames_from(ran_events, "r1")).problems == []
+
+
+def test_a_legal_request_that_fills_the_smallest_pool_finishes() -> None:
+    """A pool of one ``max_model_len`` request, the smallest the engine accepts (0035)."""
+    turns = 0
+
+    def shut_down_on_end_or_after_1000_turns(
+        batch: Sequence[tuple[str, Output]], inbound: "SimpleQueue[Ticket]"
+    ) -> None:
+        nonlocal turns
+        turns += 1
+        if turns == 1000 or any(isinstance(o, Finished | Failed) for _, o in batch):
+            inbound.put(Shutdown())
+
+    ran = _run(
+        [_submit(prompt=tuple([1] * 255), max_tokens=1)],
+        shut_down_on_end_or_after_1000_turns,
+        runner=FakeRunner(POOL_INFO, FAST, sleep=lambda s: None),
+        config=EngineConfig(kv_pool_bytes=INFO.max_model_len),
+    )
+    assert isinstance(_ends_once(ran.outputs["r1-0"]), Finished)

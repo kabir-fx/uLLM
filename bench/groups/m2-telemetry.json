@@ -7,7 +7,7 @@
   "seed": 0,
   "baseline": {
     "name": "ullm-off",
-    "launch": "uv run --locked ullm serve --port {port} --max-num-seqs 8 --telemetry off",
+    "launch": "uv run --locked ullm serve --port {port} --prefix-cache off --max-num-seqs 8 --telemetry off",
     "model": null,
     "extra_body": {},
     "footprint_gb": 8
@@ -15,7 +15,7 @@
   "engines": [
     {
       "name": "ullm-on",
-      "launch": "uv run --locked ullm serve --port {port} --max-num-seqs 8 --record {out}/ullm-on.jsonl.gz",
+      "launch": "uv run --locked ullm serve --port {port} --prefix-cache off --max-num-seqs 8 --record {out}/ullm-on.jsonl.gz",
       "model": null,
       "extra_body": {},
       "footprint_gb": 8

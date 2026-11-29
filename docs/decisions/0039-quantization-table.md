@@ -1,4 +1,4 @@
-# 0037: The quantization trade-off table: three runs on one setup, on AC power, generated into the README
+# 0039: The quantization trade-off table: three runs on one setup, on AC power, generated into the README
 
 **Status:** accepted · **Task:** M4-T2 (Q5)
 
@@ -24,7 +24,7 @@ Decision 0036 built `evals.run`, which scores one pinned model and writes `resul
 
 ## Consequences
 
-- The committed runs (claims row 44) ran at `793bd60`, from 04:25 to 05:03 UTC on 2026-11-29. The bf16 run's 200 replies equal the M4-T1 battery run's byte for byte, so power changes speed, not output.
+- The committed runs (claims row 48) ran at `793bd60`, from 04:25 to 05:03 UTC on 2026-11-29. The bf16 run's 200 replies equal the M4-T1 battery run's byte for byte, so power changes speed, not output.
 - A first set of the three runs on a busy Mac (a second `ullm serve`, a test build, three containers, swap almost full) gave the same 600 replies byte for byte, but lower speeds. It was discarded and is not committed.
 - A change to the prompt, the cap, the scoring, a dataset or the libraries needs all three runs again, and `make evals-quant` makes them in one command.
 - M4-T3 can set its CI threshold from these runs. M6-T2 adds a tool-call row with new runs of all three.

@@ -1,4 +1,4 @@
-"""C3 v2: every runner keeps the protocol's invariants (decision 0008).
+"""C3 v4: every runner keeps the protocol's invariants (decisions 0008, 0037 and 0038).
 
 The same checks run on ``FakeRunner`` everywhere and on ``MLXRunner`` where
 MLX and the model are present, so the core can be tested on the fake and trust
@@ -115,6 +115,29 @@ def test_a_released_sequence_is_gone_and_its_id_reusable(runner: Runner, plans: 
     assert runner.execute(plans.prefill(seq=1, token_ids=(5, 6, 7), start=0)).tokens == first.tokens
 
 
+def test_a_sequence_released_and_added_again_continues_from_its_context(
+    runner: Runner, plans: Plans
+) -> None:
+    """C3 v4, preemption (0038): its first block, filled by a decode, stays Cached, and a
+    prefill of the rest of its context samples the token the next decode would have."""
+
+    def decoded(steps: int) -> list[int]:
+        runner.add(1, GREEDY)
+        out = list(runner.execute(plans.prefill(seq=1, token_ids=(5, 6, 7), start=0)).tokens)
+        for _ in range(steps):
+            out += runner.execute(plans.decode(seqs=(1,), token_ids=(out[-1],))).tokens
+        return out
+
+    t1, t2, t3, t4 = decoded(3)  # never preempted
+    runner.release(1, plans.release(1))
+    assert decoded(2) == [t1, t2, t3]
+    cached, last = plans.table(1)
+    runner.release(1, (last,))
+    runner.add(1, GREEDY)
+    resumed = PrefillPlan(seq=1, token_ids=(t2, t3), start=4, blocks=(cached, last))
+    assert runner.execute(resumed).tokens == (t4,)
+
+
 # Invariant 2: contiguous positions and limits
 
 
@@ -126,6 +149,39 @@ def test_prefill_must_start_where_the_sequence_ends(runner: Runner, plans: Plans
     with pytest.raises(ValueError, match="start"):
         runner.execute(plans.prefill(seq=1, token_ids=(7,), start=0))
     runner.execute(plans.prefill(seq=1, token_ids=(7,), start=2))
+
+
+def test_a_first_prefill_may_start_after_a_prefix_hit(runner: Runner, plans: Plans) -> None:
+    """C3 v3: the first ``start`` tokens are in blocks another sequence filled (0037)."""
+    assert runner.info().prefix_caching
+    runner.add(1, GREEDY)
+    whole = runner.execute(plans.prefill(seq=1, token_ids=(5, 6, 7, 8, 9), start=0)).tokens
+    cached, last = plans.table(1)
+    runner.release(1, (last,))  # the first block is Cached: its KV stays
+    runner.add(1, GREEDY)
+    hit = PrefillPlan(seq=1, token_ids=(9,), start=4, blocks=(cached, last))
+    assert runner.execute(hit).tokens == whole
+
+
+def test_a_prefix_hit_ends_at_a_block_and_comes_before_any_prefill(
+    runner: Runner, plans: Plans
+) -> None:
+    runner.add(1, GREEDY)
+    with pytest.raises(ValueError, match="start"):
+        runner.execute(PrefillPlan(seq=1, token_ids=(9,), start=3, blocks=(0,)))
+    runner.execute(plans.prefill(seq=1, token_ids=(5, 6), start=0, sample=False))
+    with pytest.raises(ValueError, match="start"):
+        runner.execute(plans.prefill(seq=1, token_ids=(9,), start=4))
+    plans.undo()
+    runner.execute(plans.prefill(seq=1, token_ids=(9,), start=2))
+
+
+def test_a_runner_without_prefix_caching_refuses_a_hit(plans: Plans) -> None:
+    runner = FakeRunner(dataclasses.replace(INFO, prefix_caching=False), NO_LATENCY)
+    runner.add(1, GREEDY)
+    with pytest.raises(ValueError, match="prefix caching"):
+        runner.execute(PrefillPlan(seq=1, token_ids=(9,), start=4, blocks=(0, 1)))
+    runner.execute(plans.prefill(seq=1, token_ids=(9,), start=0))
 
 
 def test_a_sequence_cannot_grow_past_max_model_len(runner: Runner, plans: Plans) -> None:

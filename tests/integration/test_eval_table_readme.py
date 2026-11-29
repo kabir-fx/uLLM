@@ -1,5 +1,5 @@
 """The README's quantization table is the one `evals.table` makes from the committed M4-T2
-runs (Q5, rule 8, decision 0037)."""
+runs (Q5, rule 8, decision 0039)."""
 
 from pathlib import Path
 

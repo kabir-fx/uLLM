@@ -1,5 +1,6 @@
 """O2: ``Metrics`` turns C2 events into Prometheus metrics (decision 0024)."""
 
+from dataclasses import replace
 from typing import Literal
 
 import pytest
@@ -65,6 +66,7 @@ def test_a_fresh_registry_shows_every_series_at_zero() -> None:
         "ullm_generation_tokens_total",
         "ullm_prefix_cache_hit_tokens_total",
         "ullm_preemptions_total",
+        "ullm_kv_evictions_total",
         "ullm_telemetry_dropped_total",
         "ullm_ttft_seconds_count",
         "ullm_tpot_seconds_count",
@@ -191,6 +193,23 @@ def test_the_kv_gauges_are_the_pool_given_at_render() -> None:
     assert _value(idle, "ullm_kv_waste_ratio") == 0
 
 
+def test_evictions_count_up_to_the_pool_total_at_each_render() -> None:
+    metrics = Metrics()
+    kv = KvUsage(num_blocks=10, block_size=4, free=0, in_use=4, cached=6, empty_slots=0)
+    assert _value(_samples(metrics, kv=replace(kv, evictions=3)), "ullm_kv_evictions_total") == 3
+    assert _value(_samples(metrics, kv=replace(kv, evictions=3)), "ullm_kv_evictions_total") == 3
+    assert _value(_samples(metrics, kv=replace(kv, evictions=7)), "ullm_kv_evictions_total") == 7
+
+
+def test_a_scrape_after_the_engine_exits_keeps_the_eviction_count() -> None:
+    """The client reports an idle pool once the engine thread is gone (decision 0035)."""
+    metrics = Metrics()
+    kv = KvUsage(num_blocks=8, block_size=16, free=0, in_use=2, cached=6, empty_slots=0)
+    _samples(metrics, kv=replace(kv, evictions=3))
+    assert _value(_samples(metrics), "ullm_kv_evictions_total") == 3
+    assert _value(_samples(metrics, kv=replace(kv, evictions=5)), "ullm_kv_evictions_total") == 5
+
+
 def _hello(max_num_seqs: int, num_blocks: int, max_model_len: int = 256) -> ev.Hello:
     return ev.Hello(
         t=0.0,
@@ -231,3 +250,23 @@ def test_two_instances_keep_separate_counts() -> None:
     a, b = Metrics(), Metrics()
     a.observe([_finished("a", "stop", 3, 20.0)], 0)
     assert _value(_samples(b), "ullm_requests_total", finish_reason="stop") == 0
+
+
+def test_the_prefill_of_a_preempted_request_counts_the_token_it_samples() -> None:
+    """Decision 0038: it samples the next token, and no second first token says so."""
+    m = Metrics()
+    m.observe(
+        [
+            _step("prefill", ["a"], 4, 1.0),
+            ev.ReqFirstToken(t=1.0, rid="a", ttft_ms=1.0),
+            _step("decode", ["a"], 1, 1.0),
+            ev.ReqPreempted(t=2.0, rid="a", completion_tokens=2, blocks_freed=1),
+            ev.ReqAdmitted(t=3.0, rid="a", queue_ms=1.0),
+            _step("prefill", ["a"], 6, 1.0),
+            _step("decode", ["a"], 1, 1.0),
+            ev.ReqPreempted(t=4.0, rid="b", completion_tokens=1, blocks_freed=1),
+            ev.ReqAborted(t=5.0, rid="b", reason="client_disconnect", completion_tokens=1),
+        ],
+        0,
+    )
+    assert _value(_samples(m), "ullm_generation_tokens_total") == 4

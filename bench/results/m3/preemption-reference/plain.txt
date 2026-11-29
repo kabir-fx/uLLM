@@ -1,0 +1,23 @@
+  palindrome recompute blocks     k= 1 differs at 20 (margin 0.0000) base_ok=True
+  palindrome recompute blocks     k= 3 differs at 20 (margin 0.0000) base_ok=True
+  palindrome recompute blocks     k= 8 differs at 20 (margin 0.0000) base_ok=True
+  palindrome recompute blocks     k=17 differs at 20 (margin 0.0000) base_ok=True
+  palindrome recompute contiguous k= 1 differs at 20 (margin 0.0000) base_ok=True
+  palindrome recompute contiguous k= 3 differs at 20 (margin 0.0000) base_ok=True
+  palindrome recompute contiguous k= 8 differs at 20 (margin 0.0000) base_ok=True
+  palindrome recompute contiguous k=17 differs at 20 (margin 0.0000) base_ok=True
+  palindrome hit       blocks     k= 1 differs at 20 (margin 0.0000) base_ok=True
+  palindrome hit       blocks     k= 8 differs at 20 (margin 0.0000) base_ok=True
+  palindrome hit       blocks     k=17 differs at 20 (margin 0.0000) base_ok=True
+   translate recompute blocks     k= 1 differs at 14 (margin 0.1250) base_ok=False
+   translate recompute contiguous k= 1 differs at 14 (margin 0.1250) base_ok=False
+   translate hit       blocks     k= 8 differs at 14 (margin 0.1250) base_ok=False
+   summarise recompute blocks     k= 3 differs at 10 (margin 0.0000) base_ok=False
+   summarise recompute blocks     k= 8 differs at 10 (margin 0.0000) base_ok=False
+   summarise recompute contiguous k= 3 differs at 10 (margin 0.0000) base_ok=False
+   summarise recompute contiguous k= 8 differs at 10 (margin 0.0000) base_ok=False
+   summarise hit       blocks     k= 3 differs at 10 (margin 0.0000) base_ok=False
+   summarise hit       blocks     k= 8 differs at 28 (margin 0.1250) base_ok=False
+('recompute', 'blocks') exact 53 of 60
+('recompute', 'contiguous') exact 53 of 60
+('hit', 'blocks') exact 54 of 60

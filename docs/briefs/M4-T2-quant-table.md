@@ -1,7 +1,7 @@
 # M4-T2: Full quantization run and the trade-off table
 
 **State:** in build. You read the result when `/build` reports.
-**Decision record:** [0037](../decisions/0037-quantization-table.md) (the full design, for agents) · **Spec:** roadmap M4-T2 (Q5)
+**Decision record:** [0039](../decisions/0039-quantization-table.md) (the full design, for agents) · **Spec:** roadmap M4-T2 (Q5)
 
 ## The goal
 

@@ -46,7 +46,7 @@ flowchart LR
     rec -->|replay| terminal
 ```
 
-The Go router, the block-based KV cache, prefix caching and preemption are not built yet; see [Limitations](#limitations).
+The Go router and preemption are not built yet; see [Limitations](#limitations).
 
 ## Benchmarks
 
@@ -72,7 +72,7 @@ Why each gap exists, from uLLM's own step recordings and mlx-lm's source, is in 
 
 ## Quantization
 
-Qwen3-0.6B in bf16, 8-bit and 4-bit (the pre-quantized mlx-community weights), each scored by `make evals-quant` on the same machine and commit. This table is generated from the committed runs in [`evals/results/m4/`](evals/results/m4/) by `make readme`, and CI fails if it drifts from them ([claim 44](docs/CLAIMS.md)).
+Qwen3-0.6B in bf16, 8-bit and 4-bit (the pre-quantized mlx-community weights), each scored by `make evals-quant` on the same machine and commit. This table is generated from the committed runs in [`evals/results/m4/`](evals/results/m4/) by `make readme`, and CI fails if it drifts from them ([claim 48](docs/CLAIMS.md)).
 
 <!-- evals.table: generated from evals/results/m4/t2-* by `make readme` -->
 | Qwen3-0.6B | bf16 | 8-bit | 4-bit |
@@ -83,7 +83,7 @@ Qwen3-0.6B in bf16, 8-bit and 4-bit (the pre-quantized mlx-community weights), e
 | Output tok/s, one request at a time | 68.5 | 103.1 | 137.7 |
 | Server peak footprint | 1.77 GiB | 1.26 GiB | 0.99 GiB |
 
-Perplexity ± its standard error (delta method, as mlx-lm's `eval_ppl`), over 298,716 tokens in 1,024-token windows. Exact match ± its binomial standard error in points. Greedy, thinking off, one prompt (decision 0036). Output tok/s and the footprint come from the GSM8K run itself: through `ullm serve --max-num-seqs 1`, HTTP and prefill included. They are not a benchmark under B5. Apple M4, 16 GB, macOS 27.2.1; mlx 0.32.4, mlx-lm 0.32.2; commit `793bd60`; on AC power, Low Power Mode off (decision 0037).
+Perplexity ± its standard error (delta method, as mlx-lm's `eval_ppl`), over 298,716 tokens in 1,024-token windows. Exact match ± its binomial standard error in points. Greedy, thinking off, one prompt (decision 0036). Output tok/s and the footprint come from the GSM8K run itself: through `ullm serve --max-num-seqs 1`, HTTP and prefill included. They are not a benchmark under B5. Apple M4, 16 GB, macOS 27.2.1; mlx 0.32.4, mlx-lm 0.32.2; commit `793bd60`; on AC power, Low Power Mode off (decision 0039).
 <!-- evals.table: end -->
 
 ## Verify it yourself
@@ -152,7 +152,9 @@ Start with the engine thread and follow one request.
 
 - **One model, one machine.** Qwen3-0.6B in bf16, measured on a fanless 16 GB M4 Air. No other model or chip is benchmarked.
 - **Batched output is close, not identical.** Above batch size 1 the forward runs at other shapes, and bf16 arithmetic can flip a near-tied token. The test holds each token to mlx-lm's top 2 within 0.25 logprob, not to exact IDs (decision 0021).
-- **Contiguous KV only.** Admission reserves every row's prompt plus `max_tokens` at the longest row's size (decision 0020). Blocks, prefix caching and preemption come in M3.
+- **No preemption yet.** Admission reserves every row's prompt plus `max_tokens`, in padded slots and in KV blocks (decisions 0020 and 0035). So a prefix-cache hit saves prefill work but does not admit a request sooner. Preemption comes in M3-T6.
+- **A prefix-cache hit needs the same tokens from the start.** One changed early token, such as a timestamp in a system prompt, gives zero hits: `ullm_prefix_cache_hit_tokens_total` stays flat while similar traffic repeats. Tenants share cached blocks until the cache salt in M3-T7. `ullm serve --prefix-cache off` turns the cache off.
+- **A prefix-cache hit can flip a near-tie.** The prefill after a hit runs at another shape, so its tokens are held to mlx-lm started from a prompt cache of the same prefix, not to plain mlx-lm (decision 0037).
 - **One prompt per prefill step.** Running requests pause for each new prompt's prefill, which costs them TPOT (claim 31). Chunked or batched prefill is not built.
 - **No router yet.** The Go router in `router/` is a stub; prefix-aware routing, retries and a circuit breaker come in M5.
 - **No quality evals yet.** M4 adds them.

@@ -1,6 +1,6 @@
 # uLLM
 
-![The hosted replay of a real run: workload A at concurrency 8 on an M4, labelled REPLAY](docs/assets/demo.gif)
+![The hosted replay of a real run: workload B, a shared 3,000-token system prompt, at concurrency 8 on an M4, labelled REPLAY](docs/assets/demo.gif)
 
 **[Open the hosted replay](https://kabir-fx.github.io/uLLM/)**: a recorded run of the real engine, in your browser, no install ([claims 27, 36](docs/CLAIMS.md)).
 
@@ -11,7 +11,7 @@ uLLM is a small, readable LLM inference engine for Apple Silicon, written from s
 - **Engine** (Python, MLX): its own generation loop, sampler, streaming detokenizer and stop check; continuous batching over a contiguous batch KV cache with first-come-first-served admission by row and KV-slot limits. Greedy output at batch size 1 gives exactly mlx-lm's token IDs for every golden prompt; at batch sizes 2, 4 and 8 every token is in mlx-lm's top 2 and within 0.25 logprob of its best ([claims 9, 12, 23](docs/CLAIMS.md)).
 - **API server**: OpenAI-compatible `/v1/chat/completions`, streamed or not, tested with the official OpenAI Python SDK, 50 concurrent clients and client disconnects ([claims 14 to 16](docs/CLAIMS.md)).
 - **Telemetry**: every engine step goes onto a bounded bus that never blocks the engine thread, out to a live stream, a recorder and Prometheus `/metrics`; telemetry on costs no throughput the benchmark can see ([claims 25, 26, 38](docs/CLAIMS.md)).
-- **Terminal** (TypeScript, React, Canvas 2D): step chart, batch strip, requests table, load launcher and playground in live mode; replay of recorded runs, also as the hosted build; 60 fps under a stress trace ([claims 27 to 29, 39](docs/CLAIMS.md)).
+- **Terminal** (TypeScript, React, Canvas 2D): step chart, batch strip, KV block grid, requests table, load launcher and playground in live mode; replay of recorded runs, also as the hosted build; 60 fps under a stress trace ([claims 27 to 29, 39, 51, 52](docs/CLAIMS.md)).
 - **Benchmarks**: paired sessions against `mlx_lm.server` under checked run conditions, with bootstrap intervals and a twin of the baseline as the noise floor ([claims 17 to 20](docs/CLAIMS.md)).
 - **Grafana**: `make grafana` runs pinned Prometheus and Grafana on 127.0.0.1 with one dashboard ([claim 37](docs/CLAIMS.md)).
 

@@ -36,7 +36,7 @@ check-ts: ## Terminal: generated contract types are fresh, typecheck, unit tests
 	pnpm -C terminal exec playwright install --only-shell chromium
 	pnpm -C terminal e2e
 
-TERMINAL_PERF := bench/results/m2/terminal-perf
+TERMINAL_PERF := bench/results/m3/terminal-perf
 
 .PHONY: terminal-perf
 terminal-perf: ## M2-T10: the terminal's T7 budgets in Chromium (decision 0027), on the author's Mac on AC power

@@ -4,7 +4,7 @@ and never raises on model text (decision 0043)."""
 import itertools
 import re
 
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from ullm.server.tools import Malformed, Piece, ToolCall, ToolCallParser
@@ -67,12 +67,16 @@ def splits(draw: st.DrawFn) -> tuple[str, list[str]]:
 
 
 @given(splits())
+@example(
+    ('a\n<tool_call>{"name": "g"}</tool_call>', ["a", '\n<tool_call>{"name": "g"}</tool_call>'])
+)
 def test_the_pieces_are_the_same_for_every_split(case: tuple[str, list[str]]) -> None:
     text, chunks = case
     assert _merged(_parse(chunks)) == _merged(_parse([text]))
 
 
 @given(texts)
+@example('a \n<tool_call>{"name": "g"}</tool_call>\n b\n')
 def test_one_character_at_a_time_gives_the_same_pieces(text: str) -> None:
     assert _merged(_parse(list(text))) == _merged(_parse([text]))
 

@@ -189,13 +189,14 @@ bench-m3: models ## M3-T9: workload B with the cache on and off, workload C's st
 		test ! -e $(M3)/$$r || { echo "$(M3)/$$r exists"; exit 2; }; \
 	done
 	# Outside the tree until every run ends: one run's untracked results would mark the next dirty.
+	# A judged session writes summary.md; a DISCARDED one is kept, like M2's c16 (decision 0028).
 	tmp=$$(mktemp -d) && \
-	$(UV) python -m bench.session bench/groups/m3-b-c4.json --workload bench/workloads/b-session.json \
-		--settle 600 --out $$tmp/b-c4 && \
-	$(UV) python -m bench.session bench/groups/m3-b-c8.json --workload bench/workloads/b-session.json \
-		--settle 600 --out $$tmp/b-c8 && \
-	$(UV) python -m bench.session bench/groups/m3-c-c8.json --workload bench/workloads/c.json \
-		--settle 600 --out $$tmp/c-c8 && \
+	{ $(UV) python -m bench.session bench/groups/m3-b-c4.json --workload bench/workloads/b-session.json \
+		--settle 600 --out $$tmp/b-c4; test -e $$tmp/b-c4/summary.md; } && \
+	{ $(UV) python -m bench.session bench/groups/m3-b-c8.json --workload bench/workloads/b-session.json \
+		--settle 600 --out $$tmp/b-c8; test -e $$tmp/b-c8/summary.md; } && \
+	{ $(UV) python -m bench.session bench/groups/m3-c-c8.json --workload bench/workloads/c.json \
+		--settle 600 --out $$tmp/c-c8; test -e $$tmp/c-c8/summary.md; } && \
 	{ $(UV) python -m bench.session bench/groups/m3-b-c8-mlx-cache.json \
 		--workload bench/workloads/b-session.json --settle 0 --blocks 1 --out $$tmp/b-c8-mlx-cache; \
 	  $(UV) python -m bench.session bench/groups/m3-c-c8-mlx.json --workload bench/workloads/c.json \
@@ -203,7 +204,8 @@ bench-m3: models ## M3-T9: workload B with the cache on and off, workload C's st
 	  echo "the two mlx-lm attempts may fail on a 16 GB Mac (decision 0042)"; } && \
 	$(UV) python -m scripts.kv_layouts --out $$tmp/gather-tax --rows 4 8 --contexts 1024 2048 3328 \
 		--prefixes 3072 && \
-	$(UV) python -m bench.stall $$tmp/c-c8 $$tmp/c-c8-mlx && \
+	$(UV) python -m bench.stall $$tmp/c-c8 && \
+	{ test ! -e $$tmp/c-c8-mlx || $(UV) python -m bench.stall $$tmp/c-c8-mlx; } && \
 	$(UV) python -m bench.memory $$tmp/b-c4 $$tmp/b-c8 $$tmp/c-c8 && \
 	mv $$tmp/* $(M3)/
 

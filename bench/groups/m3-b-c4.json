@@ -10,7 +10,7 @@
     "launch": "uv run --locked ullm serve --port {port} --prefix-cache off --max-num-seqs 16 --record {out}/{name}-{block}.jsonl.gz",
     "model": null,
     "extra_body": {},
-    "footprint_gb": 9
+    "footprint_gb": 12.5
   },
   "engines": [
     {
@@ -18,7 +18,7 @@
       "launch": "uv run --locked ullm serve --port {port} --prefix-cache on --max-num-seqs 16 --record {out}/{name}-{block}.jsonl.gz",
       "model": null,
       "extra_body": {},
-      "footprint_gb": 9
+      "footprint_gb": 12.5
     },
     {
       "name": "mlx-lm-batched-no-cache",

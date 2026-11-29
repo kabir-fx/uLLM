@@ -102,7 +102,7 @@ def report(session: Session) -> str:
     ]
     per_block = [
         "| Block | Regime | Engine | Long prompt TTFT | Decoders | Longest gap "
-        "| Usual gap | Long prefill step, ms, rows decoding |",
+        "| Usual gap | Long prefill step |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for spec in g.servers_in_order:
@@ -128,7 +128,7 @@ def report(session: Session) -> str:
             )
             stalls.append(s)
             steps.append(step)
-            step_cell = "n/a" if step is None else f"{step.ms:.0f}, {step.running - 1}"
+            step_cell = "n/a" if step is None else f"{step.ms:.0f}"
             per_block.append(
                 f"| {b} | {regime} | {spec.name} | {s.long_ttft_ms:.0f} | {s.decoders} "
                 f"| {_spread([s.longest_gap_ms])} | {_spread([s.usual_gap_ms])} | {step_cell} |"

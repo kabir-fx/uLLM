@@ -10,7 +10,7 @@
     "launch": "uv run --locked ullm serve --port {port} --max-num-seqs 16 --record {out}/{name}-{block}.jsonl.gz",
     "model": null,
     "extra_body": {},
-    "footprint_gb": 9
+    "footprint_gb": 12.5
   },
   "engines": [
     {

@@ -1,0 +1,194 @@
+"""KV memory waste from uLLM's per-chunk recordings in a session (decision 0042): E8's waste
+in the block pool, the working tensor's padding, and the KV bytes each holds, beside the
+server's measured peak footprint.
+
+    uv run python -m bench.memory bench/results/m3/b-c8 bench/results/m3/c-c8   # memory.md
+"""
+
+import argparse
+import statistics
+import sys
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from bench.analysis import Session, load_session
+from bench.regimes import ChunkSpan
+
+from ullm.telemetry import events as ev
+from ullm.telemetry.trace import iter_frames
+
+MEMORY = "memory.md"
+WORKING_STEP = 256  # ullm.runner.kv.batch.STEP: the working tensor grows in these steps
+GIB = 2**30
+
+
+@dataclass(frozen=True)
+class DecodeMoment:
+    """The working tensor after one decode step: every row padded to the longest."""
+
+    rows: int
+    tokens: int
+    padded_slots: int
+
+
+@dataclass(frozen=True)
+class PoolMoment:
+    """The block pool at one snapshot. ``empty_slots`` is E8's waste: the unwritten slots in
+    each row's last block."""
+
+    in_use: int
+    cached: int
+    empty_slots: int
+
+
+def walk(
+    events: Iterable[ev.Event], block_size: int
+) -> tuple[list[DecodeMoment], list[PoolMoment]]:
+    """Each row's KV context from the events, checked against every step's ``kv_tokens``."""
+    prompt: dict[str, int] = {}
+    sampled: dict[str, int] = {}
+    held: dict[str, int] = {}
+    decodes, pools = [], []
+    for e in events:
+        match e:
+            case ev.ReqArrived():
+                prompt[e.rid], sampled[e.rid] = e.prompt_tokens, 0
+            case ev.Step(kind="prefill"):
+                for rid in e.rids:
+                    # A resumed row prefills its prompt and every token sampled before.
+                    held[rid] = prompt[rid] + sampled[rid]
+                    sampled[rid] += 1
+            case ev.Step(kind="decode"):
+                for rid in e.rids:
+                    held[rid] += 1
+                    sampled[rid] += 1
+                longest = max(held[rid] for rid in e.rids)
+                capacity = (longest // WORKING_STEP + 1) * WORKING_STEP
+                decodes.append(
+                    DecodeMoment(
+                        len(e.rids), sum(held[rid] for rid in e.rids), len(e.rids) * capacity
+                    )
+                )
+            case ev.ReqFinished() | ev.ReqAborted() | ev.ReqPreempted():
+                held.pop(e.rid, None)
+            case ev.KvSnapshot():
+                states = e.block_states()
+                cached = states.count(ev.BLOCK_CACHED)
+                in_use = len(states) - cached - states.count(ev.BLOCK_FREE)
+                empty = sum(-n % block_size for n in held.values())
+                pools.append(PoolMoment(in_use, cached, empty))
+        if isinstance(e, ev.Step) and sum(held.values()) != e.kv_tokens:
+            raise ValueError(
+                f"step {e.n}: the rows hold {sum(held.values())} tokens, kv_tokens says "
+                f"{e.kv_tokens}"
+            )
+    return decodes, pools
+
+
+@dataclass(frozen=True)
+class ChunkMemory:
+    waste: list[float]  # E8 waste ratio at each snapshot with blocks in use
+    padding: list[float]  # the working tensor's share of padded slots, each decode step
+    store_slots: int  # the most slots In use and Cached blocks held at once
+    working_slots: int  # the most slots the working tensor held at once
+
+
+def chunk_memory(path: Path, span: ChunkSpan) -> ChunkMemory:
+    """One chunk's recording, the whole server life walked, figures kept inside the span."""
+    events = [e for f in iter_frames(path) for e in f.events]
+    hello = next(e for e in events if isinstance(e, ev.Hello))
+    block = hello.kv.block_size
+    if block is None:
+        raise ValueError(f"{path}: hello names no block size")
+    start = span.start_unix * 1000 - hello.epoch_unix_ms
+    end = span.end_unix * 1000 - hello.epoch_unix_ms
+    inside = [e for e in events if start <= e.t <= end]
+    decodes, pools = walk(events, block)
+    kept = {id(e) for e in inside}
+    decode_events = [e for e in events if isinstance(e, ev.Step) and e.kind == "decode"]
+    snapshot_events = [e for e in events if isinstance(e, ev.KvSnapshot)]
+    d = [m for m, e in zip(decodes, decode_events, strict=True) if id(e) in kept]
+    p = [m for m, e in zip(pools, snapshot_events, strict=True) if id(e) in kept]
+    return ChunkMemory(
+        waste=[m.empty_slots / (m.in_use * block) for m in p if m.in_use],
+        padding=[1 - m.tokens / m.padded_slots for m in d],
+        store_slots=max(((m.in_use + m.cached) * block for m in p), default=0),
+        working_slots=max((m.padded_slots for m in d), default=0),
+    )
+
+
+def _p50_max(values: Sequence[float]) -> str:
+    if not values:
+        return "n/a"
+    return f"{statistics.median(values):.2%}, {max(values):.2%}"
+
+
+def _gib(slots: Sequence[int], bytes_per_token: int) -> str:
+    if not slots:
+        return "n/a"
+    return f"{max(slots) * bytes_per_token / GIB:.2f}"
+
+
+def report(session: Session, bytes_per_token: int) -> str:
+    g = session.group
+    lines = [
+        f"# KV memory: {g.name}, concurrency {g.concurrency}, {session.verdict}",
+        "",
+        "From each uLLM chunk's recording, inside the client's measured span. E8 waste is the "
+        "unwritten slots in each row's last block over the slots of the blocks in use, at "
+        "each `kv.snapshot`. Padding is the working tensor's share of slots no token fills, "
+        f"at each decode step: every row is padded to the longest, rounded up to "
+        f"{WORKING_STEP}. Store and working tensor are the most KV each held at once, at "
+        f"{bytes_per_token:,} bytes per token; both come from the engine's state, not from "
+        "a memory reading. The peak footprint is measured: `phys_footprint_peak` after each "
+        "chunk, weights and everything else included.",
+        "",
+        "| Engine | Blocks | E8 waste p50, max | Padding p50, max | Store GiB | "
+        "Working tensor GiB | Peak footprint GiB, max |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for spec in g.servers_in_order:
+        chunks = [
+            chunk_memory(session.path / f"{spec.name}-{b}.jsonl.gz", span)
+            for (b, name), span in sorted(session.spans.items())
+            if name == spec.name and (session.path / f"{spec.name}-{b}.jsonl.gz").exists()
+        ]
+        if not chunks:
+            continue
+        peaks = [p.peak_bytes for p in session.probes if p.engine == spec.name and p.peak_bytes]
+        peak = f"{max(peaks) / GIB:.2f}" if peaks else "n/a"
+        lines.append(
+            f"| {spec.name} | {len(chunks)} "
+            f"| {_p50_max([w for c in chunks for w in c.waste])} "
+            f"| {_p50_max([x for c in chunks for x in c.padding])} "
+            f"| {_gib([c.store_slots for c in chunks], bytes_per_token)} "
+            f"| {_gib([c.working_slots for c in chunks], bytes_per_token)} | {peak} |"
+        )
+    return "\n".join([*lines, ""])
+
+
+def _bytes_per_token() -> int:
+    from ullm.models import DEFAULT_MODEL
+    from ullm.runner.mlx_runner import load_mlx  # MLX exists only on Apple Silicon
+
+    runner, _ = load_mlx(DEFAULT_MODEL)
+    per_token = runner.info().kv_bytes_per_token
+    if per_token is None:
+        raise ValueError("the runner reports no KV bytes per token")
+    return per_token
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="bench.memory")
+    parser.add_argument("dirs", nargs="+", type=Path, help="session directories")
+    args = parser.parse_args(argv)
+    per_token = _bytes_per_token()
+    for path in args.dirs:
+        (path / MEMORY).write_text(report(load_session(path), per_token))
+        print(f"wrote {path / MEMORY}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

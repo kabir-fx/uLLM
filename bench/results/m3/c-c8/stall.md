@@ -1,11 +1,11 @@
 # Prefill stall: m3-c-c8, concurrency 8, VALID
 
-The long prompt is `c-016`, 7,914 prompt tokens. A decoder is a row with a gap between two stream chunks that overlaps the long prompt's wait, from its send to its first chunk. Its stall is the longest such gap. The usual gap is the decoders' median gap outside the wait. Chunks, not tokens: the detokenizer can hold a token back. Each cell is the median over blocks [lowest, highest]; times in ms.
+The long prompt is `c-016`, 7,914 prompt tokens. A decoder is a row with a gap between two stream chunks that overlaps the long prompt's wait, from its send to its first chunk. Its stall is the longest such gap. The usual gap is the decoders' median gap outside the wait. Chunks, not tokens: the detokenizer can hold a token back. Each cell is the median over a regime's blocks [lowest, highest]; times in ms. Transition blocks are in no summary row.
 
-| Engine | Blocks | Long prompt TTFT | Decoders | Longest decoder gap | Usual gap | Long prefill step |
-|---|---|---|---|---|---|---|
-| ullm | 6 | 7515 [5566, 8416] | 7 [7, 7] | 7076 [5410, 7937] | 21 [19, 23] | 6894 [5005, 7768] |
-| ullm-twin | 6 | 7265 [5812, 7414] | 7 [7, 7] | 6820 [5461, 7023] | 21 [18, 22] | 6645 [5261, 6794] |
+| Engine | Regime | Blocks | Long prompt TTFT | Decoders | Longest decoder gap | Usual gap | Long prefill step |
+|---|---|---|---|---|---|---|---|
+| ullm | Sustained | 5 | 7631 [7279, 8416] | 7 [7, 7] | 7189 [6855, 7937] | 21 [20, 23] | 7009 [6655, 7768] |
+| ullm-twin | Sustained | 5 | 7295 [6792, 7414] | 7 [7, 7] | 6853 [6426, 7023] | 21 [18, 22] | 6674 [6233, 6794] |
 
 ## Each block
 

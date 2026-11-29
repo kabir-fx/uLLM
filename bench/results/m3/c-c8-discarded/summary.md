@@ -1,7 +1,7 @@
 # DISCARDED: m3-c-c8, concurrency 8
 
 - Baseline `ullm` and its twin; engines . One server per chunk.
-- 2 prompts and 8 warm-up requests a chunk; settle 600 s; seed 0.
+- The whole workload in file order and 8 warm-up requests from `bench/workloads/a.json` a chunk; settle 600 s; seed 0.
 - Commit `2d9265e6fdd1`. Apple M4, 10 cores, 16 GB, macOS 27.2.1; mlx 0.32.4, mlx-lm 0.32.2. At the start: AC True, battery 80%, Low Power Mode False. Over 13 probes: charging in 0, lid open in 13.
 
 ## Gates

@@ -40,6 +40,7 @@ class ToolCallParser:
         self._tools = tools
         self._held = ""  # from OPEN on while in a block, else a tail that could start OPEN
         self._in_block = False
+        self._scanned = 0  # in a block, CLOSE cannot start before this index of _held
         self._space = ""  # whitespace that ends the content so far, not yet released
         self._called = False
         self._ended = False
@@ -55,8 +56,9 @@ class ToolCallParser:
         out: list[Piece] = []
         while True:
             if self._in_block:
-                close = self._held.find(CLOSE, len(OPEN))
+                close = self._held.find(CLOSE, self._scanned)
                 if close < 0:
+                    self._scanned = max(len(OPEN), len(self._held) - len(CLOSE) + 1)
                     return out
                 end = close + len(CLOSE)
                 block, self._held = self._held[:end], self._held[end:]
@@ -72,6 +74,7 @@ class ToolCallParser:
                 self._content(self._held[:start], out)
                 self._held = self._held[start:]
                 self._in_block = True
+                self._scanned = len(OPEN)
 
     def end(self) -> list[Piece]:
         self._ended = True

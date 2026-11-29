@@ -96,17 +96,17 @@ Rules the parser keeps, for any text and any split of it into `feed` calls:
 
 1. **Split invariance.** The pieces it returns, joined in order, are the same for every split. A property test drives it with Hypothesis, like `StopCheck`'s.
 2. **Blocks.** A block runs from `<tool_call>` to the first `</tool_call>` after it. Text that could be the start of `<tool_call>` (up to 10 characters at the end) is held back until it cannot. Inside a block nothing is released until the close.
-3. **Validation.** The text inside the tags, stripped, must be a JSON object with a string `name` in `tools`, an object `arguments` (absent means `{}`), and every name in that tool's `required` among the keys of `arguments`. Nothing more of the JSON Schema is checked; Q6 (M6-T2) measures the rest. The first rule broken names the `Failure`.
-4. **Leading whitespace.** Content that is only whitespace is held. Content with any other character releases it. At `end`, held whitespace is dropped if `called`, else released. So a reply that is only calls has `content: null`, and a reply with no calls keeps today's content exactly.
+3. **Validation.** The text inside the tags, stripped, must be a JSON object with a string `name` in `tools`, an object `arguments` (absent means `{}`), and every name in that tool's `required` among the keys of `arguments`. `NaN` and `Infinity` are not JSON, and `arguments` that is not an object is `invalid_json`. Nothing more of the JSON Schema is checked; Q6 (M6-T2) measures the rest. The first rule broken names the `Failure`.
+4. **Trailing whitespace.** The whitespace that ends the content so far is held, character by character, until more content or a broken block follows it. At `end`, held whitespace is dropped if `called`, else released. So a reply that is only calls has `content: null`, a reply with no calls keeps today's content exactly, and the whitespace between text and a call is dropped.
 5. **Never raises** on any model text. `feed` after `end` raises `ValueError` (a server bug, not model output).
 
 `server/schemas.py`:
 
 - `FunctionDef {name, description?, parameters: dict = {}, strict?}`, `ToolDef {type: "function", function}`. `tools: tuple[ToolDef, ...]`, at most `MAX_TOOLS = 128`, unique names. `tool_choice: Literal["none", "auto"] | None`.
-- Messages become a union on `role`: system or developer, user, assistant (`content` may be null when `tool_calls` is non-empty; `tool_calls[].function.arguments` must parse to a JSON object), tool (`tool_call_id`, `content`). Each has `template() -> TemplateMessage`. An assistant message with null content gives `content: ""`.
+- Messages become a union on `role`: system or developer, user, assistant (`content` may be null when `tool_calls` is non-empty; `tool_calls[].function.arguments` must parse to a JSON object), tool (`tool_call_id`, `content`). Each has `template() -> TemplateMessage`. An assistant message with null content gives `content: ""`. An error's `param` leaves out the role pydantic adds for the union, so it reads `messages.0.content` as before.
 - `ChatCompletionRequest.tool_specs -> ToolSpecs | None` and `template_tools -> list[dict]` (each `ToolDef` dumped without `strict` and without nulls). Both are empty when `tool_choice` is `"none"`.
 - `tools` and `tool_choice` leave `_UNSUPPORTED_UNLESS`. `parallel_tool_calls` joins it, allowed `(True,)`.
-- Replies: `FinishReason = Literal["stop", "length", "tool_calls"]`. `AssistantMessage.tool_calls`, `Delta.tool_calls` carry `{index (deltas only), id, type: "function", function: {name, arguments}}`. `id` is `call_<rid>_<n>`.
+- Replies: `FinishReason = Literal["stop", "length", "tool_calls"]`. `AssistantMessage.tool_calls`, `Delta.tool_calls` carry `{index (deltas only), id, type: "function", function: {name, arguments}}`. `id` is `call_<rid>_<n>`. `AssistantMessage.tool_calls` is left out when empty, so a reply with no calls is byte for byte today's.
 
 `runner/base.py`:
 
@@ -148,7 +148,7 @@ What it does not do: run tools, check a `tool_call_id` against earlier calls (th
 1. `tool_choice: "none"` drops the tools from the prompt. The prompt equals a request with no tools.
 2. C2 keeps `"tool_calls"` in `req.finished.reason`. It is documented as unused: the engine reports its own reason (`stop` or `length`), and the reply's `finish_reason` is the server's. `ullm_requests_total{finish_reason="tool_calls"}` stays 0; `ullm_tool_calls_total{outcome}` counts calls. No contract change.
 3. A malformed block reaches the client verbatim, tags included.
-4. The SDK round trip runs twice: on a scripted runner in `tests/` in CI, streaming and not, and once on the real model in `make test`, which records round 2's `cached_tokens` as a new row in `docs/CLAIMS.md`.
+4. The SDK round trip runs twice: on a scripted runner in `tests/` in CI, streaming and not, and once on the real model in `make test`, which records round 2's `cached_tokens` as a new row in `docs/CLAIMS.md`. `make test` runs no model (`-m "not mlx"`), so the real round trip is marked `mlx` and runs in `make test-mlx` and the CI `mlx` job: `tests/integration/test_tool_round_trip.py`, claim 59.
 
 ## First step
 

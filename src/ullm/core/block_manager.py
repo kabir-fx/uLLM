@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from ullm.runner.base import BlockId, SeqId
+from ullm.telemetry import events as ev
 
 BlockKey = int
 
@@ -111,6 +112,20 @@ class BlockManager:
             ),
             evictions=self.evictions,
         )
+
+    def states(self) -> tuple[tuple[SeqId, ...], bytes]:
+        """One C2 ``kv.snapshot`` byte per block, and the sequences its owned bytes name."""
+        states = bytearray(self.num_blocks)
+        for block in self._cached:
+            states[block] = ev.BLOCK_CACHED
+        owners: list[SeqId] = []
+        for seq, table in self._tables.items():
+            owned = ev.BLOCK_OWNED_BASE + len(owners)
+            for block in table.blocks:
+                states[block] = ev.BLOCK_SHARED if self._refs[block] > 1 else owned
+            if any(self._refs[block] == 1 for block in table.blocks):
+                owners.append(seq)
+        return tuple(owners), bytes(states)
 
     def ref_count(self, block: BlockId) -> int:
         return self._refs[block]

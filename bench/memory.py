@@ -42,6 +42,11 @@ class PoolMoment:
     empty_slots: int
 
 
+def _capacity(length: int) -> int:
+    """``ullm.runner.kv.batch._capacity``: the next multiple of the step above ``length``."""
+    return (length // WORKING_STEP + 1) * WORKING_STEP
+
+
 def walk(
     events: Iterable[ev.Event], block_size: int
 ) -> tuple[list[DecodeMoment], list[PoolMoment]]:
@@ -49,6 +54,8 @@ def walk(
     prompt: dict[str, int] = {}
     sampled: dict[str, int] = {}
     held: dict[str, int] = {}
+    batch: frozenset[str] = frozenset()
+    capacity = 0
     decodes, pools = [], []
     for e in events:
         match e:
@@ -60,11 +67,17 @@ def walk(
                     held[rid] = prompt[rid] + sampled[rid]
                     sampled[rid] += 1
             case ev.Step(kind="decode"):
+                # The runner repacks the batch when its rows change, and grows it only
+                # when the next token has no slot.
+                if frozenset(e.rids) != batch:
+                    batch = frozenset(e.rids)
+                    capacity = _capacity(max(held[rid] for rid in e.rids))
                 for rid in e.rids:
                     held[rid] += 1
                     sampled[rid] += 1
                 longest = max(held[rid] for rid in e.rids)
-                capacity = (longest // WORKING_STEP + 1) * WORKING_STEP
+                if longest > capacity:
+                    capacity = _capacity(longest)
                 decodes.append(
                     DecodeMoment(
                         len(e.rids), sum(held[rid] for rid in e.rids), len(e.rids) * capacity
@@ -92,6 +105,9 @@ class ChunkMemory:
     padding: list[float]  # the working tensor's share of padded slots, each decode step
     store_slots: int  # the most slots In use and Cached blocks held at once
     working_slots: int  # the most slots the working tensor held at once
+    cached_tokens: int  # prompt tokens the prefix cache served, requests admitted in the span
+    prompt_tokens: int  # their prompt tokens
+    max_rows: int  # the most rows in one decode step
 
 
 def chunk_memory(path: Path, span: ChunkSpan) -> ChunkMemory:
@@ -110,11 +126,16 @@ def chunk_memory(path: Path, span: ChunkSpan) -> ChunkMemory:
     snapshot_events = [e for e in events if isinstance(e, ev.KvSnapshot)]
     d = [m for m, e in zip(decodes, decode_events, strict=True) if id(e) in kept]
     p = [m for m, e in zip(pools, snapshot_events, strict=True) if id(e) in kept]
+    prompts = {e.rid: e.prompt_tokens for e in events if isinstance(e, ev.ReqArrived)}
+    admitted = [e for e in inside if isinstance(e, ev.ReqAdmitted)]
     return ChunkMemory(
         waste=[m.empty_slots / (m.in_use * block) for m in p if m.in_use],
         padding=[1 - m.tokens / m.padded_slots for m in d],
         store_slots=max(((m.in_use + m.cached) * block for m in p), default=0),
         working_slots=max((m.padded_slots for m in d), default=0),
+        cached_tokens=sum(e.cached_tokens for e in admitted),
+        prompt_tokens=sum(prompts[e.rid] for e in admitted),
+        max_rows=max((m.rows for m in d), default=0),
     )
 
 
@@ -142,11 +163,13 @@ def report(session: Session, bytes_per_token: int) -> str:
         f"{WORKING_STEP}. Store and working tensor are the most KV each held at once, at "
         f"{bytes_per_token:,} bytes per token; both come from the engine's state, not from "
         "a memory reading. The peak footprint is measured: `phys_footprint_peak` after each "
-        "chunk, weights and everything else included.",
+        "chunk, weights and everything else included. The prefix hit rate is the prompt "
+        "tokens the cache served over all prompt tokens, for requests admitted in the span; "
+        "max rows is the most rows in one decode step.",
         "",
         "| Engine | Blocks | E8 waste p50, max | Padding p50, max | Store GiB | "
-        "Working tensor GiB | Peak footprint GiB, max |",
-        "|---|---|---|---|---|---|---|",
+        "Working tensor GiB | Peak footprint GiB, max | Prefix hit rate | Max rows |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for spec in g.servers_in_order:
         chunks = [
@@ -158,12 +181,15 @@ def report(session: Session, bytes_per_token: int) -> str:
             continue
         peaks = [p.peak_bytes for p in session.probes if p.engine == spec.name and p.peak_bytes]
         peak = f"{max(peaks) / GIB:.2f}" if peaks else "n/a"
+        prompt = sum(c.prompt_tokens for c in chunks)
+        hits = f"{sum(c.cached_tokens for c in chunks) / prompt:.2%}" if prompt else "n/a"
         lines.append(
             f"| {spec.name} | {len(chunks)} "
             f"| {_p50_max([w for c in chunks for w in c.waste])} "
             f"| {_p50_max([x for c in chunks for x in c.padding])} "
             f"| {_gib([c.store_slots for c in chunks], bytes_per_token)} "
-            f"| {_gib([c.working_slots for c in chunks], bytes_per_token)} | {peak} |"
+            f"| {_gib([c.working_slots for c in chunks], bytes_per_token)} | {peak} | {hits} "
+            f"| {max(c.max_rows for c in chunks)} |"
         )
     return "\n".join([*lines, ""])
 

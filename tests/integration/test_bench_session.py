@@ -692,3 +692,25 @@ def test_an_in_order_session_sends_the_workload_whole_and_warms_up_from_another(
     report = stall.report(session)
     assert "The long prompt is `t-3`" in report
     assert report.count("| other | 3 |") == 1
+
+
+def test_the_baseline_and_its_twin_record_apart_through_the_name(
+    tmp_path: Path, machine: int
+) -> None:
+    # Decision 0042: uLLM is the baseline, and its twin runs the same launch.
+    group = _group(tmp_path / "group.json", "per_chunk")
+    spec = json.loads(group.read_text())
+    spec["baseline"]["launch"] += " --record {out}/{name}-{block}.jsonl.gz"
+    group.write_text(json.dumps(spec))
+    out = tmp_path / "session"
+    main(
+        [
+            str(group),
+            *("--workload", str(_workload(tmp_path / "w.json", 5))),
+            *("--settle", "0", "--ready-timeout", "30", "--blocks", "1", "--out", str(out)),
+        ]
+    )
+    for name in ("base", "base-twin"):
+        frames = list(iter_frames(out / f"{name}-0.jsonl.gz"))
+        assert check_trace(frames).problems == []
+        assert len([e for f in frames for e in f.events if isinstance(e, ReqArrived)]) == 3

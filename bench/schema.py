@@ -150,8 +150,9 @@ class RequestRecord(Frozen):
 
 class EngineSpec(Frozen):
     """One server of a group. ``launch`` may hold ``{model}``, the pinned snapshot's path,
-    ``{port}``, ``{out}``, the session directory, and in a per-chunk group ``{block}``; it runs
-    through shlex, never a shell."""
+    ``{port}``, ``{out}``, the session directory, ``{name}``, the server's name (the twin's
+    differs from the baseline's), and in a per-chunk group ``{block}``; it runs through shlex,
+    never a shell."""
 
     name: str
     launch: str

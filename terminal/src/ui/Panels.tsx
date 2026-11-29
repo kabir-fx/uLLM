@@ -36,7 +36,7 @@ export function BatchStrip({ store }: { store: TelemetryStore }) {
   );
 }
 
-function Key({ name, label }: { name: string; label: string }) {
+export function Key({ name, label }: { name: string; label: string }) {
   return (
     <span className="key">
       <span className={`swatch swatch-${name}`} />

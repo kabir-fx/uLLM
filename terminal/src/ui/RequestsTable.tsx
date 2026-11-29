@@ -7,7 +7,16 @@ import { ROW_HEIGHT, visibleRange } from "./window";
 /** Used until the scroll box is measured, and when rendering without a DOM. */
 const DEFAULT_VIEWPORT = 600;
 
-export function RequestsTable({ store }: { store: TelemetryStore }) {
+/** A click on a row selects its request, and the KV grid highlights its blocks (T5). */
+export function RequestsTable({
+  store,
+  selected = null,
+  onSelect = () => {},
+}: {
+  store: TelemetryStore;
+  selected?: string | null;
+  onSelect?: (rid: string | null) => void;
+}) {
   const [tab, setTab] = useState<Tab>("running");
   const [scrollTop, setScrollTop] = useState(0);
   const [viewport, setViewport] = useState(DEFAULT_VIEWPORT);
@@ -73,7 +82,12 @@ export function RequestsTable({ store }: { store: TelemetryStore }) {
           <tbody>
             {start > 0 && <tr style={{ height: start * ROW_HEIGHT }} aria-hidden="true" />}
             {rows.slice(start, end).map((r) => (
-              <tr data-row={r.rid} key={r.rid}>
+              <tr
+                data-row={r.rid}
+                key={r.rid}
+                data-selected={r.rid === selected || undefined}
+                onClick={() => onSelect(r.rid === selected ? null : r.rid)}
+              >
                 <td>{r.rid}</td>
                 <td>
                   <span className={`pill pill-${r.state}`}>{r.state}</span>

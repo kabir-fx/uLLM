@@ -1,9 +1,13 @@
+import { blockOf, ownerColour, type GridLayout, type KvPool } from "../kv";
 import type { Ring } from "../ring";
 import type { StripModel } from "../strip";
 import type { Second, Split } from "../timeline";
 import { int } from "./format";
 
-export type Pen = Pick<CanvasRenderingContext2D, "fillStyle" | "font" | "textBaseline" | "clearRect" | "fillRect" | "fillText">;
+export type Pen = Pick<
+  CanvasRenderingContext2D,
+  "fillStyle" | "globalAlpha" | "font" | "textBaseline" | "clearRect" | "fillRect" | "fillText"
+>;
 
 export interface Palette {
   text: string;
@@ -13,6 +17,17 @@ export interface Palette {
   /** A candle whose latency closed above its open. */
   rise: string;
   fall: string;
+  free: string;
+  cached: string;
+  shared: string;
+  /** Owned blocks take one of these by request id. */
+  owners: readonly string[];
+}
+
+/** What the pointer and the selection change in the KV grid, beside the store. */
+export interface KvView {
+  selected: string | null;
+  hovered: number | null;
 }
 
 export const CANDLE_PITCH = 7;
@@ -79,6 +94,53 @@ export function drawStrip(pen: Pen, model: StripModel, width: number, height: nu
   for (const cell of model.cells) {
     pen.fillStyle = cell.kind === "prefill" ? palette.prefill : palette.decode;
     pen.fillRect(cell.column * CELL_WIDTH, cell.lane * lane, CELL_WIDTH - 1, lane - 1);
+  }
+}
+
+const DIMMED = 0.25;
+
+/** One square per block, row by row; blocks of one colour drawn together. */
+export function drawKvGrid(
+  pen: Pen,
+  pool: KvPool,
+  layout: GridLayout,
+  width: number,
+  height: number,
+  palette: Palette,
+  view: KvView,
+): void {
+  pen.clearRect(0, 0, width, height);
+  const size = layout.pitch >= 3 ? layout.pitch - 1 : layout.pitch;
+  const groups = new Map<string, number[]>();
+  for (let i = 0; i < pool.states.length; i++) {
+    const block = blockOf(pool, i);
+    let colour = palette.free;
+    let bright = true;
+    if (block.kind === "cached") colour = palette.cached;
+    if (block.kind === "shared") colour = palette.shared;
+    if (block.kind === "owned") colour = palette.owners[ownerColour(block.owner, palette.owners.length)]!;
+    if (view.selected !== null && block.kind !== "free") bright = block.kind === "owned" && block.owner === view.selected;
+    const key = `${bright ? 1 : 0}${colour}`;
+    let group = groups.get(key);
+    if (group === undefined) groups.set(key, (group = []));
+    group.push(i);
+  }
+  for (const [key, blocks] of groups) {
+    pen.globalAlpha = key[0] === "1" ? 1 : DIMMED;
+    pen.fillStyle = key.slice(1);
+    for (const i of blocks) {
+      pen.fillRect((i % layout.columns) * layout.pitch, Math.floor(i / layout.columns) * layout.pitch, size, size);
+    }
+  }
+  pen.globalAlpha = 1;
+  if (view.hovered !== null && view.hovered < pool.states.length) {
+    const x = (view.hovered % layout.columns) * layout.pitch;
+    const y = Math.floor(view.hovered / layout.columns) * layout.pitch;
+    pen.fillStyle = palette.text;
+    pen.fillRect(x, y, size, 1);
+    pen.fillRect(x, y + size - 1, size, 1);
+    pen.fillRect(x, y, 1, size);
+    pen.fillRect(x + size - 1, y, 1, size);
   }
 }
 

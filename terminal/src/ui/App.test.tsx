@@ -30,6 +30,7 @@ describe("App", () => {
     const html = renderToStaticMarkup(<App store={await fixtureStore("steady-chat.jsonl.gz")} />);
     expect(html).toMatch(/<section class="panel chart"[^>]*aria-label="step chart"[\s\S]*?<canvas/);
     expect(html).toMatch(/<section class="panel strip"[^>]*aria-label="batch strip"[\s\S]*?<canvas/);
+    expect(html).toMatch(/<section class="panel kv"[^>]*aria-label="KV block grid"[\s\S]*?<canvas/);
     expect(html).toMatch(/aria-label="requests"[\s\S]*data-tab="finished"[^>]*>finished.*?74/);
   });
 

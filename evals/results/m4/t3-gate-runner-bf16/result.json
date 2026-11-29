@@ -1,0 +1,46 @@
+{
+  "setup": {
+    "model": "qwen3-0.6b-bf16",
+    "items": [
+      0,
+      1,
+      6,
+      9,
+      10,
+      11,
+      14,
+      16,
+      18,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32
+    ],
+    "datasets": {
+      "gsm8k/test-200.jsonl": "bd70035c7acaf107b4e0d077c605a23c3d3a0acb4342e5bc60099e6ad9ff4284"
+    },
+    "prompt_suffix": "\nPlease reason step by step, and put your final answer within \\boxed{}.",
+    "max_tokens": 512,
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "exact_match": {
+    "items": 20,
+    "correct": 18,
+    "score": 0.9,
+    "no_answer": 1,
+    "truncated": 1,
+    "output_tokens": 5082,
+    "wall_s": 166.53935470900004,
+    "output_tok_s": 30.515309782963637,
+    "server_peak_footprint_bytes": 2014139392
+  }
+}

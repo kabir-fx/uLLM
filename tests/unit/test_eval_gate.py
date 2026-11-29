@@ -153,3 +153,15 @@ def test_a_results_directory_with_files_is_refused(
     assert main(["--out", str(out)]) == 2
     assert "already holds" in capsys.readouterr().err
     assert served.launch is None
+
+
+def test_the_committed_baseline_is_a_clean_bf16_run_on_the_hosted_runner() -> None:
+    record = gate.baseline()
+    assert record is not None
+    assert record.setup == setup(BASELINE_MODEL)
+    run = gate.BASELINE.parent
+    items = [ItemResult.model_validate_json(line) for line in (run / "items.jsonl").open()]
+    assert [i.index for i in items] == list(ITEMS)
+    assert record.exact_match.correct == sum(i.correct for i in items)
+    env = json.loads((run / "env.json").read_text())
+    assert (env["chip"], env["dirty"]) == ("Apple M1 (Virtual)", False)

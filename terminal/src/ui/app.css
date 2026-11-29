@@ -17,11 +17,12 @@ body {
 .shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(220px, 40vh) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(200px, 32vh) minmax(140px, 22vh) minmax(0, 1fr);
   grid-template-areas:
     "header header"
     "ticker ticker"
     "chart strip"
+    "kv kv"
     "feed requests";
   gap: var(--gap);
   height: 100vh;
@@ -48,6 +49,21 @@ body {
 
 .strip {
   grid-area: strip;
+}
+
+.kv {
+  grid-area: kv;
+}
+
+.kv canvas {
+  cursor: crosshair;
+}
+
+.readout {
+  margin-left: auto;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-weight: 400;
 }
 
 h2 {
@@ -80,6 +96,10 @@ h2 {
 .swatch-decode { background: var(--decode); }
 .swatch-rise { background: var(--rise); }
 .swatch-fall { background: var(--fall); }
+.swatch-kv-owned { background: var(--kv-owner-0); }
+.swatch-kv-shared { background: var(--kv-shared); }
+.swatch-kv-cached { background: var(--kv-cached); }
+.swatch-kv-free { background: var(--kv-free); }
 
 canvas {
   display: block;
@@ -109,6 +129,14 @@ canvas {
   color: var(--dim);
   font: inherit;
   cursor: pointer;
+}
+
+.scroll tbody tr[data-row] {
+  cursor: pointer;
+}
+
+.scroll tbody tr[data-selected] {
+  background: var(--line);
 }
 
 .tabs button[aria-selected="true"] {
@@ -258,6 +286,7 @@ td {
     "header header header"
     "ticker ticker ticker"
     "chart strip side"
+    "kv kv side"
     "feed requests side";
 }
 

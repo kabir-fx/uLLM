@@ -30,6 +30,7 @@ describe("App", () => {
     const html = renderToStaticMarkup(<App store={await fixtureStore("steady-chat.jsonl.gz")} />);
     expect(html).toMatch(/<section class="panel chart"[^>]*aria-label="step chart"[\s\S]*?<canvas/);
     expect(html).toMatch(/<section class="panel strip"[^>]*aria-label="batch strip"[\s\S]*?<canvas/);
+    expect(html).toMatch(/<section class="panel kv"[^>]*aria-label="KV block grid"[\s\S]*?<canvas/);
     expect(html).toMatch(/aria-label="requests"[\s\S]*data-tab="finished"[^>]*>finished.*?74/);
   });
 
@@ -100,7 +101,8 @@ describe("App modes", () => {
     };
     return { kind: "replay", source, run };
   };
-  const real = RUNS.find((r) => r.recording !== null)!;
+  const real = RUNS.find((r) => r.recording?.dirty)!;
+  const clean = RUNS.find((r) => r.recording?.dirty === false)!;
   const synthetic = RUNS.find((r) => r.recording === null)!;
   const engine = () => {
     const store = new TelemetryStore(() => {});
@@ -139,6 +141,12 @@ describe("App modes", () => {
     expect(html).not.toContain("SIMULATED");
     expect(html).toContain("Apple M4 · 16 GB");
     expect(html).toContain("fab197c dirty");
+  });
+
+  it("labels a recording from a clean tree with its commit alone", () => {
+    const html = renderToStaticMarkup(<App store={engine()} mode={replayMode(clean)} />);
+    expect(html).toContain(clean.recording!.commit.slice(0, 7));
+    expect(html).not.toContain("dirty");
   });
 
   it("labels a synthetic run as a replay and as simulated", () => {

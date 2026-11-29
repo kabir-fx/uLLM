@@ -1,4 +1,5 @@
 import type { Frame, Hello, KvSnapshot, Step } from "./contracts/telemetry";
+import { decodeSnapshot, idlePool, poolCounts, type KvPool } from "./kv";
 import { Ring } from "./ring";
 import { foldStep, type Second } from "./timeline";
 
@@ -43,8 +44,6 @@ const STEP_SAMPLES = 4096;
 const REQUEST_SAMPLES = 4096;
 const STEPS = 1024;
 const SECONDS = 600;
-/** `BLOCK_OWNED_BASE` in `ullm/telemetry/events.py`: state byte 3 + i means owned by `owners[i]` alone. */
-const OWNED_BASE = 3;
 
 /**
  * Everything the terminal shows, folded from telemetry frames. Events never reach React
@@ -64,6 +63,8 @@ export class TelemetryStore {
   readonly tpots = new Ring<Sample>(REQUEST_SAMPLES);
   readonly steps = new Ring<Step>(STEPS);
   readonly seconds = new Ring<Second>(SECONDS);
+  /** The newest `kv.snapshot`; all free from hello until the first; null if hello gives no size. */
+  kv: KvPool | null = null;
   version = 0;
 
   private readonly requests = new Map<string, RequestRow>();
@@ -121,6 +122,7 @@ export class TelemetryStore {
     switch (event.type) {
       case "hello":
         this.hello = event;
+        this.kv = event.kv.num_blocks === null ? null : idlePool(event.kv.num_blocks);
         return;
       case "req.arrived":
         this.requests.set(event.rid, {
@@ -190,14 +192,10 @@ export class TelemetryStore {
   }
 
   private applySnapshot(snapshot: KvSnapshot): void {
-    const owned = new Array<number>(snapshot.owners.length).fill(0);
-    for (const byte of atob(snapshot.states)) {
-      const owner = byte.charCodeAt(0) - OWNED_BASE;
-      if (owner >= 0) owned[owner]! += 1;
-    }
-    const index = new Map(snapshot.owners.map((rid, i) => [rid, i]));
+    this.kv = decodeSnapshot(snapshot);
+    const { byOwner } = poolCounts(this.kv);
     for (const row of this.requests.values()) {
-      if (row.endT === null) row.blocks = owned[index.get(row.rid) ?? -1] ?? 0;
+      if (row.endT === null) row.blocks = byOwner.get(row.rid) ?? 0;
     }
   }
 
@@ -221,6 +219,7 @@ export class TelemetryStore {
     this.hello = null;
     this.steps.clear();
     this.seconds.clear();
+    this.kv = null;
     this.nowT = 0;
     this.missedFrames = 0;
     this.droppedEvents = 0;

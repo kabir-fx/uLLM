@@ -31,6 +31,9 @@ from ullm.telemetry.bus import TelemetryClock
 _log = logging.getLogger(__name__)
 
 
+# C2's frame rate: a snapshot is built on the engine thread, so no more often than it shows.
+SNAPSHOT_EVERY_MS: Final = 1000 / 15
+
 # Each scheduling attempt hashes the salt again while its request waits (decision 0039).
 MAX_CACHE_SALT: Final = 256
 
@@ -142,6 +145,11 @@ class EngineConfig:
             value = getattr(self, name)
             if type(value) is not int or value < 1:
                 raise ValueError(f"{name} must be an int >= 1, got {value!r}")
+        if self.max_num_seqs > ev.MAX_OWNERS:
+            # Each running row can own blocks alone, and kv.snapshot names at most this many.
+            raise ValueError(
+                f"max_num_seqs must be at most {ev.MAX_OWNERS}, got {self.max_num_seqs}"
+            )
         pool = self.kv_pool_bytes
         if pool is not None and (type(pool) is not int or pool < 1):
             raise ValueError(f"kv_pool_bytes must be an int >= 1 or None, got {pool!r}")
@@ -188,6 +196,8 @@ class Engine:
         self._live: dict[str, Request] = {}
         self._next_seq = 0
         self._steps = 0
+        self._snapshot_t = -SNAPSHOT_EVERY_MS
+        self._snapshot = self._scheduler.kv_states()  # an idle pool: hello's block count shows it
 
     def load(self) -> Load:
         return Load(self._scheduler.waiting, self._scheduler.running, self._scheduler.kv_usage())
@@ -201,6 +211,7 @@ class Engine:
                 running = self._take_tickets(out)
                 if running:
                     self._step(out)
+                    self._emit_snapshot()
                 self._deliver(out, self.load())
                 if not running:
                     return
@@ -286,6 +297,20 @@ class Engine:
                     ),
                 )
             )
+
+    def _emit_snapshot(self) -> None:
+        """A changed pool, at most every ``SNAPSHOT_EVERY_MS``; at once when the engine goes idle,
+        since it then waits for a ticket and the last change would show only after it."""
+        t = self._now()
+        if self._live and t - self._snapshot_t < SNAPSHOT_EVERY_MS:
+            return
+        snapshot = self._scheduler.kv_states()
+        self._snapshot_t = t  # the build is the cost the interval bounds, emitted or not
+        if snapshot == self._snapshot:
+            return
+        self._snapshot = snapshot
+        owners, states = snapshot
+        self._emit(ev.KvSnapshot.build(t, list(owners), states))
 
     def _end(self, req: Request, reason: AbortReason, out: list[tuple[str, Output]]) -> None:
         held = req.state is not RequestState.WAITING

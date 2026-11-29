@@ -1,0 +1,70 @@
+{
+  "chromium": "159.0.8154.6",
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "fps": {
+    "frames": 4232,
+    "mean_fps": 60,
+    "p50_ms": 16.7,
+    "p99_ms": 16.8,
+    "max_ms": 16.8,
+    "finished_rows": 200,
+    "budget": {
+      "mean_fps_min": 58,
+      "p99_ms_max": 25
+    },
+    "pass": true
+  },
+  "memory": {
+    "repeats": {
+      "base": 20,
+      "long": 40
+    },
+    "heap_bytes": {
+      "base": [
+        4182632,
+        4180964,
+        4180924
+      ],
+      "long": [
+        4183104,
+        4183124,
+        4181432
+      ]
+    },
+    "dom_nodes": {
+      "base": [
+        3496,
+        3496,
+        3496
+      ],
+      "long": [
+        3496,
+        3496,
+        3496
+      ]
+    },
+    "heap_long_over_base": 1,
+    "nodes_long_over_base": 1,
+    "budget": {
+      "growth_max": 1.05
+    },
+    "pass": true
+  },
+  "interactive": {
+    "cold_loads_ms": [
+      55.2,
+      53.7,
+      54.9,
+      54.8,
+      54.7
+    ],
+    "median_ms": 54.8,
+    "budget": {
+      "median_ms_max": 1000
+    },
+    "pass": true
+  }
+}

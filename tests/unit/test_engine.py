@@ -1,6 +1,8 @@
 """E5: the engine loop, run on the test thread with tickets queued in advance."""
 
+import base64
 import dataclasses
+import itertools
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from queue import SimpleQueue
@@ -22,6 +24,7 @@ from ullm.core.engine import (
     Submit,
     Ticket,
 )
+from ullm.core.scheduler import Scheduler
 from ullm.runner.base import Detokenizer, Runner, RunnerInfo, SamplingParams
 from ullm.runner.fake_runner import FakeDetokenizer, FakeRunner, Latency
 from ullm.telemetry import events as ev
@@ -118,6 +121,7 @@ def _run(
     new_detokenizer: Callable[[], Detokenizer] = FakeDetokenizer,
     inbound: "SimpleQueue[Ticket] | None" = None,
     config: EngineConfig | None = None,
+    clock: TelemetryClock | None = None,
 ) -> Ran:
     recording = RecordingRunner(runner or FakeRunner(INFO, FAST, sleep=lambda s: None))
     inbound = inbound if inbound is not None else SimpleQueue()
@@ -133,7 +137,13 @@ def _run(
         hook(batch, inbound)
 
     engine = Engine(
-        recording, new_detokenizer, config or EngineConfig(), inbound, deliver, ran.events.append
+        recording,
+        new_detokenizer,
+        config or EngineConfig(),
+        inbound,
+        deliver,
+        ran.events.append,
+        clock,
     )
     engine.run()
     return ran
@@ -335,6 +345,105 @@ def test_a_bug_in_the_loop_aborts_every_live_request_in_the_trace_and_raises() -
 def test_the_config_refuses_a_malformed_limit(changes: dict[str, Any], field: str) -> None:
     with pytest.raises(ValueError, match=field):
         EngineConfig(**changes)
+
+
+def _ticking(ms: float) -> TelemetryClock:
+    """A clock that moves ``ms`` forward each time anyone reads it."""
+    now = 0.0
+
+    def monotonic() -> float:
+        nonlocal now
+        now += ms / 1000
+        return now
+
+    return TelemetryClock(0.0, 0, monotonic)
+
+
+def _snapshots(events: list[ev.Event]) -> list[ev.KvSnapshot]:
+    return [e for e in events if isinstance(e, ev.KvSnapshot)]
+
+
+def _states(snapshot: ev.KvSnapshot) -> bytes:
+    return base64.b64decode(snapshot.states)
+
+
+def test_snapshots_name_the_running_owners_and_end_with_none() -> None:
+    tickets: list[Ticket] = [_submit(rid=f"r1-{i}", max_tokens=40) for i in range(4)]
+    ran = _run(tickets, clock=_ticking(5))
+    snapshots = _snapshots(ran.events)
+    hello = next(e for e in ran.events if isinstance(e, ev.Hello))
+    assert len(snapshots) >= 3
+    assert {s.num_blocks for s in snapshots} == {hello.kv.num_blocks}
+    assert any(len(s.owners) == 4 for s in snapshots)
+    last = snapshots[-1]
+    assert last.owners == []
+    assert set(_states(last)) <= {ev.BLOCK_FREE, ev.BLOCK_CACHED}
+    assert check_trace(frames_from(ran.events, "r1")).problems == []
+
+
+def test_snapshots_come_at_most_15_a_second_and_only_on_a_change() -> None:
+    tickets: list[Ticket] = [_submit(rid=f"r1-{i}", max_tokens=60) for i in range(3)]
+    ran = _run(tickets, clock=_ticking(5))
+    snapshots = _snapshots(ran.events)
+    busy = snapshots[:-1]  # the last one comes as the engine goes idle
+    assert len(busy) >= 2
+    assert all(b.t - a.t >= 1000 / 15 for a, b in itertools.pairwise(busy))
+    assert all(
+        (a.owners, a.states) != (b.owners, b.states) for a, b in itertools.pairwise(snapshots)
+    )
+
+
+def test_the_engine_builds_at_most_15_snapshots_a_second_while_busy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    builds: list[None] = []
+    kv_states = Scheduler.kv_states
+
+    def counted(self: Scheduler) -> tuple[tuple[str, ...], bytes]:
+        builds.append(None)
+        return kv_states(self)
+
+    monkeypatch.setattr(Scheduler, "kv_states", counted)
+    tickets: list[Ticket] = [_submit(rid=f"r1-{i}", max_tokens=60) for i in range(3)]
+    ran = _run(tickets, clock=_ticking(5))
+    span_ms = max(e.t for e in ran.events)
+    # One build at construction and one as the engine goes idle, beside the throttled ones.
+    assert len(builds) <= span_ms / (1000 / 15) + 3
+
+
+def test_each_snapshot_owner_holds_the_blocks_of_its_own_request() -> None:
+    # Prompts of 1, 4 and 10 blocks, each of its own token so none is shared, with 10 tokens
+    # to add: their block counts cannot overlap.
+    sizes = {"r1-0": 16, "r1-1": 64, "r1-2": 160}
+    tickets: list[Ticket] = [
+        _submit(rid=rid, prompt=(i + 1,) * n, max_tokens=10)
+        for i, (rid, n) in enumerate(sizes.items())
+    ]
+    ran = _run(tickets, clock=_ticking(30))
+    checked = 0
+    for snapshot in _snapshots(ran.events):
+        states = _states(snapshot)
+        for i, rid in enumerate(snapshot.owners):
+            held = states.count(ev.BLOCK_OWNED_BASE + i)
+            assert sizes[rid] // 16 <= held <= (sizes[rid] + 10 + 15) // 16, (rid, held)
+            checked += 1
+    assert checked >= 3
+
+
+def test_the_engine_going_idle_emits_its_last_change_at_once() -> None:
+    ran = _run([_submit(rid="r1-0", max_tokens=3)], clock=_ticking(0))
+    *_, finished, snapshot = [
+        e for e in ran.events if isinstance(e, ev.ReqFinished | ev.KvSnapshot)
+    ]
+    assert isinstance(finished, ev.ReqFinished)
+    assert isinstance(snapshot, ev.KvSnapshot)
+    assert snapshot.owners == []
+
+
+def test_the_config_refuses_more_rows_than_a_kv_snapshot_can_name() -> None:
+    EngineConfig(max_num_seqs=ev.MAX_OWNERS)
+    with pytest.raises(ValueError, match="max_num_seqs"):
+        EngineConfig(max_num_seqs=ev.MAX_OWNERS + 1)
 
 
 def test_the_engine_refuses_a_slot_budget_that_a_legal_request_could_never_fit() -> None:

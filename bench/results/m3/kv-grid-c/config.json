@@ -1,0 +1,19 @@
+{
+  "target": "ullm",
+  "base_url": "http://127.0.0.1:8000",
+  "launch": "uv run --locked ullm serve --record /var/folders/sx/msl3hvrn4vv1fxbg0zfmtm6w0000gn/T/tmp.OQqxeR67g2/kv-grid-c/ullm.jsonl.gz",
+  "served_model": "mlx-community/Qwen3-0.6B-bf16",
+  "workload": "bench/workloads/c.json",
+  "workload_sha256": "3838085f33903e5a2a13011cbabe473ee9454d8b2c8b996ad894769a381b8d7f",
+  "requests": 48,
+  "concurrency": 8,
+  "repeats": 1,
+  "warmup": 0,
+  "cooldown_s": 120.0,
+  "temperature": 0.0,
+  "chat_template_kwargs": {
+    "enable_thinking": false
+  },
+  "extra_body": {},
+  "smoke": true
+}

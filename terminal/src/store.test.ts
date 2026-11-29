@@ -252,4 +252,15 @@ describe("TelemetryStore blocks", () => {
     expect(store.request("a")?.blocks).toBeNull();
     expect(store.request("b")?.blocks).toBe(1);
   });
+
+  it("keeps the newest snapshot's pool, and starts each hello with its blocks free", () => {
+    const sized = ev.hello({ kv: { block_size: 16, num_blocks: 2, capacity_tokens: 32 } });
+    const store = storeOf(ev.frames([[sized, ev.arrived(1, "a")]]));
+    expect([...store.kv!.states]).toEqual([0, 0]);
+    store.ingest(ev.frames([[ev.snapshot(2, ["a"], [3, 1]), ev.snapshot(3, ["a"], [3, 3])]], 1)[0]!);
+    expect(store.kv?.owners).toEqual(["a"]);
+    expect([...store.kv!.states]).toEqual([3, 3]);
+    store.ingest(ev.frames([[ev.hello()]], 0)[0]!);
+    expect(store.kv).toBeNull(); // this hello does not say how many blocks the pool has
+  });
 });

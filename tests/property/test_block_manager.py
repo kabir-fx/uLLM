@@ -14,6 +14,7 @@ from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, precondition, rule
 
 from ullm.core.block_manager import BlockManager, OutOfBlocks, prefix_keys
+from ullm.telemetry import events as ev
 
 NUM_BLOCKS = 6
 BLOCK_SIZE = 4
@@ -276,6 +277,26 @@ class BlockMachine(RuleBasedStateMachine):
         cached = set(self._keyed())
         assert {b for b in cached if self.blocks.ref_count(b) == 0} == set(self.cached)
         assert self.blocks.evictions == self.evictions
+
+    @invariant()
+    def states_name_each_blocks_state_and_its_one_owner(self) -> None:
+        owners, states = self.blocks.states()
+        holders: dict[int, list[int]] = {}
+        for seq in self.tokens:
+            for block in self.blocks.table(seq):
+                holders.setdefault(block, []).append(seq)
+        expected = bytearray(NUM_BLOCKS)
+        for block in self.cached:
+            expected[block] = ev.BLOCK_CACHED
+        for block, seqs in holders.items():
+            if len(seqs) > 1:
+                expected[block] = ev.BLOCK_SHARED
+            else:
+                expected[block] = ev.BLOCK_OWNED_BASE + owners.index(seqs[0])
+        assert states == bytes(expected)
+        sole = {seqs[0] for seqs in holders.values() if len(seqs) == 1}
+        assert len(owners) == len(set(owners))
+        assert set(owners) == sole
 
 
 TestBlockManager = BlockMachine.TestCase

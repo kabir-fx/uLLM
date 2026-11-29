@@ -21,8 +21,32 @@ export interface Run {
 /** The runs the replay picker offers; the first is the default (decision 0026). */
 export const RUNS: readonly Run[] = [
   {
+    id: "m3-kv-grid-b",
+    title: "workload B, shared prefix · concurrency 8 · Qwen3-0.6B bf16",
+    trace: "runs/m3-kv-grid-b.jsonl.gz",
+    recording: {
+      from: "bench/results/m3/kv-grid-b/ullm.jsonl.gz",
+      chip: "Apple M4",
+      memoryGb: 16,
+      commit: "8f2b083497f6d16c5164a1de7e114626fed1a657",
+      dirty: false,
+    },
+  },
+  {
+    id: "m3-kv-grid-c",
+    title: "workload C, one 8k prompt · concurrency 8 · Qwen3-0.6B bf16",
+    trace: "runs/m3-kv-grid-c.jsonl.gz",
+    recording: {
+      from: "bench/results/m3/kv-grid-c/ullm.jsonl.gz",
+      chip: "Apple M4",
+      memoryGb: 16,
+      commit: "8f2b083497f6d16c5164a1de7e114626fed1a657",
+      dirty: false,
+    },
+  },
+  {
     id: "m2-telemetry-c8",
-    title: "workload A · concurrency 8 · Qwen3-0.6B bf16",
+    title: "workload A, chat · concurrency 8 · Qwen3-0.6B bf16",
     trace: "runs/m2-telemetry-c8.jsonl.gz",
     recording: {
       from: "bench/results/m2/telemetry/ullm-on.jsonl.gz",

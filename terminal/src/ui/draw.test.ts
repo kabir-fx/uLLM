@@ -2,9 +2,23 @@ import { describe, expect, it } from "vitest";
 import { Ring } from "../ring";
 import type { StripModel } from "../strip";
 import type { Second } from "../timeline";
-import { CANDLE_PITCH, CELL_WIDTH, drawStepChart, drawStrip, type Palette, type Pen } from "./draw";
+import type { KvSnapshot } from "../contracts/telemetry";
+import { decodeSnapshot, gridLayout, ownerColour } from "../kv";
+import * as ev from "../testing/events";
+import { CANDLE_PITCH, CELL_WIDTH, drawKvGrid, drawStepChart, drawStrip, type Palette, type Pen } from "./draw";
 
-const palette: Palette = { text: "text", grid: "grid", prefill: "prefill", decode: "decode", rise: "rise", fall: "fall" };
+const palette: Palette = {
+  text: "text",
+  grid: "grid",
+  prefill: "prefill",
+  decode: "decode",
+  rise: "rise",
+  fall: "fall",
+  free: "free",
+  cached: "cached",
+  shared: "shared",
+  owners: ["own0", "own1", "own2"],
+};
 
 interface Rect {
   x: number;
@@ -12,11 +26,13 @@ interface Rect {
   w: number;
   h: number;
   color: string;
+  alpha: number;
 }
 
 function recorder(): Pen & { rects: Rect[]; texts: string[] } {
   const pen = {
     fillStyle: "",
+    globalAlpha: 1,
     font: "",
     textBaseline: "alphabetic" as CanvasTextBaseline,
     rects: [] as Rect[],
@@ -26,7 +42,7 @@ function recorder(): Pen & { rects: Rect[]; texts: string[] } {
       pen.texts.length = 0;
     },
     fillRect(x: number, y: number, w: number, h: number) {
-      pen.rects.push({ x, y, w, h, color: String(pen.fillStyle) });
+      pen.rects.push({ x, y, w, h, color: String(pen.fillStyle), alpha: pen.globalAlpha });
     },
     fillText(text: string) {
       pen.texts.push(text);
@@ -142,5 +158,42 @@ describe("drawStrip", () => {
     expect(d!.x).toBe(4 * CELL_WIDTH);
     expect(d!.y).toBeGreaterThan(p!.y);
     expect(d!.y + d!.h).toBeLessThanOrEqual(H);
+  });
+});
+
+describe("drawKvGrid", () => {
+  const pool = decodeSnapshot(ev.snapshot(0, ["a", "b"], [0, 1, 2, 3, 4]) as KvSnapshot);
+  const layout = gridLayout(5, 48, 32); // pitch 16: 3 columns, 2 rows
+  const own = (rid: string) => palette.owners[ownerColour(rid, palette.owners.length)]!;
+  const squares = (pen: ReturnType<typeof recorder>) => pen.rects.filter((r) => r.w === 15 && r.h === 15);
+
+  it("draws one square per block, row by row, coloured by its state or its owner", () => {
+    const pen = recorder();
+    drawKvGrid(pen, pool, layout, 48, 32, palette, { selected: null, hovered: null });
+    expect(squares(pen).map(({ x, y, color, alpha }) => ({ x, y, color, alpha }))).toEqual(
+      expect.arrayContaining([
+        { x: 0, y: 0, color: "free", alpha: 1 },
+        { x: 16, y: 0, color: "cached", alpha: 1 },
+        { x: 32, y: 0, color: "shared", alpha: 1 },
+        { x: 0, y: 16, color: own("a"), alpha: 1 },
+        { x: 16, y: 16, color: own("b"), alpha: 1 },
+      ]),
+    );
+    expect(squares(pen)).toHaveLength(5);
+  });
+
+  it("dims every block the selected request does not own alone", () => {
+    const pen = recorder();
+    drawKvGrid(pen, pool, layout, 48, 32, palette, { selected: "a", hovered: null });
+    const bright = squares(pen).filter((r) => r.alpha === 1 && r.color !== "free");
+    expect(bright.map(({ x, y }) => [x, y])).toEqual([[0, 16]]);
+  });
+
+  it("outlines the hovered block", () => {
+    const pen = recorder();
+    drawKvGrid(pen, pool, layout, 48, 32, palette, { selected: null, hovered: 4 });
+    const outline = pen.rects.filter((r) => r.color === "text");
+    expect(outline.length).toBe(4);
+    expect(outline.every((r) => r.x >= 16 && r.x <= 32 && r.y >= 16 && r.y <= 32)).toBe(true);
   });
 });

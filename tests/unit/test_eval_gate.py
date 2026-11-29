@@ -126,16 +126,18 @@ def test_a_baseline_from_another_setup_is_refused_before_the_server_starts(
     assert served.launch is None
 
 
-def test_a_missing_baseline_is_refused(
+def test_without_a_baseline_the_gate_records_the_run_and_exits_2(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     served: Server,
 ) -> None:
     monkeypatch.setattr(gate, "BASELINE", tmp_path / "absent.json")
-    assert main(["--out", str(tmp_path / "run")]) == 2
+    out = tmp_path / "run"
+    assert main(["--out", str(out)]) == 2
     assert "absent.json" in capsys.readouterr().err
-    assert served.launch is None
+    result = GateResult.model_validate_json((out / "result.json").read_text())
+    assert result.setup == setup(BASELINE_MODEL)
 
 
 def test_a_results_directory_with_files_is_refused(

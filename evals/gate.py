@@ -5,7 +5,8 @@ time, greedy. It fails when fewer are correct than the committed baseline minus 
 
 Writes ``result.json``, ``items.jsonl``, ``env.json`` and ``server.log`` into a new directory.
 Exits 0 at or above the threshold, 1 below it or when a request fails, and 2 when the output
-directory or the baseline is refused.
+directory or the baseline is refused. With no baseline committed yet, it records the run and
+exits 2.
 """
 
 import argparse
@@ -40,14 +41,11 @@ def setup(model: str) -> GateSetup:
     )
 
 
-def baseline() -> GateResult | str:
-    """The committed baseline, or why the gate cannot use it."""
+def baseline() -> GateResult | None:
+    """The committed baseline, or None before one is committed."""
     if not BASELINE.exists():
-        return f"no baseline at {BASELINE}"
-    record = GateResult.model_validate_json(BASELINE.read_text())
-    if record.setup != setup(BASELINE_MODEL):
-        return f"the baseline at {BASELINE} asked another setup: {record.setup}"
-    return record
+        return None
+    return GateResult.model_validate_json(BASELINE.read_text())
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -57,13 +55,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     out: Path = args.out
     bar = baseline()
-    if isinstance(bar, str):
-        print(bar, file=sys.stderr)
+    if bar is not None and bar.setup != setup(BASELINE_MODEL):
+        print(f"the baseline at {BASELINE} asked another setup: {bar.setup}", file=sys.stderr)
         return 2
     if (refused := refusal(out)) is not None:
         print(refused, file=sys.stderr)
         return 2
-    threshold = bar.exact_match.correct - MARGIN
     env = environment(used_powermetrics=False, started=datetime.now(UTC))
 
     out.mkdir(parents=True, exist_ok=True)
@@ -82,6 +79,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     (out / "env.json").write_text(
         env.model_copy(update={"ended": ended}).model_dump_json(indent=2) + "\n"
     )
+    if bar is None:
+        print(
+            f"no baseline at {BASELINE}: a bf16 run on the hosted runner becomes it;"
+            f" this run is in {out}",
+            file=sys.stderr,
+        )
+        return 2
+    threshold = bar.exact_match.correct - MARGIN
     passed = summary.correct >= threshold
     print(
         f"{args.model}: {summary.correct}/{summary.items} correct, threshold {threshold}"

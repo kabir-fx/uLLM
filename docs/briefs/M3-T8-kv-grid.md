@@ -18,14 +18,14 @@ The terminal shows each KV block as one square: free, Cached, shared, or owned b
 ## How it works
 
 ```
-BlockManager.states() ──► Scheduler.kv_snapshot() ──► Engine._snapshot()
+BlockManager.states() ──► Scheduler.kv_states() ──► Engine._emit_snapshot()
    one byte per block        SeqId to rid                at most 15 a second, only on a change
                                                              │ kv.snapshot
                                                              ▼
                                    Bus ─► Hub ─► /telemetry/stream and --record
                                                              │
                                                              ▼
-                      TelemetryStore.kv ──► kvGrid() ──► KvGrid panel (canvas)
+                      TelemetryStore.kv ──► drawKvGrid() ──► KvGrid panel (canvas)
                                                  ▲
                          hover and the selected request (table row or block click)
 ```

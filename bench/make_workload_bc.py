@@ -29,11 +29,10 @@ SEED = 0
 COUNT_B = 64
 COUNT_C = 48
 LONG_AT = 16  # after two waves at concurrency 8, so rows are decoding when it arrives
-SYSTEM_PROMPT = (2500, 3500)  # B's system prompt rendered alone, target 3,000
+SYSTEM_PROMPT = (3000, 3500)  # B's system prompt rendered alone
 SHORT_PROMPT = (20, 300)  # a question rendered alone
 LONG_PROMPT = (7900, 8192)
 MIN_OUTPUT, MAX_OUTPUT = 50, 300
-SYSTEM_TARGET = 3000
 NOTES = (
     "You are a helpful assistant. Use these notes from earlier conversations when they help.\n\n"
 )
@@ -45,7 +44,7 @@ def _render(tokenizer: "MLXTokenizer", messages: list[TemplateMessage]) -> int:
 
 
 def _system_prompt(tokenizer: "MLXTokenizer", source: Iterator[list[str]]) -> str:
-    """First answers, whole, until the system prompt alone renders to ``SYSTEM_TARGET`` tokens."""
+    """First answers, whole, until the system prompt alone renders within ``SYSTEM_PROMPT``."""
     text = NOTES
     for turns in source:
         if len(turns) < 2:
@@ -55,7 +54,7 @@ def _system_prompt(tokenizer: "MLXTokenizer", source: Iterator[list[str]]) -> st
         if n > SYSTEM_PROMPT[1]:
             continue
         text = candidate
-        if n >= SYSTEM_TARGET:
+        if n >= SYSTEM_PROMPT[0]:
             return text.rstrip()
     raise ValueError("UltraChat ran out before the system prompt was long enough")
 

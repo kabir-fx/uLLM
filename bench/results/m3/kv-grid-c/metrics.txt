@@ -1,0 +1,190 @@
+# HELP ullm_ttft_seconds Arrival to first token.
+# TYPE ullm_ttft_seconds histogram
+ullm_ttft_seconds_bucket{le="0.025"} 0.0
+ullm_ttft_seconds_bucket{le="0.05"} 32.0
+ullm_ttft_seconds_bucket{le="0.1"} 36.0
+ullm_ttft_seconds_bucket{le="0.25"} 40.0
+ullm_ttft_seconds_bucket{le="0.5"} 40.0
+ullm_ttft_seconds_bucket{le="1.0"} 41.0
+ullm_ttft_seconds_bucket{le="2.5"} 41.0
+ullm_ttft_seconds_bucket{le="5.0"} 42.0
+ullm_ttft_seconds_bucket{le="10.0"} 48.0
+ullm_ttft_seconds_bucket{le="30.0"} 48.0
+ullm_ttft_seconds_bucket{le="60.0"} 48.0
+ullm_ttft_seconds_bucket{le="+Inf"} 48.0
+ullm_ttft_seconds_count 48.0
+ullm_ttft_seconds_sum 48.0159025839821
+# HELP ullm_ttft_seconds_created Arrival to first token.
+# TYPE ullm_ttft_seconds_created gauge
+ullm_ttft_seconds_created 1.7959382692103198e+09
+# HELP ullm_tpot_seconds First to last token over tokens after the first.
+# TYPE ullm_tpot_seconds histogram
+ullm_tpot_seconds_bucket{le="0.005"} 0.0
+ullm_tpot_seconds_bucket{le="0.01"} 0.0
+ullm_tpot_seconds_bucket{le="0.015"} 0.0
+ullm_tpot_seconds_bucket{le="0.02"} 37.0
+ullm_tpot_seconds_bucket{le="0.025"} 40.0
+ullm_tpot_seconds_bucket{le="0.03"} 40.0
+ullm_tpot_seconds_bucket{le="0.05"} 45.0
+ullm_tpot_seconds_bucket{le="0.075"} 48.0
+ullm_tpot_seconds_bucket{le="0.1"} 48.0
+ullm_tpot_seconds_bucket{le="0.25"} 48.0
+ullm_tpot_seconds_bucket{le="0.5"} 48.0
+ullm_tpot_seconds_bucket{le="1.0"} 48.0
+ullm_tpot_seconds_bucket{le="+Inf"} 48.0
+ullm_tpot_seconds_count 48.0
+ullm_tpot_seconds_sum 1.162773079577747
+# HELP ullm_tpot_seconds_created First to last token over tokens after the first.
+# TYPE ullm_tpot_seconds_created gauge
+ullm_tpot_seconds_created 1.795938269210356e+09
+# HELP ullm_e2e_seconds Arrival to the end of a finished request.
+# TYPE ullm_e2e_seconds histogram
+ullm_e2e_seconds_bucket{le="0.25"} 0.0
+ullm_e2e_seconds_bucket{le="0.5"} 0.0
+ullm_e2e_seconds_bucket{le="1.0"} 1.0
+ullm_e2e_seconds_bucket{le="2.5"} 16.0
+ullm_e2e_seconds_bucket{le="5.0"} 27.0
+ullm_e2e_seconds_bucket{le="10.0"} 39.0
+ullm_e2e_seconds_bucket{le="20.0"} 48.0
+ullm_e2e_seconds_bucket{le="30.0"} 48.0
+ullm_e2e_seconds_bucket{le="60.0"} 48.0
+ullm_e2e_seconds_bucket{le="120.0"} 48.0
+ullm_e2e_seconds_bucket{le="300.0"} 48.0
+ullm_e2e_seconds_bucket{le="+Inf"} 48.0
+ullm_e2e_seconds_count 48.0
+ullm_e2e_seconds_sum 257.1856767549616
+# HELP ullm_e2e_seconds_created Arrival to the end of a finished request.
+# TYPE ullm_e2e_seconds_created gauge
+ullm_e2e_seconds_created 1.795938269210371e+09
+# HELP ullm_step_seconds One engine step, after mx.eval.
+# TYPE ullm_step_seconds histogram
+ullm_step_seconds_bucket{kind="prefill",le="0.001"} 0.0
+ullm_step_seconds_bucket{kind="prefill",le="0.0025"} 0.0
+ullm_step_seconds_bucket{kind="prefill",le="0.005"} 0.0
+ullm_step_seconds_bucket{kind="prefill",le="0.01"} 0.0
+ullm_step_seconds_bucket{kind="prefill",le="0.015"} 0.0
+ullm_step_seconds_bucket{kind="prefill",le="0.02"} 0.0
+ullm_step_seconds_bucket{kind="prefill",le="0.03"} 1.0
+ullm_step_seconds_bucket{kind="prefill",le="0.05"} 46.0
+ullm_step_seconds_bucket{kind="prefill",le="0.1"} 47.0
+ullm_step_seconds_bucket{kind="prefill",le="0.25"} 47.0
+ullm_step_seconds_bucket{kind="prefill",le="0.5"} 47.0
+ullm_step_seconds_bucket{kind="prefill",le="1.0"} 47.0
+ullm_step_seconds_bucket{kind="prefill",le="2.5"} 47.0
+ullm_step_seconds_bucket{kind="prefill",le="+Inf"} 48.0
+ullm_step_seconds_count{kind="prefill"} 48.0
+ullm_step_seconds_sum{kind="prefill"} 6.926514499034965
+ullm_step_seconds_bucket{kind="decode",le="0.001"} 0.0
+ullm_step_seconds_bucket{kind="decode",le="0.0025"} 0.0
+ullm_step_seconds_bucket{kind="decode",le="0.005"} 0.0
+ullm_step_seconds_bucket{kind="decode",le="0.01"} 0.0
+ullm_step_seconds_bucket{kind="decode",le="0.015"} 38.0
+ullm_step_seconds_bucket{kind="decode",le="0.02"} 958.0
+ullm_step_seconds_bucket{kind="decode",le="0.03"} 1026.0
+ullm_step_seconds_bucket{kind="decode",le="0.05"} 1196.0
+ullm_step_seconds_bucket{kind="decode",le="0.1"} 1203.0
+ullm_step_seconds_bucket{kind="decode",le="0.25"} 1207.0
+ullm_step_seconds_bucket{kind="decode",le="0.5"} 1209.0
+ullm_step_seconds_bucket{kind="decode",le="1.0"} 1209.0
+ullm_step_seconds_bucket{kind="decode",le="2.5"} 1209.0
+ullm_step_seconds_bucket{kind="decode",le="+Inf"} 1209.0
+ullm_step_seconds_count{kind="decode"} 1209.0
+ullm_step_seconds_sum{kind="decode"} 27.23112266298267
+# HELP ullm_step_seconds_created One engine step, after mx.eval.
+# TYPE ullm_step_seconds_created gauge
+ullm_step_seconds_created{kind="prefill"} 1.79593826921047e+09
+ullm_step_seconds_created{kind="decode"} 1.795938269210484e+09
+# HELP ullm_queue_wait_seconds Arrival to admission.
+# TYPE ullm_queue_wait_seconds histogram
+ullm_queue_wait_seconds_bucket{le="0.001"} 33.0
+ullm_queue_wait_seconds_bucket{le="0.005"} 33.0
+ullm_queue_wait_seconds_bucket{le="0.01"} 33.0
+ullm_queue_wait_seconds_bucket{le="0.05"} 34.0
+ullm_queue_wait_seconds_bucket{le="0.1"} 37.0
+ullm_queue_wait_seconds_bucket{le="0.25"} 40.0
+ullm_queue_wait_seconds_bucket{le="0.5"} 40.0
+ullm_queue_wait_seconds_bucket{le="1.0"} 42.0
+ullm_queue_wait_seconds_bucket{le="2.5"} 42.0
+ullm_queue_wait_seconds_bucket{le="5.0"} 43.0
+ullm_queue_wait_seconds_bucket{le="10.0"} 48.0
+ullm_queue_wait_seconds_bucket{le="30.0"} 48.0
+ullm_queue_wait_seconds_bucket{le="60.0"} 48.0
+ullm_queue_wait_seconds_bucket{le="+Inf"} 48.0
+ullm_queue_wait_seconds_count 48.0
+ullm_queue_wait_seconds_sum 41.08247537394345
+# HELP ullm_queue_wait_seconds_created Arrival to admission.
+# TYPE ullm_queue_wait_seconds_created gauge
+ullm_queue_wait_seconds_created 1.795938269210391e+09
+# HELP ullm_queue_depth Requests waiting for admission.
+# TYPE ullm_queue_depth gauge
+ullm_queue_depth 0.0
+# HELP ullm_batch_size Requests admitted and running.
+# TYPE ullm_batch_size gauge
+ullm_batch_size 0.0
+# HELP ullm_kv_blocks KV blocks in the pool, by state.
+# TYPE ullm_kv_blocks gauge
+ullm_kv_blocks{state="free"} 2006.0
+ullm_kv_blocks{state="in_use"} 0.0
+ullm_kv_blocks{state="cached"} 554.0
+# HELP ullm_kv_waste_ratio Unwritten slots in last blocks over the slots in use.
+# TYPE ullm_kv_waste_ratio gauge
+ullm_kv_waste_ratio 0.0
+# HELP ullm_kv_max_concurrent_seqs Requests of max_model_len tokens the pool holds at once, at most max_num_seqs.
+# TYPE ullm_kv_max_concurrent_seqs gauge
+ullm_kv_max_concurrent_seqs 1.0
+# HELP ullm_prompt_tokens_total Prompt tokens prefilled.
+# TYPE ullm_prompt_tokens_total counter
+ullm_prompt_tokens_total 9235.0
+# HELP ullm_prompt_tokens_created Prompt tokens prefilled.
+# TYPE ullm_prompt_tokens_created gauge
+ullm_prompt_tokens_created 1.795938269210426e+09
+# HELP ullm_generation_tokens_total Tokens sampled.
+# TYPE ullm_generation_tokens_total counter
+ullm_generation_tokens_total 8326.0
+# HELP ullm_generation_tokens_created Tokens sampled.
+# TYPE ullm_generation_tokens_created gauge
+ullm_generation_tokens_created 1.79593826921043e+09
+# HELP ullm_prefix_cache_hit_tokens_total Prompt tokens served from cache.
+# TYPE ullm_prefix_cache_hit_tokens_total counter
+ullm_prefix_cache_hit_tokens_total 0.0
+# HELP ullm_prefix_cache_hit_tokens_created Prompt tokens served from cache.
+# TYPE ullm_prefix_cache_hit_tokens_created gauge
+ullm_prefix_cache_hit_tokens_created 1.795938269210433e+09
+# HELP ullm_requests_total Requests finished.
+# TYPE ullm_requests_total counter
+ullm_requests_total{finish_reason="stop"} 5.0
+ullm_requests_total{finish_reason="length"} 43.0
+ullm_requests_total{finish_reason="tool_calls"} 0.0
+# HELP ullm_requests_created Requests finished.
+# TYPE ullm_requests_created gauge
+ullm_requests_created{finish_reason="stop"} 1.795938269210496e+09
+ullm_requests_created{finish_reason="length"} 1.795938269210499e+09
+ullm_requests_created{finish_reason="tool_calls"} 1.7959382692105012e+09
+# HELP ullm_preemptions_total Requests preempted.
+# TYPE ullm_preemptions_total counter
+ullm_preemptions_total 0.0
+# HELP ullm_preemptions_created Requests preempted.
+# TYPE ullm_preemptions_created gauge
+ullm_preemptions_created 1.79593826921044e+09
+# HELP ullm_kv_evictions_total Cached KV blocks taken for new contents.
+# TYPE ullm_kv_evictions_total counter
+ullm_kv_evictions_total 0.0
+# HELP ullm_kv_evictions_created Cached KV blocks taken for new contents.
+# TYPE ullm_kv_evictions_created gauge
+ullm_kv_evictions_created 1.795938269210444e+09
+# HELP ullm_aborts_total Requests aborted.
+# TYPE ullm_aborts_total counter
+ullm_aborts_total{reason="client_disconnect"} 0.0
+ullm_aborts_total{reason="shutdown"} 0.0
+ullm_aborts_total{reason="error"} 0.0
+# HELP ullm_aborts_created Requests aborted.
+# TYPE ullm_aborts_created gauge
+ullm_aborts_created{reason="client_disconnect"} 1.795938269210505e+09
+ullm_aborts_created{reason="shutdown"} 1.795938269210507e+09
+ullm_aborts_created{reason="error"} 1.795938269210508e+09
+# HELP ullm_telemetry_dropped_total Events the telemetry bus dropped.
+# TYPE ullm_telemetry_dropped_total counter
+ullm_telemetry_dropped_total 0.0
+# HELP ullm_telemetry_dropped_created Events the telemetry bus dropped.
+# TYPE ullm_telemetry_dropped_created gauge
+ullm_telemetry_dropped_created 1.79593826921045e+09

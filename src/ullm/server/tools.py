@@ -4,7 +4,9 @@
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Final, Literal, NoReturn
+from typing import Final, Literal
+
+from pydantic_core import from_json
 
 OPEN: Final = "<tool_call>"
 CLOSE: Final = "</tool_call>"
@@ -118,16 +120,21 @@ def _open_prefix(text: str) -> int:
     return 0
 
 
-def _no_constants(name: str) -> NoReturn:
-    raise ValueError(f"{name} is not JSON")
+def json_object(text: str) -> dict[str, object] | None:
+    """The JSON object ``text`` spells, or None. pydantic-core's parser stops at 200 levels of
+    nesting, so the object can be dumped again and rendered by a chat template; NaN and
+    Infinity, written or from an overflowing number, are not JSON."""
+    try:
+        value = from_json(text)
+        json.dumps(value, allow_nan=False)
+    except ValueError:
+        return None
+    return value if isinstance(value, dict) else None
 
 
 def _check(inner: str, tools: ToolSpecs) -> ToolCall | Failure:
-    try:
-        call = json.loads(inner, parse_constant=_no_constants)
-    except (ValueError, RecursionError):
-        return "invalid_json"
-    if not isinstance(call, dict):
+    call = json_object(inner)
+    if call is None:
         return "invalid_json"
     name = call.get("name")
     if not isinstance(name, str) or name not in tools:
@@ -137,7 +144,4 @@ def _check(inner: str, tools: ToolSpecs) -> ToolCall | Failure:
         return "invalid_json"
     if not tools[name] <= arguments.keys():
         return "missing_argument"
-    try:
-        return ToolCall(name, json.dumps(arguments))
-    except RecursionError:
-        return "invalid_json"
+    return ToolCall(name, json.dumps(arguments))

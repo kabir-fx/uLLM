@@ -24,7 +24,7 @@ from pydantic_core import PydanticCustomError
 
 from ullm.core.engine import MAX_CACHE_SALT
 from ullm.runner.base import TemplateMessage, TemplateToolCall
-from ullm.server.tools import ToolSpecs
+from ullm.server.tools import ToolSpecs, json_object
 
 # --- errors --------------------------------------------------------------------
 
@@ -214,11 +214,7 @@ class FunctionCall(BaseModel):
     @field_validator("arguments")
     @classmethod
     def _json_object(cls, arguments: str) -> str:
-        try:
-            parsed = json.loads(arguments)
-        except (ValueError, RecursionError):
-            parsed = None
-        if not isinstance(parsed, dict):
+        if json_object(arguments) is None:
             raise _reject("invalid_value", "tool call arguments must be a JSON object", "messages")
         return arguments
 

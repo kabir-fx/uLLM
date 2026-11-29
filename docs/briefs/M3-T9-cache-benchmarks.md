@@ -1,6 +1,6 @@
 # M3-T9: benchmarks of the prefix cache, the prefill stall, memory waste and the gather tax
 
-**State:** in build. You approved the four measurement choices. You plug in the Mac before the agent runs the sessions.
+**State:** built. The sessions ran and are committed. Proof and review come next.
 **Decision record:** 0042 (the full design, for agents) · **Spec:** roadmap M3-T9 (B2, B3), with E8, E9, E10 and E13
 
 ## The goal
@@ -30,15 +30,15 @@ scripts/kv_layouts.py ──► bench/results/m3/gather-tax/
 
 1. `bench/make_workload_bc.py` also writes `b-session.json`. It has 256 requests with the same system prompt as `b.json`. It takes its questions after C's, so `b.json` and `c.json` do not change.
 2. `Group.in_order` gives a plan that sends the whole workload in file order in each block. The warm-up comes from another workload. So C's long prompt arrives while short chats decode.
-3. The B groups run uLLM with the cache on and off. They also run mlx-lm with and without its prompt cache. mlx-lm without a cache is the baseline and its twin. The warm-up fills each cache with the system prompt.
-4. The C group runs uLLM against mlx-lm without a cache.
+3. The B groups run uLLM with the cache off as the baseline and its twin. They also run uLLM with the cache on and mlx-lm without a cache. The warm-up fills each cache with the system prompt. You chose uLLM as the baseline after mlx-lm ran out of memory.
+4. The C group runs uLLM and its twin. mlx-lm on C, and mlx-lm with its cache on B, run apart as attempts that may fail.
 5. `bench.stall` reads a C session. For each engine, it gives the longest gap between tokens of the rows that decode while the long prompt waits. It also gives their median gap and the long prompt's TTFT. For uLLM, it gives the long prefill step from the recording.
 6. `bench.memory` reads uLLM's recordings. It gives E8 waste and the padding in the working tensor. It also gives the KV bytes that the store and the working tensor hold. The probes give the measured peak footprint.
 7. `scripts/kv_layouts.py` runs again on AC at the shapes of workloads B and C.
 
 ## What you get at the end
 
-- `make bench-m3`: the three sessions, then the stall, memory and gather-tax reports.
+- `make bench-m3`: the three sessions, the mlx-lm attempts, then the stall, memory and gather-tax reports. `make bench-m3-rest` runs the attempts and the gather tax alone.
 - Results in `bench/results/m3/b-c4/`, `b-c8/`, `c-c8/` and `gather-tax/`.
 - New claims rows for the cache effect, the stall, the waste and the gather tax.
 - Tests for the in-order plan, the new workload file, the stall analysis and the memory analysis.
@@ -60,11 +60,12 @@ You can still change these before `/shiper`.
 - A new file `b-session.json` and not a larger `b.json`. A larger `b.json` changes the hash that M3-T8's recordings name.
 - The C plan takes its warm-up from workload A. A warm-up from C fills the prefix cache with the prompts that the block measures.
 - The memory figures come from the recordings. The engine and the contracts do not change.
+- Swap may grow by 1 MB, not 0. You asked the agent to choose. The limit was set after C's run swapped 256 KB once.
 - `scripts/kv_layouts.py` keeps its 16,384-slot limit. So 8 rows at 3,328 tokens get no figure, and the report says so.
 
 ## What can go wrong
 
-- The sessions take hours. A swap or a power change makes a session INVALID. The agent then runs it again.
+- The sessions take hours. Swap growth or a power change discards a session. It happened three times: see Result.
 - The stall gap is a gap between stream chunks, not between tokens. The detokenizer can hold back a token.
 
 ## Words
@@ -75,3 +76,22 @@ You can still change these before `/shiper`.
 | gather tax | The extra time per decode step that layout A pays for its gather. |
 | working tensor | The contiguous K and V of the running batch, padded to the longest row. |
 | E8 waste | The unwritten slots in the last block of each block table. |
+
+## Result
+
+**State:** built, not yet proven or reviewed. The full check comes before proof.
+
+Against the plan:
+- uLLM with the cache off is the baseline, not mlx-lm. mlx-lm ran out of GPU memory on C and, with its cache, on B (claim 57).
+- B at concurrency 8 is DISCARDED. With the cache off, uLLM peaked at 12.84 GB, and swap grew 1,206 MB. B at concurrency 4 carries the cache claim: TTFT 0.066 of the cache-off baseline, output tok/s 2.396× (claim 53).
+- C was DISCARDED once on 258 MB of swap. After a reboot it swapped 256 KB once. The swap gate now allows 1 MB (decision 0042, point 8), set after that run. C is VALID under it.
+- C's stall: 7 decoding rows go 7.1 s without a chunk behind one 6.9 s prefill (claim 54).
+
+Not proven: no proof or review has run yet. Nothing on B at concurrency 8 is claimed except the footprint.
+
+Passes on: E13 (chunked prefill) has a measured stall to remove. Layout B's working tensor doubles the KV with the cache off and pads C to 64%.
+
+Read these yourself:
+- `bench/analysis.py`, `_memory_gate`: the 1 MB swap limit.
+- `bench/memory.py`, `walk`: each row's context, checked against `kv_tokens`.
+- `bench/stall.py`, `stall`: which gaps count as overlapping the long prompt's wait.

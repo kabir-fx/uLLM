@@ -37,7 +37,8 @@ def test_every_prompt_renders_to_its_stored_length_sanitized_or_not(
         messages: list[TemplateMessage] = [
             {"role": m.role, "content": m.content} for m in r.messages
         ]
-        assert len(tokenizer.render(messages, WORKLOAD.chat_template_kwargs)) == r.prompt_tokens, (
-            r.id
-        )
+        assert (
+            len(tokenizer.render(messages, WORKLOAD.chat_template_kwargs, tools=()))
+            == r.prompt_tokens
+        ), r.id
         assert same_unsanitized(tokenizer, messages), r.id

@@ -88,7 +88,7 @@ def _workload(
     requests = []
     for i in range(n):
         content = f"{word} {i} " * (i + 1)
-        prompt = FakeTokenizer().render([{"role": "user", "content": content}], {})
+        prompt = FakeTokenizer().render([{"role": "user", "content": content}], {}, tools=())
         requests.append(
             WorkloadRequest(
                 id=f"{ids}-{i}",

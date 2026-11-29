@@ -7,7 +7,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from tests.plans import Plans
 
-from ullm.runner.base import RunnerInfo, SamplingParams
+from ullm.runner.base import RunnerInfo, SamplingParams, TemplateToolCall
 from ullm.runner.fake_runner import FakeDetokenizer, FakeRunner, FakeTokenizer, Latency
 
 INFO = RunnerInfo(
@@ -155,10 +155,28 @@ def test_the_fake_detokenizer_spells_each_token_and_holds_nothing_back() -> None
 def test_fake_tokenizer_spells_each_byte_as_one_token_and_never_eos() -> None:
     tokenizer = FakeTokenizer()
     ids = tokenizer.render(
-        [{"role": "system", "content": "be"}, {"role": "user", "content": "é"}], {}
+        [{"role": "system", "content": "be"}, {"role": "user", "content": "é"}], {}, tools=()
     )
     assert ids == tuple(b + 1 for b in "system\nbe\nuser\né\n".encode())
-    assert tokenizer.render([{"role": "user", "content": ""}], {"enable_thinking": True}) == tuple(
-        b + 1 for b in b"user\n\n"
-    )
+    assert tokenizer.render(
+        [{"role": "user", "content": ""}], {"enable_thinking": True}, tools=()
+    ) == tuple(b + 1 for b in b"user\n\n")
     assert isinstance(tokenizer.detokenizer(), FakeDetokenizer)
+
+
+def test_fake_tokenizer_spells_tools_first_and_calls_after_their_message() -> None:
+    call: TemplateToolCall = {"type": "function", "function": {"name": "f", "arguments": {}}}
+    ids = FakeTokenizer().render(
+        [
+            {"role": "assistant", "content": "", "tool_calls": [call]},
+            {"role": "tool", "content": "1"},
+        ],
+        {},
+        tools=[{"type": "function", "function": {"name": "f"}}],
+    )
+    text = bytes(b - 1 for b in ids).decode()
+    assert text == (
+        'tools\n[{"type": "function", "function": {"name": "f"}}]\n'
+        'assistant\n\n[{"type": "function", "function": {"name": "f", "arguments": {}}}]\n'
+        "tool\n1\n"
+    )

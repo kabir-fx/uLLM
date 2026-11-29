@@ -93,15 +93,20 @@ class MLXTokenizer:
         self._token_bytes = _token_bytes(wrapped, vocab_size)
 
     def render(
-        self, messages: Sequence[TemplateMessage], template_kwargs: Mapping[str, object]
+        self,
+        messages: Sequence[TemplateMessage],
+        template_kwargs: Mapping[str, object],
+        *,
+        tools: Sequence[Mapping[str, object]],
     ) -> tuple[int, ...]:
         fixed = FIXED_TEMPLATE_OPTIONS & template_kwargs.keys()
         if fixed:
             raise ValueError(f"render fixes these chat template options: {sorted(fixed)}")
-        # Control-token text inside a message is encoded as text, so a message cannot close
-        # its own turn or open another (decision 0011).
+        # Control-token text inside a message or a tool is encoded as text, so neither can
+        # close its own turn or open another (decisions 0011 and 0043).
         ids = self.wrapped.apply_chat_template(
             list(messages),
+            tools=[dict(t) for t in tools] or None,
             add_generation_prompt=True,
             sanitize_control_tokens=True,
             **template_kwargs,

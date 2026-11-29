@@ -9,6 +9,7 @@ import time
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Literal
 
@@ -174,7 +175,7 @@ def create_app(
         messages = [TemplateMessage(role=m.template_role, content=m.text) for m in req.messages]
         # About 2.8 us a token on the real tokenizer: 115 ms for a full context (decision 0011).
         prompt = await anyio.to_thread.run_sync(
-            tokenizer.render, messages, req.chat_template_kwargs or {}
+            partial(tokenizer.render, tools=()), messages, req.chat_template_kwargs or {}
         )
         max_tokens = req.output_limit or config.default_max_tokens
         if len(prompt) + max_tokens > info.max_model_len:

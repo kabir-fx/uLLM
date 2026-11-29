@@ -231,7 +231,7 @@ def _median_prompt(tokenizer: Any) -> list[int]:
     ordered = sorted(workload.requests, key=lambda r: (r.prompt_tokens, r.id))
     request = ordered[len(ordered) // 2]
     messages = [m.model_dump() for m in request.messages]
-    return list(tokenizer.render(messages, workload.chat_template_kwargs))
+    return list(tokenizer.render(messages, workload.chat_template_kwargs, tools=()))
 
 
 def main(argv: Sequence[str] | None = None) -> int:

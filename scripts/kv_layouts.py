@@ -776,7 +776,7 @@ def long_prompt(tokenizer: Any, n: int) -> list[int]:
     tokens: list[int] = []
     for request in sorted(workload.requests, key=lambda r: r.id):
         messages = [m.model_dump() for m in request.messages]
-        tokens += tokenizer.render(messages, workload.chat_template_kwargs)
+        tokens += tokenizer.render(messages, workload.chat_template_kwargs, tools=())
         if len(tokens) >= n:
             return tokens[:n]
     raise ValueError(f"workload A holds fewer than {n} prompt tokens")

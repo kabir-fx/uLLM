@@ -77,10 +77,14 @@ def test_leaving_a_plain_request_during_its_prefill_aborts_it() -> None:
 
 class _SlowRender(FakeTokenizer):
     def render(
-        self, messages: Sequence[TemplateMessage], template_kwargs: Mapping[str, object]
+        self,
+        messages: Sequence[TemplateMessage],
+        template_kwargs: Mapping[str, object],
+        *,
+        tools: Sequence[Mapping[str, object]],
     ) -> tuple[int, ...]:
         time.sleep(0.5)  # a long prompt through the real tokenizer: about 2.8 us a token
-        return super().render(messages, template_kwargs)
+        return super().render(messages, template_kwargs, tools=tools)
 
 
 def test_health_stays_fast_while_a_long_prompt_renders() -> None:

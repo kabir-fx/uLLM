@@ -43,7 +43,7 @@ SUMMARY = "Summarize the conversations below in five bullet points.\n\n"
 
 
 def _render(tokenizer: "MLXTokenizer", messages: list[TemplateMessage]) -> int:
-    return len(tokenizer.render(messages, TEMPLATE_KWARGS))
+    return len(tokenizer.render(messages, TEMPLATE_KWARGS, tools=()))
 
 
 def _system_prompt(tokenizer: "MLXTokenizer", source: Iterator[list[str]]) -> str:

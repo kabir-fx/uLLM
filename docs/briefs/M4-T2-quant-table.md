@@ -1,6 +1,6 @@
 # M4-T2: Full quantization run and the trade-off table
 
-**State:** in build. You read the result when `/build` reports.
+**State:** DONE at `0d8117c`. Type `/ship` to open the pull request.
 **Decision record:** [0039](../decisions/0039-quantization-table.md) (the full design, for agents) · **Spec:** roadmap M4-T2 (Q5)
 
 ## The goal
@@ -103,4 +103,33 @@ A generated table is a claim with a test. The test reads the committed runs and 
 
 ## Result
 
-Empty until `/build` reports.
+The slice is DONE. The proof says VERIFIED at `ea93fa4`. The review says READY at `0d8117c`, after the fixes. `make ci` passed at `0d8117c`.
+
+The verifier ran seven claims on the real code. It rebuilt the table from the committed runs, and the table was byte-identical. It broke the table code three ways on a copy, and the README test failed each time. It ran 10 items on the 8-bit server at the branch head, and each reply equals the committed reply.
+
+The reviewer found three problems:
+
+- The brief said that the runs used an idle Mac. The 4-bit `env.json` shows `syspolicyd` at 98.7% CPU. The brief and decision 0039 now say this.
+- Decision 0039 gave facts from a discarded run that is not in the repo. The agent removed them (rule 7).
+- No test held five of the setup checks. New tests now hold them, and each removed check makes a test fail.
+
+Changes against the plan:
+
+- Main merged M3-T5 and M3-T6 during the build. The decision is now 0039, and the claim is row 48.
+- The runs used the engine at `793bd60`, before those two tasks. The agent ran 40 items each for bf16 and 4-bit on the merged code. All 80 replies were the same.
+
+What is not proven:
+
+- Nobody ran the full `make evals-quant` path again after the fix to the temp folder. Your run was that path.
+- The 4-bit speed can be low because of the background work at its start.
+
+What passes to later slices:
+
+- M4-T3 sets its CI threshold from these runs.
+- `make readme` now also fails when the quantization runs are refused.
+
+Read these yourself:
+
+- `evals/table.py:36`: the checks that refuse a run.
+- `Makefile:117`: the temp folder and the move into the tree.
+- `docs/CLAIMS.md:56`: the wording of claim 48.

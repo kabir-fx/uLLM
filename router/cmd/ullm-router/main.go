@@ -1,14 +1,167 @@
-// Command ullm-router is the Go router and gateway in front of the uLLM engine
-// replicas: prefix-aware routing, health checks, retries, a circuit breaker and
-// telemetry fan-in. It is built in milestone M5 (docs/AGENT_ROADMAP.md, 6.7).
+// Command ullm-router sends OpenAI requests to the engine replicas, checks their health,
+// and exports its own metrics (roadmap 6.7, decision 0044).
 package main
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
 	"fmt"
+	"io"
+	"net"
+	"net/http"
 	"os"
+	"os/signal"
+	"regexp"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/kabir-fx/uLLM/router/internal/health"
+	"github.com/kabir-fx/uLLM/router/internal/metrics"
+	"github.com/kabir-fx/uLLM/router/internal/proxy"
+	"github.com/kabir-fx/uLLM/router/internal/routing"
 )
 
+// ShutdownGrace bounds how long open replies may run after a stop signal, as `ullm serve`'s.
+const ShutdownGrace = 5 * time.Second
+
+var (
+	localHost  = regexp.MustCompile(`^(127\.0\.0\.1|localhost)(:\d+)?$`)
+	dockerHost = regexp.MustCompile(`^host\.docker\.internal(:\d+)?$`)
+	localAddr  = regexp.MustCompile(`^(127\.0\.0\.1|localhost):(\d{1,5})$`)
+)
+
+type config struct {
+	port     int
+	replicas []string
+	interval time.Duration
+}
+
+type addrs []string
+
+func (a *addrs) String() string { return strings.Join(*a, ",") }
+
+func (a *addrs) Set(v string) error {
+	m := localAddr.FindStringSubmatch(v)
+	if m == nil {
+		return fmt.Errorf("%q is not 127.0.0.1:<port> or localhost:<port>", v)
+	}
+	if p, _ := strconv.Atoi(m[2]); p < 1 || p > 65535 {
+		return fmt.Errorf("port %s is out of range", m[2])
+	}
+	*a = append(*a, v)
+	return nil
+}
+
+func parse(args []string, stderr io.Writer) (config, error) {
+	fs := flag.NewFlagSet("ullm-router", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	var replicas addrs
+	port := fs.Int("port", 8000, "port on 127.0.0.1")
+	fs.Var(&replicas, "replica", "a replica, 127.0.0.1:<port>; repeat for each (default the three on 8001 to 8003)")
+	interval := fs.Duration("health-interval", 2*time.Second, "time between health checks of a replica")
+	if err := fs.Parse(args); err != nil {
+		return config{}, err
+	}
+	if *port < 1 || *port > 65535 {
+		return config{}, fmt.Errorf("--port %d is out of range", *port)
+	}
+	if *interval <= 0 {
+		return config{}, errors.New("--health-interval must be positive")
+	}
+	if len(replicas) == 0 {
+		replicas = addrs{"127.0.0.1:8001", "127.0.0.1:8002", "127.0.0.1:8003"}
+	}
+	return config{port: *port, replicas: replicas, interval: *interval}, nil
+}
+
+func newHandler(pool *routing.Pool, m *metrics.Router, t proxy.Timeouts) http.Handler {
+	mux := http.NewServeMux()
+	forward := proxy.New(pool, m, t)
+	mux.Handle("POST /v1/chat/completions", forward)
+	mux.Handle("GET /v1/models", forward)
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		type replica struct {
+			Addr     string `json:"addr"`
+			Healthy  bool   `json:"healthy"`
+			InFlight int64  `json:"in_flight"`
+		}
+		var out struct {
+			Replicas []replica `json:"replicas"`
+		}
+		for _, r := range pool.Replicas() {
+			out.Replicas = append(out.Replicas, replica{r.Addr, r.Healthy(), r.InFlight()})
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(out)
+	})
+	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", metrics.ContentType)
+		m.Render(w)
+	})
+	return localOnly(mux)
+}
+
+// localOnly refuses a Host other than the loopback names, so a page that rebinds a DNS name
+// to 127.0.0.1 cannot reach the router. Prometheus in Docker may read GET /metrics (decision 0029).
+func localOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		scrape := r.Method == http.MethodGet && r.URL.Path == "/metrics" && dockerHost.MatchString(r.Host)
+		if !localHost.MatchString(r.Host) && !scrape {
+			http.Error(w, "Invalid host header", http.StatusBadRequest)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func run(args []string, stderr io.Writer) int {
+	cfg, err := parse(args, stderr)
+	if err != nil {
+		if !errors.Is(err, flag.ErrHelp) {
+			fmt.Fprintln(stderr, "ullm-router:", err)
+		}
+		return 2
+	}
+	pool := routing.NewPool(cfg.replicas)
+	m := metrics.New(pool)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	checks := &http.Client{Transport: &http.Transport{DialContext: (&net.Dialer{Timeout: time.Second}).DialContext}}
+	healthDone := make(chan struct{})
+	go func() { health.Run(ctx, pool, cfg.interval, checks); close(healthDone) }()
+
+	// Local only (rule 13): no option binds another address.
+	srv := &http.Server{
+		Addr:              net.JoinHostPort("127.0.0.1", strconv.Itoa(cfg.port)),
+		Handler:           newHandler(pool, m, proxy.DefaultTimeouts),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+	served := make(chan error, 1)
+	go func() { served <- srv.ListenAndServe() }()
+	fmt.Fprintf(stderr, "ullm-router: listening on http://%s, replicas %s\n", srv.Addr, strings.Join(cfg.replicas, " "))
+
+	code := 0
+	select {
+	case err := <-served:
+		fmt.Fprintln(stderr, "ullm-router:", err)
+		code = 1
+		stop()
+	case <-ctx.Done():
+		grace, cancel := context.WithTimeout(context.Background(), ShutdownGrace)
+		if srv.Shutdown(grace) != nil {
+			_ = srv.Close()
+		}
+		cancel()
+	}
+	<-healthDone
+	return code
+}
+
 func main() {
-	fmt.Fprintln(os.Stderr, "ullm-router: not built yet (milestone M5)")
-	os.Exit(1)
+	os.Exit(run(os.Args[1:], os.Stderr))
 }

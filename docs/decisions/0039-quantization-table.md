@@ -13,7 +13,7 @@ Decision 0036 built `evals.run`, which scores one pinned model and writes `resul
 3. **Home** (the author's choice): a Quantization section of `README.md`, between `evals.table` markers. `bench.readme.splice` takes the markers as arguments, so both generated tables share it. `make readme` rewrites both. `tests/integration/test_eval_table_readme.py` in `ci-core` fails when the table drifts from the committed runs.
 4. **Exact match carries its binomial standard error** in points, `sqrt(p(1 - p) / n)`, beside the perplexity's delta-method error. A reader can then see which gaps are noise.
 5. **`make evals-quant`** runs the three models into a temporary directory outside the tree, moves them into `evals/results/m4/t2-qwen3-0.6b-{bf16,8bit,4bit}/` after the last one ends, and then runs `evals.table`. It refuses to start when any of those directories exists. Inside the tree, the bf16 results would be untracked when the 8-bit run starts, so the 8-bit and 4-bit runs would record `dirty: true` and the table would refuse them.
-6. **The machine is idle by instruction, not by check.** `env.json` records `containers` and `top_processes`, but the table does not refuse on them. The committed runs had no Docker daemon (`containers: null`).
+6. **The machine is idle by instruction, not by check.** `env.json` records `containers` and `top_processes`, but the table does not refuse on them. The committed runs had no Docker daemon (`containers: null`). At the start of the 4-bit run, `top_processes` shows `syspolicyd` at 98.7% CPU and `textunderstandingd` at 60.7%, so its speed can be low.
 
 ## Alternatives considered
 
@@ -25,6 +25,6 @@ Decision 0036 built `evals.run`, which scores one pinned model and writes `resul
 ## Consequences
 
 - The committed runs (claims row 48) ran at `793bd60`, from 04:25 to 05:03 UTC on 2026-11-29. The bf16 run's 200 replies equal the M4-T1 battery run's byte for byte, so power changes speed, not output.
-- A first set of the three runs on a busy Mac (a second `ullm serve`, a test build, three containers, swap almost full) gave the same 600 replies byte for byte, but lower speeds. It was discarded and is not committed.
+- The runs used the engine at `793bd60`, before M3-T5's prefix cache and M3-T6's preemption merged. The table's figures describe that engine. A rerun on a later commit is a new setup.
 - A change to the prompt, the cap, the scoring, a dataset or the libraries needs all three runs again, and `make evals-quant` makes them in one command.
 - M4-T3 can set its CI threshold from these runs. M6-T2 adds a tool-call row with new runs of all three.

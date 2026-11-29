@@ -38,7 +38,7 @@ The agent found the dirty-tree problem before the first run, from `bench/conditi
 
 ## What you get at the end
 
-The Quantization section of `README.md` shows this table. It comes from runs at `793bd60` on an idle Mac on AC power.
+The Quantization section of `README.md` shows this table. It comes from runs at `793bd60` on AC power, with Docker stopped. At the start of the 4-bit run, its `env.json` shows `syspolicyd` at 98.7% CPU. So the 4-bit speed can be low.
 
 | Qwen3-0.6B | bf16 | 8-bit | 4-bit |
 |---|---|---|---|
@@ -68,7 +68,7 @@ After this slice, M4-T3 can set its CI threshold from these runs.
 
 ## Choices the agent made
 
-You chose AC power and one setup, the README as the home, and the speed of the eval run itself. You can still change the choices below before `/shiper`:
+You chose AC power and one setup, the README as the home, and the speed of the eval run itself. You can still change the choices below before `/ship`:
 
 - The table shows the binomial standard error of exact match. Without it, 131 against 129 looks like a gain, but it is noise.
 - The table does not refuse a run with Docker containers. You did not answer that question. Your runs had no Docker daemon.
@@ -89,7 +89,7 @@ You chose AC power and one setup, the README as the home, and the speed of the e
 
 ## Learn from this slice
 
-Quality and speed need different conditions. Greedy decoding with one request at a time gives the same replies on any power source. A busy Mac gave the same 600 replies, but at lower speeds. So the table needs strict conditions only for the speed figures.
+Quality and speed need different conditions. Greedy decoding with one request at a time gives the same replies on any power source. The bf16 run on AC power gave the 200 replies of the M4-T1 run on battery, byte for byte. So the table needs strict conditions only for the speed figures.
 
 A generated table is a claim with a test. The test reads the committed runs and builds the table again. When a person edits a figure by hand, CI fails.
 

@@ -467,7 +467,13 @@ def load_session(path: Path) -> Session:
     workload_path = Path(plan["workload"])
     if hashlib.sha256(workload_path.read_bytes()).hexdigest() != plan["workload_sha256"]:
         raise SystemExit(f"{workload_path} is not the workload this session used")
-    prompt_tokens = {r.id: r.prompt_tokens for r in schema.load_workload(workload_path).requests}
+    workloads = [
+        workload_path,
+        *([Path(plan["warmup_workload"])] if "warmup_workload" in plan else []),
+    ]
+    prompt_tokens = {
+        r.id: r.prompt_tokens for w in workloads for r in schema.load_workload(w).requests
+    }
     records = [
         SessionRecord.model_validate_json(line)
         for line in (path / schema.RAW).read_text().splitlines()

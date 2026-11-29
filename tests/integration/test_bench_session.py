@@ -81,14 +81,16 @@ def _free_ports(n: int) -> int:
             continue
 
 
-def _workload(path: Path, n: int, broken: int | None = None) -> Path:
+def _workload(
+    path: Path, n: int, broken: int | None = None, word: str = "question", ids: str = "t"
+) -> Path:
     requests = []
     for i in range(n):
-        content = f"question {i} " * (i + 1)
+        content = f"{word} {i} " * (i + 1)
         prompt = FakeTokenizer().render([{"role": "user", "content": content}], {})
         requests.append(
             WorkloadRequest(
-                id=f"t-{i}",
+                id=f"{ids}-{i}",
                 messages=(Message(role="user", content=content),),
                 max_tokens=10**6 if i == broken else 6 + i,
                 prompt_tokens=len(prompt),
@@ -653,3 +655,37 @@ def test_sweep_names_a_discarded_sessions_column(
     high = _at_concurrency(swapped, tmp_path, 4, engines=True)
     assert analysis.main([str(low), str(high), "--sweep"]) == 0
     assert "| Engine | c2 | c4, DISCARDED |" in capsys.readouterr().out
+
+
+def test_an_in_order_session_sends_the_workload_whole_and_warms_up_from_another(
+    tmp_path: Path, machine: int
+) -> None:
+    warm = _workload(tmp_path / "warm.json", 3, word="warm", ids="w")
+    group = _group(tmp_path / "group.json", "per_chunk")
+    spec = json.loads(group.read_text())
+    group.write_text(json.dumps({**spec, "in_order": {"blocks": 3, "warmup_workload": str(warm)}}))
+    out = tmp_path / "session"
+    main(
+        [
+            str(group),
+            "--workload",
+            str(_workload(tmp_path / "w.json", 4)),
+            "--settle",
+            "0",
+            "--ready-timeout",
+            "30",
+            "--out",
+            str(out),
+        ]
+    )
+    assert _failed_apart_from_twin(out) == []
+    session = analysis.load_session(out)
+    assert session.info.blocks_run == session.info.blocks_planned == 3
+    plan = json.loads((out / schema.PLAN).read_text())
+    assert plan["blocks"] == [["t-0", "t-1", "t-2", "t-3"]] * 3
+    assert plan["warmup"] == ["w-0"]
+    assert plan["warmup_workload"] == str(warm)
+    warmed = {r.sent.id for r in session.records if r.phase == "warmup"}
+    assert warmed == {"w-0"}
+    measured = [r for r in session.records if r.phase == "measure"]
+    assert len(measured) == 3 * 3 * 4

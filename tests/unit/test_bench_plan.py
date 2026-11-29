@@ -5,7 +5,7 @@ from collections import Counter
 from itertools import pairwise
 
 import pytest
-from bench.plan import plan, williams
+from bench.plan import in_order, plan, williams
 from bench.schema import Message, WorkloadRequest
 
 
@@ -76,3 +76,22 @@ def test_williams_puts_each_engine_in_each_place_and_after_each_other_equally_of
 
 def test_williams_for_three_engines_is_every_ordering() -> None:
     assert len(set(williams(["a", "b", "c"]))) == 6
+
+
+def test_an_in_order_plan_sends_the_whole_workload_in_file_order_in_every_block() -> None:
+    requests = _requests(48)
+    others = [
+        r.model_copy(update={"id": f"w-{r.id}", "messages": (Message(role="user", content="y"),)})
+        for r in requests[:8]
+    ]
+    p = in_order(requests, others, ["a", "b", "c"], blocks=6)
+    assert len(p.blocks) == 6
+    assert all([r.id for r in block] == [r.id for r in requests] for block in p.blocks)
+    assert p.warmup == tuple(others)
+    assert p.orders == williams(["a", "b", "c"])
+
+
+def test_an_in_order_warmup_that_repeats_a_measured_prompt_is_refused() -> None:
+    requests = _requests(48)
+    with pytest.raises(ValueError, match="warm-up"):
+        in_order(requests, requests[:4], ["a", "b"], blocks=2)

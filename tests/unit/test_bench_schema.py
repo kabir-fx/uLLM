@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from bench.plan import plan
+from bench.plan import in_order, plan
 from bench.schema import Group, load_workload
 from pydantic import ValidationError
 
@@ -84,3 +84,47 @@ def test_the_c16_cache_group_runs_cached_mlx_lm_against_the_c16_baseline() -> No
     assert cache.baseline == sweep.baseline
     assert [e.name for e in cache.engines] == ["mlx-lm-batched"]
     assert "--prompt-cache-size" not in cache.engines[0].launch
+
+
+@pytest.mark.parametrize(("concurrency", "blocks"), [(4, 21), (8, 10)])
+def test_each_workload_b_group_runs_ullm_with_the_cache_on_and_off_against_mlx_lm(
+    concurrency: int, blocks: int
+) -> None:
+    # Decision 0042: the cache's effect on B, each engine's cache filled by the warm-up.
+    root = Path(__file__).parents[2]
+    group = Group.model_validate_json((root / f"bench/groups/m3-b-c{concurrency}.json").read_text())
+    assert group.concurrency == concurrency
+    assert group.servers == "per_chunk"
+    assert group.in_order is None
+    assert group.baseline.name == "mlx-lm-batched-no-cache"
+    assert "--prompt-cache-size 0" in group.baseline.launch
+    engines = {e.name: e.launch for e in group.engines}
+    assert list(engines) == ["ullm-cache-on", "ullm-cache-off", "mlx-lm-batched"]
+    assert "--prefix-cache on" in engines["ullm-cache-on"]
+    assert "--prefix-cache off" in engines["ullm-cache-off"]
+    assert "--prompt-cache-size" not in engines["mlx-lm-batched"]
+    for name in ("ullm-cache-on", "ullm-cache-off"):
+        assert "--max-num-seqs 16" in engines[name]
+        assert f"{{out}}/{name}-{{block}}.jsonl.gz" in engines[name]
+    workload = load_workload(root / "bench/workloads/b-session.json")
+    names = [s.name for s in group.servers_in_order]
+    p = plan(workload.requests, names, group.prompts_per_chunk, group.warmup_per_chunk, 0)
+    assert len(p.blocks) == blocks
+    assert group.prompts_per_chunk >= 3 * concurrency
+
+
+def test_the_workload_c_group_sends_c_in_order_warmed_up_from_workload_a() -> None:
+    root = Path(__file__).parents[2]
+    group = Group.model_validate_json((root / "bench/groups/m3-c-c8.json").read_text())
+    assert group.concurrency == 8
+    assert group.in_order is not None
+    assert group.in_order.warmup_workload == "bench/workloads/a.json"
+    assert group.baseline.name == "mlx-lm-batched-no-cache"
+    [ullm] = group.engines
+    assert ullm.name == "ullm"
+    assert "--max-num-seqs 16" in ullm.launch
+    assert "{out}/ullm-{block}.jsonl.gz" in ullm.launch
+    workload = load_workload(root / "bench/workloads/c.json")
+    warmup = load_workload(root / group.in_order.warmup_workload).requests
+    names = [s.name for s in group.servers_in_order]
+    in_order(workload.requests, warmup[: group.warmup_per_chunk], names, group.in_order.blocks)

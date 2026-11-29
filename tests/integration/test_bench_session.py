@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Literal
 
 import pytest
-from bench import analysis, conditions, schema, steps
+from bench import analysis, conditions, schema, stall, steps
 from bench.analysis import _twin_gate
 from bench.paired import Estimate
 from bench.regimes import Regime
@@ -689,3 +689,6 @@ def test_an_in_order_session_sends_the_workload_whole_and_warms_up_from_another(
     assert warmed == {"w-0"}
     measured = [r for r in session.records if r.phase == "measure"]
     assert len(measured) == 3 * 3 * 4
+    report = stall.report(session)
+    assert "The long prompt is `t-3`" in report
+    assert report.count("| other | 3 |") == 1

@@ -1,0 +1,13 @@
+{
+  "served_models": {
+    "ullm": "mlx-community/Qwen3-0.6B-bf16",
+    "ullm-twin": "mlx-community/Qwen3-0.6B-bf16"
+  },
+  "smoke": false,
+  "settle_s": 600.0,
+  "started_unix": 1795965326.142268,
+  "ended_unix": 1795966524.6582882,
+  "blocks_planned": 6,
+  "blocks_run": 6,
+  "ended": "completed"
+}

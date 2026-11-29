@@ -1,0 +1,36 @@
+{
+  "name": "m3-b-c4",
+  "concurrency": 4,
+  "servers": "per_chunk",
+  "prompts_per_chunk": 12,
+  "warmup_per_chunk": 4,
+  "seed": 0,
+  "baseline": {
+    "name": "ullm-cache-off",
+    "launch": "uv run --locked ullm serve --port {port} --prefix-cache off --max-num-seqs 16 --record {out}/{name}-{block}.jsonl.gz",
+    "model": null,
+    "extra_body": {},
+    "footprint_gb": 12.5
+  },
+  "engines": [
+    {
+      "name": "ullm-cache-on",
+      "launch": "uv run --locked ullm serve --port {port} --prefix-cache on --max-num-seqs 16 --record {out}/{name}-{block}.jsonl.gz",
+      "model": null,
+      "extra_body": {},
+      "footprint_gb": 12.5
+    },
+    {
+      "name": "mlx-lm-batched-no-cache",
+      "launch": "uv run --locked python scripts/mlx_lm_server.py --model {model} --port {port} --prompt-cache-size 0",
+      "model": "{model}",
+      "extra_body": {},
+      "footprint_gb": 12.5
+    }
+  ],
+  "gates": {
+    "twin_tpot_peak": 0.005,
+    "twin_tpot_sustained": 0.03
+  },
+  "in_order": null
+}

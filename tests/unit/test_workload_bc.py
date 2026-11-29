@@ -1,5 +1,6 @@
-"""B2: the committed workloads B and C have the shapes the catalog sets, and on the pinned
-tokenizer every prompt renders to its stored length, sanitized or not (decision 0041)."""
+"""B2: the committed workloads B, B's session file and C have the shapes the catalog sets,
+and on the pinned tokenizer every prompt renders to its stored length, sanitized or not
+(decisions 0041, 0042)."""
 
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -8,6 +9,7 @@ import pytest
 from bench.make_workload_a import same_unsanitized
 from bench.make_workload_bc import (
     COUNT_B,
+    COUNT_B_SESSION,
     COUNT_C,
     LONG_AT,
     LONG_PROMPT,
@@ -23,6 +25,7 @@ if TYPE_CHECKING:
 
 WORKLOADS = Path(__file__).resolve().parents[2] / "bench" / "workloads"
 B = load_workload(WORKLOADS / "b.json")
+B_SESSION = load_workload(WORKLOADS / "b-session.json")
 C = load_workload(WORKLOADS / "c.json")
 
 
@@ -44,6 +47,22 @@ def test_workload_b_shares_one_system_prompt_of_2k_to_4k_tokens() -> None:
     assert all(50 <= r.max_tokens <= 300 for r in B.requests)
 
 
+def test_bs_session_file_shares_bs_system_prompt_with_questions_used_nowhere_else() -> None:
+    requests = B_SESSION.requests
+    assert len(requests) == COUNT_B_SESSION
+    assert {r.messages[0] for r in requests} == {B.requests[0].messages[0]}
+    assert all([m.role for m in r.messages] == ["system", "user"] for r in requests)
+    elsewhere = {r.messages[-1].content for r in (*B.requests, *C.requests)}
+    questions = [r.messages[1].content for r in requests]
+    assert len(set(questions)) == COUNT_B_SESSION
+    assert not set(questions) & elsewhere
+    assert not {r.id for r in requests} & {r.id for r in B.requests}
+    assert all(
+        SYSTEM_PROMPT[0] < r.prompt_tokens <= SYSTEM_PROMPT[1] + SHORT_PROMPT[1] for r in requests
+    )
+    assert all(50 <= r.max_tokens <= 300 for r in requests)
+
+
 def test_workload_c_has_one_8k_prompt_among_short_chats() -> None:
     assert len(C.requests) == COUNT_C
     assert len({r.id for r in C.requests}) == COUNT_C
@@ -56,14 +75,14 @@ def test_workload_c_has_one_8k_prompt_among_short_chats() -> None:
     assert all(50 <= r.max_tokens <= 300 for r in C.requests)
 
 
-@pytest.mark.parametrize("workload", [B, C], ids=["B", "C"])
+@pytest.mark.parametrize("workload", [B, B_SESSION, C], ids=["B", "B session", "C"])
 def test_b_and_c_are_seeded_ultrachat_with_thinking_off(workload: Workload) -> None:
     assert workload.source.dataset == "stingning/ultrachat"
     assert workload.chat_template_kwargs == {"enable_thinking": False}
 
 
 @pytest.mark.mlx
-@pytest.mark.parametrize("workload", [B, C], ids=["B", "C"])
+@pytest.mark.parametrize("workload", [B, B_SESSION, C], ids=["B", "B session", "C"])
 def test_every_prompt_renders_to_its_stored_length_sanitized_or_not(
     mlx_loaded: "tuple[MLXRunner, MLXTokenizer]", workload: Workload
 ) -> None:

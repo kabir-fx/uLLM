@@ -150,8 +150,9 @@ class RequestRecord(Frozen):
 
 class EngineSpec(Frozen):
     """One server of a group. ``launch`` may hold ``{model}``, the pinned snapshot's path,
-    ``{port}``, ``{out}``, the session directory, and in a per-chunk group ``{block}``; it runs
-    through shlex, never a shell."""
+    ``{port}``, ``{out}``, the session directory, ``{name}``, the server's name (the twin's
+    differs from the baseline's), and in a per-chunk group ``{block}``; it runs through shlex,
+    never a shell."""
 
     name: str
     launch: str
@@ -171,6 +172,14 @@ class Gates(Frozen):
     twin_tpot_sustained: float = Field(gt=0)
 
 
+class InOrder(Frozen):
+    """A plan for workload C (decision 0042): each block is the whole workload in file order,
+    and the warm-up is the first ``warmup_per_chunk`` requests of ``warmup_workload``."""
+
+    blocks: int = Field(ge=1)
+    warmup_workload: str
+
+
 class Group(Frozen):
     """Everything fixed before a session, committed before its first request. The twin is not
     listed: every session starts the baseline twice."""
@@ -178,12 +187,13 @@ class Group(Frozen):
     name: str
     concurrency: int = Field(ge=1)
     servers: Literal["resident", "per_chunk"]
-    prompts_per_chunk: int = Field(ge=2)
+    prompts_per_chunk: int = Field(ge=2, description="strata per block; unread with in_order")
     warmup_per_chunk: int = Field(ge=1)
     seed: int
     baseline: EngineSpec
     engines: tuple[EngineSpec, ...]
     gates: Gates
+    in_order: InOrder | None = None
 
     @model_validator(mode="after")
     def _names(self) -> Self:

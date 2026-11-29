@@ -40,6 +40,7 @@ One short file per design decision, numbered in order (roadmap 3.3). A decision 
 | [0039](0039-cache-salt.md) | Cache salt (E12): `cache_salt` seeds the prefix-key chain's root (none keeps 0037's zero root); the block table keeps the salt, so `cache_held`'s decode keys share it; never in telemetry, logs or replies; `scripts/side_channel.py` measures the TTFT and `cached_tokens` channels with no salt, different salts and the same salt | M3-T7 |
 | [0040](0040-quantization-table.md) | Quantization trade-off table (Q5): `evals.table` builds the README's Quantization section from one bf16, 8-bit and 4-bit run each, refusing runs off AC power, with Low Power Mode on or unknown, from a dirty tree, or on different setups; exact match with its binomial error; speed and memory from the eval run, not B5; `make evals-quant` runs outside the tree | M4-T2 |
 | [0041](0041-kv-block-grid.md) | KV block grid (T5): `BlockManager.states` gives C2's bytes; the engine emits `kv.snapshot` at most 15 a second, only on a change, and at once when it goes idle; `max_num_seqs` at most 253; the terminal grid with hover and selection; workloads B and C from UltraChat; `make kv-grid-runs` records both, and B is the hosted default | M3-T8 |
+| [0042](0042-cache-benchmarks.md) | M3 benchmarks (B2, B3): `b-session.json`; in-order plans for C; uLLM with the cache off as baseline, mlx-lm attempts apart; `bench.stall` and `bench.memory`; swap may grow 1 MB, amending 0016; `make bench-m3`, `make bench-m3-rest`; the gather tax at workload shapes | M3-T9 |
 
 ## Template
 

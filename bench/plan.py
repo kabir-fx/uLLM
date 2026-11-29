@@ -57,3 +57,18 @@ def plan(
     for block in blocks:
         rng.shuffle(block)
     return Plan(tuple(map(tuple, blocks)), pool, williams(engines))
+
+
+def in_order(
+    requests: Sequence[WorkloadRequest],
+    warmup: Sequence[WorkloadRequest],
+    engines: Sequence[str],
+    blocks: int,
+) -> Plan:
+    """Every block sends the whole workload in file order, so workload C's long prompt
+    arrives while short chats decode. The warm-up comes from another workload: a measured
+    prompt in it would start its block in the prefix cache (decision 0042)."""
+    measured = {r.messages for r in requests}
+    if repeated := [r.id for r in warmup if r.messages in measured]:
+        raise ValueError(f"the warm-up repeats measured prompts: {repeated}")
+    return Plan(tuple(tuple(requests) for _ in range(blocks)), tuple(warmup), williams(engines))

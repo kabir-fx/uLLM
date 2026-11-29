@@ -29,7 +29,7 @@ from typing import IO, Literal
 import httpx2
 from bench import analysis, conditions, schema
 from bench.loadgen import closed_loop
-from bench.plan import Plan, plan
+from bench.plan import Plan, in_order, plan
 from bench.schema import (
     EngineSpec,
     Group,
@@ -48,6 +48,7 @@ MODEL = "{model}"
 PORT = "{port}"
 OUT = "{out}"
 BLOCK = "{block}"
+NAME = "{name}"
 
 
 class ServerFailed(Exception):
@@ -115,7 +116,11 @@ def _servers(group: Group, out: Path, model_dir: str | None) -> dict[str, Server
     servers = {}
     for i, spec in enumerate(group.servers_in_order):
         port = schema.FIRST_PORT + i
-        launch = spec.launch.replace(PORT, str(port)).replace(OUT, shlex.quote(str(out)))
+        launch = (
+            spec.launch.replace(PORT, str(port))
+            .replace(OUT, shlex.quote(str(out)))
+            .replace(NAME, spec.name)
+        )
         model = spec.model
         if model_dir is not None:
             launch = launch.replace(MODEL, model_dir)
@@ -139,17 +144,29 @@ def _model_dir(group: Group) -> str | None:
     return str(path)
 
 
-def _plan_json(p: Plan, workload_path: Path) -> str:
-    return json.dumps(
-        {
-            "workload": str(workload_path),
-            "workload_sha256": hashlib.sha256(workload_path.read_bytes()).hexdigest(),
-            "blocks": [[r.id for r in block] for block in p.blocks],
-            "warmup": [r.id for r in p.warmup],
-            "orders": [list(o) for o in p.orders],
-        },
-        indent=2,
+def _plan(group: Group, workload: Workload) -> Plan:
+    names = [s.name for s in group.servers_in_order]
+    if group.in_order is None:
+        return plan(
+            workload.requests, names, group.prompts_per_chunk, group.warmup_per_chunk, group.seed
+        )
+    warmup = schema.load_workload(Path(group.in_order.warmup_workload)).requests
+    return in_order(
+        workload.requests, warmup[: group.warmup_per_chunk], names, group.in_order.blocks
     )
+
+
+def _plan_json(p: Plan, workload_path: Path, group: Group) -> str:
+    fields: dict[str, JsonValue] = {
+        "workload": str(workload_path),
+        "workload_sha256": hashlib.sha256(workload_path.read_bytes()).hexdigest(),
+        "blocks": [[r.id for r in block] for block in p.blocks],
+        "warmup": [r.id for r in p.warmup],
+        "orders": [list(o) for o in p.orders],
+    }
+    if group.in_order is not None:
+        fields["warmup_workload"] = group.in_order.warmup_workload
+    return json.dumps(fields, indent=2)
 
 
 def _p50(values: Sequence[float]) -> str:
@@ -303,11 +320,8 @@ async def _run(session: Session) -> None:
 def run(args: argparse.Namespace) -> int:
     group = Group.model_validate_json(args.group.read_text())
     workload = schema.load_workload(args.workload)
-    names = [s.name for s in group.servers_in_order]
     try:
-        p = plan(
-            workload.requests, names, group.prompts_per_chunk, group.warmup_per_chunk, group.seed
-        )
+        p = _plan(group, workload)
     except ValueError as e:
         print(f"refusing to start: {e}", file=sys.stderr)
         return 2
@@ -328,7 +342,7 @@ def run(args: argparse.Namespace) -> int:
     out.mkdir(parents=True)
     started = time.time()
     (out / schema.GROUP).write_text(group.model_dump_json(indent=2) + "\n")
-    (out / schema.PLAN).write_text(_plan_json(p, args.workload) + "\n")
+    (out / schema.PLAN).write_text(_plan_json(p, args.workload, group) + "\n")
     env = conditions.environment(
         used_powermetrics=True, started=datetime.fromtimestamp(started, UTC)
     ).model_dump_json(indent=2)

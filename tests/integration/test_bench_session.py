@@ -2,6 +2,7 @@
 both server modes; each gate discards a session that breaks it; a session that breaks B5 never
 starts (decision 0016). The machine is faked: power, swap, footprints and the clock log."""
 
+import dataclasses
 import json
 import plistlib
 import shutil
@@ -14,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 import pytest
-from bench import analysis, conditions, schema, steps
+from bench import analysis, conditions, memory, schema, stall, steps
 from bench.analysis import _twin_gate
 from bench.paired import Estimate
 from bench.regimes import Regime
@@ -81,14 +82,16 @@ def _free_ports(n: int) -> int:
             continue
 
 
-def _workload(path: Path, n: int, broken: int | None = None) -> Path:
+def _workload(
+    path: Path, n: int, broken: int | None = None, word: str = "question", ids: str = "t"
+) -> Path:
     requests = []
     for i in range(n):
-        content = f"question {i} " * (i + 1)
+        content = f"{word} {i} " * (i + 1)
         prompt = FakeTokenizer().render([{"role": "user", "content": content}], {})
         requests.append(
             WorkloadRequest(
-                id=f"t-{i}",
+                id=f"{ids}-{i}",
                 messages=(Message(role="user", content=content),),
                 max_tokens=10**6 if i == broken else 6 + i,
                 prompt_tokens=len(prompt),
@@ -345,7 +348,7 @@ def test_the_valid_session_passes_every_gate(valid: Path) -> None:
 @pytest.mark.parametrize(
     ("change", "gate"),
     [
-        ({"swap_used_bytes": 400 * MB + 1}, "Memory"),
+        ({"swap_used_bytes": 401 * MB + 1}, "Memory"),
         ({"peak_bytes": 2**30 + 1}, "Memory"),
         ({"peak_bytes": None, "footprint_bytes": None}, "Memory"),
         ({"power": GOOD.model_copy(update={"on_ac": False})}, "Conditions"),
@@ -358,6 +361,11 @@ def test_each_broken_probe_discards_the_session(
     copy = _tampered(valid, tmp_path, change)
     assert _failed(copy) == [gate]
     assert analysis.load_session(copy).verdict == "DISCARDED"
+
+
+def test_swap_growth_within_one_mb_keeps_the_session(valid: Path, tmp_path: Path) -> None:
+    # After a reboot, M3-T9's workload C swapped out 256 KB once (decision 0042).
+    assert _failed(_tampered(valid, tmp_path, {"swap_used_bytes": 401 * MB})) == []
 
 
 def test_a_missing_clock_log_discards_the_session(valid: Path, tmp_path: Path) -> None:
@@ -649,7 +657,93 @@ def test_sweep_names_a_discarded_sessions_column(
     valid: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     low = _at_concurrency(valid, tmp_path, 2, engines=True)
-    swapped = _tampered(valid, tmp_path, {"swap_used_bytes": 400 * MB + 1})
+    swapped = _tampered(valid, tmp_path, {"swap_used_bytes": 401 * MB + 1})
     high = _at_concurrency(swapped, tmp_path, 4, engines=True)
     assert analysis.main([str(low), str(high), "--sweep"]) == 0
     assert "| Engine | c2 | c4, DISCARDED |" in capsys.readouterr().out
+
+
+def test_an_in_order_session_sends_the_workload_whole_and_warms_up_from_another(
+    tmp_path: Path, machine: int
+) -> None:
+    warm = _workload(tmp_path / "warm.json", 3, word="warm", ids="w")
+    group = _group(tmp_path / "group.json", "per_chunk")
+    spec = json.loads(group.read_text())
+    group.write_text(json.dumps({**spec, "in_order": {"blocks": 3, "warmup_workload": str(warm)}}))
+    out = tmp_path / "session"
+    main(
+        [
+            str(group),
+            "--workload",
+            str(_workload(tmp_path / "w.json", 4)),
+            "--settle",
+            "0",
+            "--ready-timeout",
+            "30",
+            "--out",
+            str(out),
+        ]
+    )
+    assert _failed_apart_from_twin(out) == []
+    session = analysis.load_session(out)
+    assert session.info.blocks_run == session.info.blocks_planned == 3
+    plan = json.loads((out / schema.PLAN).read_text())
+    assert plan["blocks"] == [["t-0", "t-1", "t-2", "t-3"]] * 3
+    assert plan["warmup"] == ["w-0"]
+    assert plan["warmup_workload"] == str(warm)
+    warmed = {r.sent.id for r in session.records if r.phase == "warmup"}
+    assert warmed == {"w-0"}
+    measured = [r for r in session.records if r.phase == "measure"]
+    assert len(measured) == 3 * 3 * 4
+    summary = (out / schema.SUMMARY).read_text()
+    assert f"- The whole workload in file order and 1 warm-up requests from `{warm}`" in summary
+    report = stall.report(session)
+    assert "The long prompt is `t-3`" in report
+    # Decision 0016: one row per regime, and a Transition block in none.
+    regimes = {0: Regime.PEAK, 1: Regime.TRANSITION, 2: Regime.SUSTAINED}
+    report = stall.report(dataclasses.replace(session, regimes=regimes))
+    assert report.count("| other | Peak | 1 |") == 1
+    assert report.count("| other | Sustained | 1 |") == 1
+    assert "| other | Transition |" not in report
+
+
+def test_the_baseline_and_its_twin_record_apart_through_the_name(
+    tmp_path: Path, machine: int
+) -> None:
+    # Decision 0042: uLLM is the baseline, and its twin runs the same launch.
+    group = _group(tmp_path / "group.json", "per_chunk")
+    spec = json.loads(group.read_text())
+    spec["baseline"]["launch"] += " --record {out}/{name}-{block}.jsonl.gz"
+    group.write_text(json.dumps(spec))
+    out = tmp_path / "session"
+    main(
+        [
+            str(group),
+            *("--workload", str(_workload(tmp_path / "w.json", 5))),
+            *("--settle", "0", "--ready-timeout", "30", "--blocks", "1", "--out", str(out)),
+        ]
+    )
+    for name in ("base", "base-twin"):
+        frames = list(iter_frames(out / f"{name}-0.jsonl.gz"))
+        assert check_trace(frames).problems == []
+        assert len([e for f in frames for e in f.events if isinstance(e, ReqArrived)]) == 3
+    # The memory report, like every table, leaves Transition blocks out (decision 0016).
+    session = analysis.load_session(out)
+    kept = memory.report(dataclasses.replace(session, regimes={0: Regime.SUSTAINED}), 1)
+    assert "| base | Sustained | 1 |" in kept
+    dropped = memory.report(dataclasses.replace(session, regimes={0: Regime.TRANSITION}), 1)
+    assert "| base |" not in dropped
+
+
+def test_the_stall_report_names_a_chunk_whose_requests_failed(tmp_path: Path, machine: int) -> None:
+    # An mlx-lm attempt that runs out of memory ends its session after the chunk (0042).
+    warm = _workload(tmp_path / "warm.json", 3, word="warm", ids="w")
+    group = _group(tmp_path / "group.json", "per_chunk")
+    spec = json.loads(group.read_text())
+    group.write_text(json.dumps({**spec, "in_order": {"blocks": 2, "warmup_workload": str(warm)}}))
+    out = tmp_path / "session"
+    workload = _workload(tmp_path / "w.json", 4, broken=3)
+    main([str(group), "--workload", str(workload), "--settle", "0", "--out", str(out)])
+    session = analysis.load_session(out)
+    assert session.info.ended == "failed request"
+    assert "1 of 4 requests failed" in stall.report(session)

@@ -180,6 +180,53 @@ bench-sweep: models ## M2-T6: the c1 to c16 sessions of decision 0028, on an idl
 	$(UV) python -m bench.analysis $(SWEEP_SESSIONS) --sweep > $(SWEEP)/comparison.md
 	$(MAKE) readme
 
+M3 := bench/results/m3
+M3_RUNS := b-c4 b-c8 c-c8 b-c8-mlx-cache c-c8-mlx gather-tax
+
+.PHONY: bench-m3
+bench-m3: models ## M3-T9: workload B with the cache on and off, workload C's stall, KV memory, the gather tax (decision 0042), on an idle Mac on AC power from a clean tree
+	@for r in $(M3_RUNS); do \
+		test ! -e $(M3)/$$r || { echo "$(M3)/$$r exists"; exit 2; }; \
+	done
+	# Outside the tree until every run ends: one run's untracked results would mark the next dirty.
+	# A judged session writes summary.md; a DISCARDED one is kept, like M2's c16 (decision 0028).
+	tmp=$$(mktemp -d) && \
+	{ $(UV) python -m bench.session bench/groups/m3-b-c4.json --workload bench/workloads/b-session.json \
+		--settle 600 --out $$tmp/b-c4; test -e $$tmp/b-c4/summary.md; } && \
+	{ $(UV) python -m bench.session bench/groups/m3-b-c8.json --workload bench/workloads/b-session.json \
+		--settle 600 --out $$tmp/b-c8; test -e $$tmp/b-c8/summary.md; } && \
+	{ $(UV) python -m bench.session bench/groups/m3-c-c8.json --workload bench/workloads/c.json \
+		--settle 600 --out $$tmp/c-c8; test -e $$tmp/c-c8/summary.md; } && \
+	{ $(UV) python -m bench.session bench/groups/m3-b-c8-mlx-cache.json \
+		--workload bench/workloads/b-session.json --settle 0 --blocks 1 --out $$tmp/b-c8-mlx-cache; \
+	  $(UV) python -m bench.session bench/groups/m3-c-c8-mlx.json --workload bench/workloads/c.json \
+		--settle 0 --out $$tmp/c-c8-mlx; \
+	  echo "the two mlx-lm attempts may fail on a 16 GB Mac (decision 0042)"; } && \
+	$(UV) python -m scripts.kv_layouts --out $$tmp/gather-tax --rows 4 8 --contexts 1024 2048 3328 \
+		--prefixes 3072 && \
+	$(UV) python -m bench.stall $$tmp/c-c8 && \
+	{ test ! -e $$tmp/c-c8-mlx || $(UV) python -m bench.stall $$tmp/c-c8-mlx; } && \
+	$(UV) python -m bench.memory $$tmp/b-c4 $$tmp/b-c8 $$tmp/c-c8 && \
+	mv $$tmp/* $(M3)/
+
+M3_REST := b-c8-mlx-cache c-c8-mlx gather-tax
+
+.PHONY: bench-m3-rest
+bench-m3-rest: models ## M3-T9 after the committed B and C sessions: the mlx-lm attempts, the gather tax (decision 0042)
+	@for r in $(M3_REST); do \
+		test ! -e $(M3)/$$r || { echo "$(M3)/$$r exists"; exit 2; }; \
+	done
+	tmp=$$(mktemp -d) && \
+	{ $(UV) python -m bench.session bench/groups/m3-b-c8-mlx-cache.json \
+		--workload bench/workloads/b-session.json --settle 0 --blocks 1 --out $$tmp/b-c8-mlx-cache; \
+	  $(UV) python -m bench.session bench/groups/m3-c-c8-mlx.json --workload bench/workloads/c.json \
+		--settle 0 --out $$tmp/c-c8-mlx; \
+	  echo "the two mlx-lm attempts may fail on a 16 GB Mac (decision 0042)"; } && \
+	$(UV) python -m scripts.kv_layouts --out $$tmp/gather-tax --rows 4 8 --contexts 1024 2048 3328 \
+		--prefixes 3072 && \
+	{ test ! -e $$tmp/c-c8-mlx || $(UV) python -m bench.stall $$tmp/c-c8-mlx; } && \
+	mv $$tmp/* $(M3)/
+
 .PHONY: readme
 readme: ## Regenerate the README's benchmark and quantization tables from committed results (decisions 0030, 0040)
 	$(UV) python -m bench.readme

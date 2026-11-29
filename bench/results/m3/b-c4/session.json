@@ -1,0 +1,15 @@
+{
+  "served_models": {
+    "ullm-cache-off": "mlx-community/Qwen3-0.6B-bf16",
+    "ullm-cache-off-twin": "mlx-community/Qwen3-0.6B-bf16",
+    "ullm-cache-on": "mlx-community/Qwen3-0.6B-bf16",
+    "mlx-lm-batched-no-cache": "/Users/shivamvats/.cache/huggingface/hub/models--mlx-community--Qwen3-0.6B-bf16/snapshots/42096995f6402fde107068cf530136fe64b604f8"
+  },
+  "smoke": false,
+  "settle_s": 600.0,
+  "started_unix": 1795953062.6323898,
+  "ended_unix": 1795959608.394764,
+  "blocks_planned": 21,
+  "blocks_run": 21,
+  "ended": "completed"
+}

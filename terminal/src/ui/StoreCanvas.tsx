@@ -23,7 +23,7 @@ interface Props<V> extends CanvasHTMLAttributes<HTMLCanvasElement> {
  * when the store's version, the view or the canvas size changed (T1). `draw` must be stable, a
  * module-level function, or the loop restarts each time the panel re-renders.
  */
-export function StoreCanvas<V = undefined>({ store, draw, view, ...canvas }: Props<V>) {
+export function StoreCanvas<V = undefined>({ store, draw, view, ...attributes }: Props<V>) {
   const ref = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -57,7 +57,7 @@ export function StoreCanvas<V = undefined>({ store, draw, view, ...canvas }: Pro
       resize.disconnect();
     };
   }, [store, draw]);
-  return <canvas ref={ref} {...canvas} />;
+  return <canvas ref={ref} {...attributes} />;
 }
 
 const OWNER_COLOURS = 10;

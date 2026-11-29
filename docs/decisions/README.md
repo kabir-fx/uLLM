@@ -41,6 +41,7 @@ One short file per design decision, numbered in order (roadmap 3.3). A decision 
 | [0040](0040-quantization-table.md) | Quantization trade-off table (Q5): `evals.table` builds the README's Quantization section from one bf16, 8-bit and 4-bit run each, refusing runs off AC power, with Low Power Mode on or unknown, from a dirty tree, or on different setups; exact match with its binomial error; speed and memory from the eval run, not B5; `make evals-quant` runs outside the tree | M4-T2 |
 | [0041](0041-kv-block-grid.md) | KV block grid (T5): `BlockManager.states` gives C2's bytes; the engine emits `kv.snapshot` at most 15 a second, only on a change, and at once when it goes idle; `max_num_seqs` at most 253; the terminal grid with hover and selection; workloads B and C from UltraChat; `make kv-grid-runs` records both, and B is the hosted default | M3-T8 |
 | [0042](0042-cache-benchmarks.md) | M3 benchmarks (B2, B3): `b-session.json`; in-order plans for C; uLLM with the cache off as baseline, mlx-lm attempts apart; `bench.stall` and `bench.memory`; swap may grow 1 MB, amending 0016; `make bench-m3`, `make bench-m3-rest`; the gather tax at workload shapes | M3-T9 |
+| [0043](0043-ci-eval-gate.md) | CI eval gate (Q7): the first 20 GSM8K items bf16 solved in M4-T2, through `ullm serve`; the baseline is bf16 on the hosted runner (18 of 20), threshold 16; its own `evals` job; a manual run names the model | M4-T3 |
 
 ## Template
 

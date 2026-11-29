@@ -35,9 +35,12 @@ evals.gate ── 20 items, one at a time ──► ullm serve --max-num-seqs 1
 
 The agent measured the subset on the committed M4-T2 runs. bf16 scores 20, 8-bit 18, and 4-bit 12.
 
+The agent then ran the job on the hosted runner seven times. bf16 scored 18 in all five runs that ended. The first two runs gave the same 20 replies. 4-bit scored 10. One bf16 run stopped on a GPU timeout of the runner. On your M4, bf16 scores 20 and 4-bit 12.
+
 ## What you get at the end
 
-- A CI job named `evals` on every pull request, and a required check on `main`.
+- A CI job named `evals` on every pull request, and a required check on `main`. It takes about 4 minutes, beside the `mlx` job's 24 to 29.
+- The threshold is 16: the runner baseline of 18 minus 2.
 - `make ci-evals` and `make ci-evals EVAL_GATE_MODEL=qwen3-0.6b-4bit` on your Mac.
 
 What you do not get yet:
@@ -46,7 +49,7 @@ What you do not get yet:
 
 ## Choices the agent made
 
-You chose the subset, the baseline from the runner, and that the agent adds the required check. You can still change these choices before `/ship`.
+You chose the subset and the baseline from the runner. You chose no retry after a GPU timeout. The agent adds the required check. You can still change these choices before `/ship`.
 
 - The gate takes the bf16 baseline for every model. A 4-bit run is measured against the bf16 bar, so it can fail.
 - The baseline file names its items. The gate refuses a baseline whose items differ from `ITEMS`.
@@ -54,6 +57,7 @@ You chose the subset, the baseline from the runner, and that the agent adds the 
 ## What can go wrong
 
 - The subset holds only items that bf16 solves. So the score is not an accuracy figure, and the README does not show it.
+- The runner's virtual GPU can time out during a decode step. One of seven runs failed so. Then the job is red, and you run it again.
 - A new mlx or mlx-lm version can move a near-tie on the runner. Then the job can fail with no change in uLLM. The fix is a new baseline run and a new decision.
 
 ## Words

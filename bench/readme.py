@@ -84,16 +84,16 @@ def _cell(e: Estimate) -> str:
     return f"{e.point:.3f} [{e.low:.3f}, {e.high:.3f}]"
 
 
-def splice(readme: str, block: str) -> str:
+def splice(readme: str, block: str, begin: str = BEGIN, end: str = END) -> str:
     if (
-        readme.count(BEGIN) != 1
-        or readme.count(END) != 1
-        or readme.index(BEGIN) > readme.index(END)
+        readme.count(begin) != 1
+        or readme.count(end) != 1
+        or readme.index(begin) > readme.index(end)
     ):
-        raise SystemExit("README.md needs one pair of bench.readme markers, BEGIN before END")
-    head, rest = readme.split(BEGIN)
-    _, tail = rest.split(END)
-    return f"{head}{BEGIN}\n{block}{END}{tail}"
+        raise SystemExit(f"README.md needs one pair of markers, {begin!r} before {end!r}")
+    head, rest = readme.split(begin)
+    _, tail = rest.split(end)
+    return f"{head}{begin}\n{block}{end}{tail}"
 
 
 def main(argv: Sequence[str] | None = None) -> int:

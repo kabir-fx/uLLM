@@ -1,0 +1,35 @@
+{
+  "model": "qwen3-0.6b-4bit",
+  "repo": "mlx-community/Qwen3-0.6B-4bit",
+  "revision": "73e3e38d981303bc594367cd910ea6eb48349da8",
+  "dtype": "4bit",
+  "datasets": {
+    "gsm8k/test-200.jsonl": "bd70035c7acaf107b4e0d077c605a23c3d3a0acb4342e5bc60099e6ad9ff4284",
+    "wikitext-2/wiki.test.raw": "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08"
+  },
+  "prompt_suffix": "\nPlease reason step by step, and put your final answer within \\boxed{}.",
+  "max_tokens": 512,
+  "chat_template_kwargs": {
+    "enable_thinking": false
+  },
+  "perplexity": {
+    "window": 1024,
+    "windows": 292,
+    "tokens": 298716,
+    "mean_nll": 3.3020217418670654,
+    "perplexity": 27.167509125896114,
+    "standard_error": 0.1682125194192725
+  },
+  "exact_match": {
+    "items": 200,
+    "correct": 93,
+    "score": 0.465,
+    "no_answer": 20,
+    "truncated": 19,
+    "output_tokens": 57326,
+    "wall_s": 416.1805458750023,
+    "output_tok_s": 137.7431034876329,
+    "server_peak_footprint_bytes": 1057818232
+  },
+  "tool_calls": null
+}

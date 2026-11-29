@@ -38,6 +38,7 @@ One short file per design decision, numbered in order (roadmap 3.3). A decision 
 | [0037](0037-prefix-caching.md) | Prefix caching (E10): chained 128-bit blake2b keys over full 16-token prompt blocks; `allocate_prompt` shares the leading hits, capped before the last prompt token; `cache_prompt` keys blocks only after their prefill; C3 v3; `--prefix-cache on|off`; `cached_tokens` in `usage` and `ullm_kv_evictions_total` | M3-T5 |
 | [0038](0038-preemption.md) | Preemption (E11): admission by the context after hits plus one spare block per row, 0035's reservation gone, 0020's slot bound kept; the newest row is preempted, its full blocks keyed, released and added again with the same `SeqId`; C3 v4 (text only); rule 1 against mlx-lm restarted from the same context | M3-T6 |
 | [0039](0039-cache-salt.md) | Cache salt (E12): `cache_salt` seeds the prefix-key chain's root (none keeps 0037's zero root); the block table keeps the salt, so `cache_held`'s decode keys share it; never in telemetry, logs or replies; `scripts/side_channel.py` measures the TTFT and `cached_tokens` channels with no salt, different salts and the same salt | M3-T7 |
+| [0040](0040-quantization-table.md) | Quantization trade-off table (Q5): `evals.table` builds the README's Quantization section from one bf16, 8-bit and 4-bit run each, refusing runs off AC power, with Low Power Mode on or unknown, from a dirty tree, or on different setups; exact match with its binomial error; speed and memory from the eval run, not B5; `make evals-quant` runs outside the tree | M4-T2 |
 
 ## Template
 

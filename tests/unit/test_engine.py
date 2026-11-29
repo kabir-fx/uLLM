@@ -24,6 +24,7 @@ from ullm.core.engine import (
     Submit,
     Ticket,
 )
+from ullm.core.scheduler import Scheduler
 from ullm.runner.base import Detokenizer, Runner, RunnerInfo, SamplingParams
 from ullm.runner.fake_runner import FakeDetokenizer, FakeRunner, Latency
 from ullm.telemetry import events as ev
@@ -392,8 +393,26 @@ def test_snapshots_come_at_most_15_a_second_and_only_on_a_change() -> None:
     )
 
 
+def test_the_engine_builds_at_most_15_snapshots_a_second_while_busy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    builds: list[None] = []
+    kv_states = Scheduler.kv_states
+
+    def counted(self: Scheduler) -> tuple[tuple[str, ...], bytes]:
+        builds.append(None)
+        return kv_states(self)
+
+    monkeypatch.setattr(Scheduler, "kv_states", counted)
+    tickets: list[Ticket] = [_submit(rid=f"r1-{i}", max_tokens=60) for i in range(3)]
+    ran = _run(tickets, clock=_ticking(5))
+    span_ms = max(e.t for e in ran.events)
+    # One build at construction and one as the engine goes idle, beside the throttled ones.
+    assert len(builds) <= span_ms / (1000 / 15) + 3
+
+
 def test_the_engine_going_idle_emits_its_last_change_at_once() -> None:
-    ran = _run([_submit(rid="r1-0", max_tokens=3)])
+    ran = _run([_submit(rid="r1-0", max_tokens=3)], clock=_ticking(0))
     *_, finished, snapshot = [
         e for e in ran.events if isinstance(e, ev.ReqFinished | ev.KvSnapshot)
     ]

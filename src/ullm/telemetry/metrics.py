@@ -1,5 +1,5 @@
 """O2: Prometheus metrics, read from the C2 events the hub drains (decision 0024), and the
-server's own tool-call count, which no C2 event carries (decision 0043).
+server's own tool-call count, which no C2 event carries (decision 0044).
 
 Only the event loop's thread calls ``observe``, ``tool_call`` and ``render``, so the engine
 thread never touches a metric (rules 2 and 5). Labels are low-cardinality, never a request id
@@ -93,7 +93,7 @@ class Metrics:
             self._tool_calls.labels(outcome)
 
     def tool_call(self, outcome: ToolOutcome) -> None:
-        """One block read from a reply. The server's own count: no C2 event carries it (0043)."""
+        """One block read from a reply. The server's own count: no C2 event carries it (0044)."""
         self._tool_calls.labels(outcome).inc()
 
     def observe(self, events: Sequence[ev.Event], dropped: int) -> None:

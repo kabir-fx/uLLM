@@ -135,7 +135,7 @@ class ReqFinished(_Model):
     t: Ms
     rid: str
     # The engine sends stop or length. tool_calls stays in v1 but is unused: the reply's
-    # finish_reason is the server's, and ullm_tool_calls_total counts calls (0043).
+    # finish_reason is the server's, and ullm_tool_calls_total counts calls (0044).
     reason: Literal["stop", "length", "tool_calls"]
     usage: TokenUsage
     timings: Timings

@@ -103,7 +103,7 @@ class MLXTokenizer:
         if fixed:
             raise ValueError(f"render fixes these chat template options: {sorted(fixed)}")
         # Control-token text inside a message or a tool is encoded as text, so neither can
-        # close its own turn or open another (decisions 0011 and 0043).
+        # close its own turn or open another (decisions 0011 and 0044).
         ids = self.wrapped.apply_chat_template(
             list(messages),
             tools=[dict(t) for t in tools] or None,

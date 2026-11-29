@@ -9,18 +9,18 @@ The bar is the engineering rules and the definition of done in `docs/AGENT_ROADM
 | Check | Command | When | Typical time |
 |---|---|---|---|
 | Fast | `make check` | after every increment; the pre-push hook runs it | 20 s on an M4, Chromium installed |
-| Full | `make ci` | before proof, before a pull request | 166 s on an M4 with the model downloaded |
+| Full | `make ci` | before proof, before a pull request | 773 s on an M4 on AC with the models downloaded, `ci-evals` included |
 | Performance | `make bench-smoke` | a performance-relevant change: on the base before the first commit, and again after | 82 s on an M4, model load included |
 
 `make bench-smoke` skips the B5 checks, so its numbers are for before and after only, never a claim. Run both on the same power source: the summary records AC, battery and Low Power Mode. The pull request carries both summary tables (roadmap 3.3).
 
-`make ci` runs the `ci-core`, `ci-router`, `ci-terminal` and `ci-mlx` targets, and each CI job runs its own target (decision 0007). `ci-mlx` runs `make equivalence` first, then the other tests marked `mlx`. It needs MLX and the model (`make models`).
+`make ci` runs the `ci-core`, `ci-router`, `ci-terminal`, `ci-mlx` and `ci-evals` targets, and each CI job runs its own target (decision 0007). `ci-mlx` runs `make equivalence` first, then the other tests marked `mlx`. It needs MLX and the model (`make models`).
 
 ## Floor
 
 Always true on `main`. A change that breaks one of these does not merge.
 
-- `make ci` passes, and the four required CI jobs are green.
+- `make ci` passes, and the five required CI jobs are green.
 - Ruff lint and format are clean, and strict mypy finds no errors: `ci-core`.
 - Engine code imports none of mlx-lm's generation loop, batching or caches (rule 11): the `TID251` bans in `pyproject.toml`, run by `ci-core`.
 - `ullm.core` never imports MLX (rule 3): `tests/unit/test_core_is_mlx_free.py`, run by `ci-core`.
@@ -28,6 +28,7 @@ Always true on `main`. A change that breaks one of these does not merge.
 - Greedy output equals mlx-lm's token IDs through the runner, the engine and the HTTP server (rule 1): `make equivalence`, run by `ci-mlx`.
 - Batched greedy output at `max_num_seqs` 2, 4 and 8 keeps every token in mlx-lm's top 2 and within 0.25 logprob on uLLM's own prefix (decision 0021): `make equivalence`, run by `ci-mlx`.
 - mlx-lm reproduces the committed goldens, and a missing model fails instead of skipping: `ci-mlx`.
+- On the hosted runner, `ullm serve` with bf16 answers at least 16 of the gate's 20 GSM8K items: the committed runner baseline of 18 minus 2 (decision 0043), `ci-evals`.
 - Lockfiles match their manifests: `uv run --locked` and `pnpm install --frozen-lockfile`, in `ci-core` and `ci-terminal`.
 - The generated TypeScript contract types match the schema, and the terminal typechecks strictly: `ci-terminal`.
 - The hosted replay opens, plays and draws in headless Chromium with no console error (decision 0027): `terminal/e2e/`, run by `ci-terminal`.

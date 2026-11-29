@@ -1,7 +1,7 @@
 # M6-T1: Tool calling
 
 **State:** DONE at `63f815a`. Type `/ship` to open the pull request.
-**Decision record:** [0043](../decisions/0043-tool-calling.md) (the full design, for agents) · **Spec:** roadmap A2, C1, task M6-T1
+**Decision record:** [0044](../decisions/0044-tool-calling.md) (the full design, for agents) · **Spec:** roadmap A2, C1, task M6-T1
 
 ## The goal
 
@@ -124,7 +124,7 @@ The next piece can complete `<tool_call>`. If the parser sends `<tool` as conten
 **State:** DONE. Proof VERIFIED at `b73860d`. Review READY at `63f815a`, after one re-check of the review fixes. `make ci` passes at `63f815a`.
 
 Against the plan:
-- The real model calls `get_weather` with `{"city": "Paris"}`. Round 2 reads 144 of its 199 prompt tokens from the prefix cache (claim 59).
+- The real model calls `get_weather` with `{"city": "Paris"}`. Round 2 reads 144 of its 199 prompt tokens from the prefix cache (claim 60).
 - The real round trip runs under the `mlx` marker, not in `make test`. `make test` runs no model.
 - A reply with no tools is the same as on `main`. The verifier compared 48 request shapes, streamed and not.
 - Whitespace between text and a call is dropped. The first rule held whitespace only when it came as a piece by itself, so a split changed the reply.

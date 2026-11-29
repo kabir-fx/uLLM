@@ -1,5 +1,5 @@
 """A2 over HTTP, in process: a scripted model writes tool calls, and the reply carries them as
-OpenAI ``tool_calls``, streaming and not (decision 0043)."""
+OpenAI ``tool_calls``, streaming and not (decision 0044)."""
 
 import json
 from collections.abc import Iterator

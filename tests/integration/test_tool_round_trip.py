@@ -1,5 +1,5 @@
 """A2 on the real model: the OpenAI SDK runs a tool round trip against Qwen3, greedy, and
-round 2 reads round 1's prompt from the prefix cache (decision 0043, claims ledger)."""
+round 2 reads round 1's prompt from the prefix cache (decision 0044, claims ledger)."""
 
 import json
 from typing import TYPE_CHECKING

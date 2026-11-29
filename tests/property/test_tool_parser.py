@@ -1,5 +1,5 @@
 """A2: the tool-call parser gives the same pieces however the engine splits the reply text,
-and never raises on model text (decision 0043)."""
+and never raises on model text (decision 0044)."""
 
 import itertools
 import re

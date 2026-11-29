@@ -22,10 +22,19 @@ from evals.schema import EvalResult
 from ullm.models import DEFAULT_MODEL, MODELS
 
 
-def _free_port() -> int:
+def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return int(s.getsockname()[1])
+
+
+def refusal(out: Path) -> str | None:
+    """Why ``out`` cannot take a new run, or None when it can."""
+    if out.exists() and not out.is_dir():
+        return f"{out} is not a directory: choose a new directory"
+    if out.exists() and any(out.iterdir()):
+        return f"{out} already holds files: choose a new directory"
+    return None
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -34,11 +43,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True, help="a new results directory")
     args = parser.parse_args(argv)
     out: Path = args.out
-    if out.exists() and not out.is_dir():
-        print(f"{out} is not a directory: choose a new directory", file=sys.stderr)
-        return 2
-    if out.exists() and any(out.iterdir()):
-        print(f"{out} already holds files: choose a new directory", file=sys.stderr)
+    if (refused := refusal(out)) is not None:
+        print(refused, file=sys.stderr)
         return 2
     spec = MODELS[args.model]
     # Before any output exists, so `dirty` describes the code that ran.
@@ -51,7 +57,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     del model
 
     out.mkdir(parents=True, exist_ok=True)
-    port = _free_port()
+    port = free_port()
     launch = (
         f"{sys.executable} -m ullm.cli serve --model {spec.key} --port {port}"
         " --max-num-seqs 1 --telemetry off"

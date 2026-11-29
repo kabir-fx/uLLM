@@ -1,5 +1,5 @@
 """A2: Qwen3's ``<tool_call>`` blocks, read from the reply text in the pieces the engine sends
-(decision 0043). Pure Python: it runs on the event loop, never on the engine thread."""
+(decision 0044). Pure Python: it runs on the event loop, never on the engine thread."""
 
 import json
 from collections.abc import Mapping

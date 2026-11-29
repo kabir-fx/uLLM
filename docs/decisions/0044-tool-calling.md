@@ -1,4 +1,4 @@
-# 0043: Tool calling: the server parses `<tool_call>` blocks from the reply text; the engine does not change
+# 0044: Tool calling: the server parses `<tool_call>` blocks from the reply text; the engine does not change
 
 **Status:** accepted · **Task:** M6-T1 (A2)
 
@@ -148,7 +148,7 @@ What it does not do: run tools, check a `tool_call_id` against earlier calls (th
 1. `tool_choice: "none"` drops the tools from the prompt. The prompt equals a request with no tools.
 2. C2 keeps `"tool_calls"` in `req.finished.reason`. It is documented as unused: the engine reports its own reason (`stop` or `length`), and the reply's `finish_reason` is the server's. `ullm_requests_total{finish_reason="tool_calls"}` stays 0; `ullm_tool_calls_total{outcome}` counts calls. No contract change.
 3. A malformed block reaches the client verbatim, tags included.
-4. The SDK round trip runs twice: on a scripted runner in `tests/` in CI, streaming and not, and once on the real model in `make test`, which records round 2's `cached_tokens` as a new row in `docs/CLAIMS.md`. `make test` runs no model (`-m "not mlx"`), so the real round trip is marked `mlx` and runs in `make test-mlx` and the CI `mlx` job: `tests/integration/test_tool_round_trip.py`, claim 59.
+4. The SDK round trip runs twice: on a scripted runner in `tests/` in CI, streaming and not, and once on the real model in `make test`, which records round 2's `cached_tokens` as a new row in `docs/CLAIMS.md`. `make test` runs no model (`-m "not mlx"`), so the real round trip is marked `mlx` and runs in `make test-mlx` and the CI `mlx` job: `tests/integration/test_tool_round_trip.py`, claim 60.
 
 ## First step
 

@@ -253,7 +253,7 @@ class AssistantTurn(BaseModel):
         return self
 
     def template(self) -> TemplateMessage:
-        # The Qwen3 template fails on a message with calls and no content key (0043).
+        # The Qwen3 template fails on a message with calls and no content key (0044).
         message = TemplateMessage(role="assistant", content=_text(self.content))
         if self.tool_calls:
             message["tool_calls"] = [call.template() for call in self.tool_calls]
@@ -265,7 +265,7 @@ class ToolResult(BaseModel):
 
     role: Literal["tool"]
     content: Content
-    tool_call_id: str  # the Qwen3 template does not read it, so it is not checked (0043)
+    tool_call_id: str  # the Qwen3 template does not read it, so it is not checked (0044)
 
     def template(self) -> TemplateMessage:
         return TemplateMessage(role="tool", content=_text(self.content))
@@ -459,7 +459,7 @@ class ChatCompletionRequest(BaseModel):
 
     @property
     def template_tools(self) -> list[dict[str, Any]]:
-        """The tools as the chat template reads them; none for ``tool_choice: "none"`` (0043)."""
+        """The tools as the chat template reads them; none for ``tool_choice: "none"`` (0044)."""
         if self.tool_choice == "none":
             return []
         return [

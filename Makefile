@@ -126,6 +126,20 @@ evals-quant: ## M4-T2: the evals for bf16, 8-bit and 4-bit into evals/results/m4
 	mv $$tmp/t2-qwen3-0.6b-* evals/results/m4/
 	$(UV) python -m evals.table
 
+.PHONY: kv-grid-runs
+kv-grid-runs: ## M3-T8: workloads B and C at concurrency 8, recorded into bench/results/m3/kv-grid-* for the replays (decision 0041)
+	@for w in b c; do \
+		test ! -e bench/results/m3/kv-grid-$$w || { echo "bench/results/m3/kv-grid-$$w exists"; exit 2; }; \
+	done
+	# Outside the tree until both end: the first run's untracked results would mark the second dirty.
+	tmp=$$(mktemp -d) && \
+	for w in b c; do \
+		$(UV) python -m bench.run --target ullm --workload bench/workloads/$$w.json \
+			--concurrency 8 --repeats 1 --warmup 0 --out $$tmp/kv-grid-$$w \
+			--launch "uv run --locked ullm serve --record $$tmp/kv-grid-$$w/ullm.jsonl.gz" || exit 1; \
+	done && \
+	mv $$tmp/kv-grid-* bench/results/m3/
+
 .PHONY: models goldens goldens-check
 models: ## Download the default model at its pinned revision (others: scripts/fetch_models.py --list)
 	$(UV) python scripts/fetch_models.py

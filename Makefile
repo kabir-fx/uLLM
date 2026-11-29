@@ -242,7 +242,7 @@ readme: ## Regenerate the README's benchmark and quantization tables from commit
 COMPOSE := docker compose -f deploy/docker-compose.yml
 
 .PHONY: grafana grafana-down
-grafana: ## M2-T11: Prometheus and Grafana in Docker for `ullm serve` on :8000; open http://127.0.0.1:3000/
+grafana: ## Prometheus and Grafana in Docker for `ullm serve` on :8000, or `ullm-router` on :8000 and replicas on :8001-8003; open http://127.0.0.1:3000/
 	$(COMPOSE) up -d
 
 grafana-down: ## Stop the Prometheus and Grafana containers

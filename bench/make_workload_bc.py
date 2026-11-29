@@ -1,12 +1,14 @@
 """Workloads B, shared prefix, and C, mixed (B2), from UltraChat, sized with uLLM's tokenizer.
 
-    uv run python -m bench.make_workload_bc    # writes bench/workloads/b.json and c.json
+    uv run python -m bench.make_workload_bc    # writes b.json, c.json and b-session.json
 
 B: every request has one system prompt of about 3,000 tokens, built from UltraChat answers,
 then a short UltraChat question of its own. C: short UltraChat questions, with one prompt of
 about 8,000 tokens at ``LONG_AT``, built from whole UltraChat turns. Both read the dialogues
 in file order, from the same pinned revision as workload A, and use no dialogue twice.
-Decision 0041 has the reasons.
+Decision 0041 has the reasons. ``b-session.json`` is B for benchmark sessions: B's system
+prompt with ``COUNT_B_SESSION`` questions drawn after C's, so b.json and c.json stay as
+M3-T8 recorded them (decision 0042).
 """
 
 import random
@@ -28,6 +30,7 @@ OUT = Path(__file__).resolve().parents[1] / "bench" / "workloads"
 SEED = 0
 COUNT_B = 64
 COUNT_C = 48
+COUNT_B_SESSION = 256  # 10 blocks of 24 at concurrency 8, as workload A gives (decision 0042)
 LONG_AT = 16  # after two waves at concurrency 8, so rows are decoding when it arrives
 SYSTEM_PROMPT = (3000, 3500)  # B's system prompt rendered alone
 SHORT_PROMPT = (20, 300)  # a question rendered alone
@@ -108,7 +111,8 @@ def _workload(name: str, requests: list[WorkloadRequest]) -> Workload:
     )
 
 
-def build() -> tuple[Workload, Workload]:
+def build() -> dict[str, Workload]:
+    """Each workload by the stem of its file."""
     from ullm.runner.mlx_runner import load_mlx  # MLX exists only on Apple Silicon
 
     _, tokenizer = load_mlx(DEFAULT_MODEL)
@@ -131,12 +135,26 @@ def build() -> tuple[Workload, Workload]:
     for i in range(COUNT_C):
         content = _long_prompt(tokenizer, source) if i == LONG_AT else next(questions)
         c.append(_request(tokenizer, f"c-{i:03d}", [{"role": "user", "content": content}], rng))
-    return _workload("B", b), _workload("C", c)
+
+    b_session = [
+        _request(
+            tokenizer,
+            f"b-{COUNT_B + i:03d}",
+            [{"role": "system", "content": system}, {"role": "user", "content": next(questions)}],
+            rng,
+        )
+        for i in range(COUNT_B_SESSION)
+    ]
+    return {
+        "b": _workload("B", b),
+        "c": _workload("C", c),
+        "b-session": _workload("B", b_session),
+    }
 
 
 def main() -> int:
-    for workload in build():
-        path = OUT / f"{workload.name.lower()}.json"
+    for stem, workload in build().items():
+        path = OUT / f"{stem}.json"
         path.write_text(workload.model_dump_json(indent=1) + "\n")
         lengths = sorted(r.prompt_tokens for r in workload.requests)
         print(

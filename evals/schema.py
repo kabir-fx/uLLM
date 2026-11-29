@@ -75,3 +75,19 @@ class EvalResult(Frozen):
     perplexity: Perplexity
     exact_match: ExactMatch
     tool_calls: None = None  # tool-call validity (Q6) arrives with M6-T2
+
+
+class GateSetup(Frozen):
+    """What a CI gate run asked, and of which model (Q7, decision 0043)."""
+
+    model: str  # a key of ullm.models.MODELS
+    items: tuple[int, ...]  # GSM8K indices, in the order asked
+    datasets: dict[str, str]
+    prompt_suffix: str
+    max_tokens: int
+    chat_template_kwargs: dict[str, bool]
+
+
+class GateResult(Frozen):
+    setup: GateSetup
+    exact_match: ExactMatch

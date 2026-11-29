@@ -1,6 +1,8 @@
 """KV memory from a recording (decision 0042): each row's context, E8's waste in the pool,
 and the working tensor's padding, checked against each step's own KV token count."""
 
+from typing import Literal
+
 import pytest
 from bench.memory import DecodeMoment, PoolMoment, walk
 
@@ -11,11 +13,11 @@ def _arrived(rid: str, prompt: int) -> ev.ReqArrived:
     return ev.ReqArrived(t=0, rid=rid, prompt_tokens=prompt, max_tokens=100)
 
 
-def _step(kind: str, rids: list[str], tokens: int, kv: int) -> ev.Step:
+def _step(kind: Literal["prefill", "decode"], rids: list[str], tokens: int, kv: int) -> ev.Step:
     return ev.Step(
         t=1,
         n=1,
-        kind=kind,  # type: ignore[arg-type]
+        kind=kind,
         rids=rids,
         tokens=tokens,
         ms=1,

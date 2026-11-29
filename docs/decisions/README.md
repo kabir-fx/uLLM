@@ -35,6 +35,7 @@ One short file per design decision, numbered in order (roadmap 3.3). A decision 
 | [0034](0034-kv-store.md) | KV store (E9): C3 v2 plans carry each sequence's block table and `release` names the freed blocks; the scheduler owns the `BlockManager`; `BlockKV` (layout B) by default, `ContiguousKV` (E7) as the reference; block output equals contiguous output | M3-T3 |
 | [0035](0035-block-admission.md) | Admission by reserved blocks (`ceil((prompt + max_tokens) / block_size)` each) beside 0020's padded bound until M3-T6; a pool from `--kv-pool-gib` and `RunnerInfo.kv_bytes_per_token`, by default `max_kv_slots` tokens; `kv_blocks{state}`, `kv_waste_ratio`, `kv_max_concurrent_seqs`; a KV usage panel | M3-T4 |
 | [0036](0036-eval-harness.md) | Eval harness (Q5): GSM8K's first 200 test items scored by exact match through `ullm serve`, one request at a time, greedy, thinking off; WikiText-2 raw test perplexity on the weights in 1,024-token windows; datasets copied byte for byte and hash-checked; tool calls left to M6-T2 | M4-T1 |
+| [0037](0037-quantization-table.md) | Quantization trade-off table (Q5): `evals.table` builds the README's Quantization section from one bf16, 8-bit and 4-bit run each, refusing runs off AC power, with Low Power Mode on or unknown, from a dirty tree, or on different setups; exact match with its binomial error; speed and memory from the eval run, not B5; `make evals-quant` runs outside the tree | M4-T2 |
 
 ## Template
 

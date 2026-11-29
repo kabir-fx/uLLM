@@ -6,7 +6,7 @@ import json
 import logging
 import re
 import time
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field
 from functools import partial
@@ -37,10 +37,15 @@ from ullm.server.schemas import (
     Choice,
     ChunkChoice,
     Delta,
+    FinishReason,
+    FunctionCalled,
     ModelCard,
     ModelList,
+    ToolCallDelta,
+    ToolCallOut,
     Usage,
 )
+from ullm.server.tools import Malformed, Piece, ToolCall, ToolCallParser, ToolOutcome
 from ullm.telemetry import trace
 from ullm.telemetry.bus import Bus, Hub, TelemetryClock
 from ullm.telemetry.metrics import Metrics
@@ -206,7 +211,15 @@ def create_app(
         except Unavailable as e:
             raise _unavailable(e.why) from None
 
-        return _Reply(stream, req.model, streamed=req.stream, include_usage=req.include_usage)
+        specs = req.tool_specs
+        return _Reply(
+            stream,
+            req.model,
+            streamed=req.stream,
+            include_usage=req.include_usage,
+            parser=None if specs is None else ToolCallParser(specs),
+            count=metrics.tool_call,
+        )
 
     return app
 
@@ -264,7 +277,14 @@ class _Reply(Response):
     make one (decision 0011)."""
 
     def __init__(
-        self, stream: RequestStream, model: str, *, streamed: bool, include_usage: bool
+        self,
+        stream: RequestStream,
+        model: str,
+        *,
+        streamed: bool,
+        include_usage: bool,
+        parser: ToolCallParser | None,
+        count: Callable[[ToolOutcome], None],
     ) -> None:
         super().__init__()
         self._stream = stream
@@ -273,6 +293,39 @@ class _Reply(Response):
         self._created = int(time.time())
         self._model = model
         self._include_usage = include_usage
+        self._parser = parser
+        self._count = count
+        self._calls = 0
+
+    def _text(self, text: str, *, last: bool = False) -> list[str | ToolCallDelta]:
+        """The engine's text as content and calls. With no parser, the text as it came."""
+        if self._parser is None:
+            return [text] if text else []
+        pieces = self._parser.feed(text)
+        if last:
+            pieces += self._parser.end()
+        return [self._read(piece) for piece in pieces]
+
+    def _read(self, piece: Piece) -> str | ToolCallDelta:
+        match piece:
+            case str():
+                return piece
+            case Malformed(text=text, reason=reason):
+                self._count(reason)
+                return text
+            case ToolCall(name=name, arguments=arguments):
+                self._count("ok")
+                call = ToolCallDelta(
+                    index=self._calls,
+                    id=f"call_{self._stream.rid}_{self._calls}",
+                    function=FunctionCalled(name=name, arguments=arguments),
+                )
+                self._calls += 1
+                return call
+
+    def _reason(self, engine: Literal["stop", "length"]) -> FinishReason:
+        # The engine saw only its end token; the reply's reason is the server's (0009).
+        return "tool_calls" if self._calls and engine == "stop" else engine
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         async with self._stream, anyio.create_task_group() as tasks:
@@ -287,23 +340,27 @@ class _Reply(Response):
             tasks.cancel_scope.cancel()
 
     async def _write_json(self, scope: Scope, receive: Receive, send: Send) -> None:
-        text: list[str] = []
+        read: list[str | ToolCallDelta] = []
         async for out in self._stream:
             match out:
                 case EngineDelta(text=piece):
-                    text.append(piece)
+                    read += self._text(piece)
                 case Finished(text=piece, reason=reason) as done:
-                    text.append(piece)
+                    read += self._text(piece, last=True)
+                    text = "".join(p for p in read if isinstance(p, str))
+                    calls = [
+                        ToolCallOut(id=p.id, function=p.function)
+                        for p in read
+                        if isinstance(p, ToolCallDelta)
+                    ]
+                    message = AssistantMessage(
+                        content=None if calls and not text else text, tool_calls=calls
+                    )
                     reply = ChatCompletion(
                         id=self._id,
                         created=self._created,
                         model=self._model,
-                        choices=[
-                            Choice(
-                                message=AssistantMessage(content="".join(text)),
-                                finish_reason=reason,
-                            )
-                        ],
+                        choices=[Choice(message=message, finish_reason=self._reason(reason))],
                         usage=_usage(done),
                     )
                     await JSONResponse(reply.model_dump(mode="json"))(scope, receive, send)
@@ -330,10 +387,17 @@ class _Reply(Response):
         async for out in self._stream:
             match out:
                 case EngineDelta(text=piece):
-                    chunk = self._chunk(Delta(content=piece))
-                    await event(chunk.model_dump_json(exclude_none=True))
+                    for read in self._text(piece):
+                        await event(self._chunk(_delta(read)).model_dump_json(exclude_none=True))
                 case Finished(text=piece, reason=reason) as done:
-                    last = self._chunk(Delta(content=piece or None), reason)
+                    reads = self._text(piece, last=True)
+                    # Trailing content rides on the finish event, as it did before A2.
+                    tail = reads[-1] if reads and isinstance(reads[-1], str) else None
+                    if tail is not None:
+                        reads.pop()
+                    for read in reads:
+                        await event(self._chunk(_delta(read)).model_dump_json(exclude_none=True))
+                    last = self._chunk(Delta(content=tail), self._reason(reason))
                     await event(last.model_dump_json(exclude_none=True))
                     if self._include_usage:
                         usage = ChatCompletionChunk(
@@ -350,7 +414,7 @@ class _Reply(Response):
         await send({"type": "http.response.body", "body": b"", "more_body": False})
 
     def _chunk(
-        self, delta: Delta, finish_reason: Literal["stop", "length"] | None = None
+        self, delta: Delta, finish_reason: FinishReason | None = None
     ) -> ChatCompletionChunk:
         return ChatCompletionChunk(
             id=self._id,
@@ -358,6 +422,10 @@ class _Reply(Response):
             model=self._model,
             choices=[ChunkChoice(delta=delta, finish_reason=finish_reason)],
         )
+
+
+def _delta(read: str | ToolCallDelta) -> Delta:
+    return Delta(content=read) if isinstance(read, str) else Delta(tool_calls=[read])
 
 
 def _usage(done: Finished) -> Usage:

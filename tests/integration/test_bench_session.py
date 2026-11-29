@@ -2,6 +2,7 @@
 both server modes; each gate discards a session that breaks it; a session that breaks B5 never
 starts (decision 0016). The machine is faked: power, swap, footprints and the clock log."""
 
+import dataclasses
 import json
 import plistlib
 import shutil
@@ -696,7 +697,12 @@ def test_an_in_order_session_sends_the_workload_whole_and_warms_up_from_another(
     assert len(measured) == 3 * 3 * 4
     report = stall.report(session)
     assert "The long prompt is `t-3`" in report
-    assert report.count("| other | 3 |") == 1
+    # Decision 0016: one row per regime, and a Transition block in none.
+    regimes = {0: Regime.PEAK, 1: Regime.TRANSITION, 2: Regime.SUSTAINED}
+    report = stall.report(dataclasses.replace(session, regimes=regimes))
+    assert report.count("| other | Peak | 1 |") == 1
+    assert report.count("| other | Sustained | 1 |") == 1
+    assert "| other | Transition |" not in report
 
 
 def test_the_baseline_and_its_twin_record_apart_through_the_name(

@@ -1,9 +1,14 @@
 """Workload C's stall: the longest gap of the rows that decode while the long prompt waits
 for its first chunk, and their usual gap outside it (decision 0042)."""
 
+from pathlib import Path
+
 import pytest
 from bench.schema import Sent, Usage
-from bench.stall import Stall, stall
+from bench.stall import Stall, long_prefill, stall
+
+from ullm.telemetry import events as ev
+from ullm.telemetry.trace import frames_from, write
 
 
 def _sent(rid: str, sent_ms: float, chunks: list[float]) -> Sent:
@@ -52,3 +57,40 @@ def test_with_no_decoder_there_is_no_gap() -> None:
 def test_a_long_prompt_with_no_chunk_is_refused() -> None:
     with pytest.raises(ValueError, match="no chunk"):
         stall([_sent("long", 0, [])], "long")
+
+
+def _prefill(t: float, ms: float, tokens: int) -> ev.Step:
+    return ev.Step(
+        t=t,
+        n=0,
+        kind="prefill",
+        rids=["r"],
+        tokens=tokens,
+        ms=ms,
+        waiting=0,
+        running=1,
+        kv_tokens=tokens,
+    )
+
+
+def test_the_long_prefill_is_the_largest_step_that_starts_and_ends_in_the_span(
+    tmp_path: Path,
+) -> None:
+    hello = ev.Hello(
+        t=0,
+        replica="r",
+        model="m",
+        source="engine",
+        version="0",
+        commit=None,
+        epoch_unix_ms=1_000_000,
+        limits=ev.Limits(max_num_seqs=16, max_prefill_tokens=4096, max_model_len=4096),
+        kv=ev.KvInfo(),
+        machine=None,
+    )
+    # The span runs from t = 1000 to 2000: the warm-up's 900-token step started before it.
+    steps = [_prefill(1050, 100, 900), _prefill(1500, 200, 800), _prefill(1900, 50, 100)]
+    path = tmp_path / "ullm-0.jsonl.gz"
+    write(path, frames_from([hello, *steps], "r"))
+    assert long_prefill(path, 1001.0, 1002.0) == steps[1]
+    assert long_prefill(path, 1003.0, 1004.0) is None

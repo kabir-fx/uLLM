@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 
-from bench.analysis import Session, load_session
+from bench.analysis import REGIMES, Session, load_session
 from bench.schema import Sent
 
 from ullm.telemetry import events as ev
@@ -93,12 +93,12 @@ def report(session: Session) -> str:
         "A decoder is a row with a gap between two stream chunks that overlaps the long "
         "prompt's wait, from its send to its first chunk. Its stall is the longest such gap. "
         "The usual gap is the decoders' median gap outside the wait. Chunks, not tokens: "
-        "the detokenizer can hold a token back. Each cell is the median over blocks "
-        "[lowest, highest]; times in ms.",
+        "the detokenizer can hold a token back. Each cell is the median over a regime's blocks "
+        "[lowest, highest]; times in ms. Transition blocks are in no summary row.",
         "",
-        "| Engine | Blocks | Long prompt TTFT | Decoders | Longest decoder gap | Usual gap "
-        "| Long prefill step |",
-        "|---|---|---|---|---|---|---|",
+        "| Engine | Regime | Blocks | Long prompt TTFT | Decoders | Longest decoder gap "
+        "| Usual gap | Long prefill step |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     per_block = [
         "| Block | Regime | Engine | Long prompt TTFT | Decoders | Longest gap "
@@ -106,7 +106,7 @@ def report(session: Session) -> str:
         "|---|---|---|---|---|---|---|---|",
     ]
     for spec in g.servers_in_order:
-        stalls, steps = [], []
+        by_regime: dict[str, list[tuple[Stall, ev.Step | None]]] = {}
         for b in blocks:
             sent = [r.sent for r in session.measured(spec.name, [b])]
             if not sent:
@@ -126,20 +126,25 @@ def report(session: Session) -> str:
                 if recording.exists()
                 else None
             )
-            stalls.append(s)
-            steps.append(step)
+            by_regime.setdefault(regime, []).append((s, step))
             step_cell = "n/a" if step is None else f"{step.ms:.0f}"
             per_block.append(
                 f"| {b} | {regime} | {spec.name} | {s.long_ttft_ms:.0f} | {s.decoders} "
                 f"| {_spread([s.longest_gap_ms])} | {_spread([s.usual_gap_ms])} | {step_cell} |"
             )
-        lines.append(
-            f"| {spec.name} | {len(stalls)} | {_spread([s.long_ttft_ms for s in stalls])} "
-            f"| {_spread([float(s.decoders) for s in stalls])} "
-            f"| {_spread([s.longest_gap_ms for s in stalls])} "
-            f"| {_spread([s.usual_gap_ms for s in stalls])} "
-            f"| {_spread([None if p is None else p.ms for p in steps])} |"
-        )
+        for regime in (r.value for r in REGIMES):
+            rows = by_regime.get(regime, [])
+            if not rows:
+                continue
+            stalls = [s for s, _ in rows]
+            lines.append(
+                f"| {spec.name} | {regime} | {len(rows)} "
+                f"| {_spread([s.long_ttft_ms for s in stalls])} "
+                f"| {_spread([float(s.decoders) for s in stalls])} "
+                f"| {_spread([s.longest_gap_ms for s in stalls])} "
+                f"| {_spread([s.usual_gap_ms for s in stalls])} "
+                f"| {_spread([None if p is None else p.ms for _, p in rows])} |"
+            )
     return "\n".join([*lines, "", "## Each block", "", *per_block, ""])
 
 

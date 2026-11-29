@@ -66,7 +66,7 @@ func (m *Router) Render(w io.Writer) {
 	}
 	family("ullm_router_retries_total", "counter", "Requests sent again to another replica before the first byte.")
 	fmt.Fprintf(w, "ullm_router_retries_total %d\n", m.retries.Load())
-	family("ullm_router_upstream_errors_total", "counter", "Replies from each replica that failed after the router committed them.")
+	family("ullm_router_upstream_errors_total", "counter", "Requests to each replica that failed: a refused dial, no reply, or a reply cut short.")
 	byReplica("ullm_router_upstream_errors_total", func(r *routing.Replica) uint64 { return m.replicas[r].upstreamErrors.Load() })
 	family("ullm_router_no_replica_total", "counter", "Requests refused because no healthy replica was left to try.")
 	fmt.Fprintf(w, "ullm_router_no_replica_total %d\n", m.noReplica.Load())

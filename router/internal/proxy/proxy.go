@@ -1,0 +1,200 @@
+// Package proxy forwards OpenAI requests to a replica and streams the reply back (R1,
+// decision 0044). A request is retried on another replica only while the client has
+// seen nothing: after a refused dial or a 503.
+package proxy
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/kabir-fx/uLLM/router/internal/metrics"
+	"github.com/kabir-fx/uLLM/router/internal/routing"
+)
+
+// MaxBody bounds the request body the router holds for a retry. The engine's own cap for
+// Qwen3-0.6B is 5,963,776 bytes (decision 0044), so the engine's stays the one that decides.
+const MaxBody = 8 << 20
+
+// ReplicaHeader names the replica that served a reply.
+const ReplicaHeader = "X-Ullm-Replica"
+
+type Timeouts struct {
+	Connect   time.Duration
+	FirstByte time.Duration // until the reply's headers
+	Gap       time.Duration // between two reads of the reply's body
+}
+
+// DefaultTimeouts are R1's starting values. No total timeout: a long answer is not a failure.
+var DefaultTimeouts = Timeouts{Connect: time.Second, FirstByte: 30 * time.Second, Gap: 30 * time.Second}
+
+// Hop-by-hop headers (RFC 9110, 7.6.1) belong to one connection and are not forwarded.
+var hopByHop = []string{
+	"Connection", "Keep-Alive", "Proxy-Authenticate", "Proxy-Authorization",
+	"Proxy-Connection", "Te", "Trailer", "Transfer-Encoding", "Upgrade",
+}
+
+type handler struct {
+	pool    *routing.Pool
+	metrics *metrics.Router
+	client  *http.Client
+	gap     time.Duration
+}
+
+func New(pool *routing.Pool, m *metrics.Router, t Timeouts) http.Handler {
+	transport := &http.Transport{
+		DialContext:           (&net.Dialer{Timeout: t.Connect}).DialContext,
+		ResponseHeaderTimeout: t.FirstByte,
+		DisableCompression:    true,
+		MaxIdleConnsPerHost:   64,
+	}
+	return &handler{pool: pool, metrics: m, client: &http.Client{Transport: transport}, gap: t.Gap}
+}
+
+func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBody))
+	if err != nil {
+		writeError(w, 400, "invalid_request_error", "invalid_value",
+			fmt.Sprintf("the request body is over %d bytes", MaxBody))
+		return
+	}
+	var tried []*routing.Replica
+	var busy *http.Response // the last 503, sent to the client when no replica is left
+	for {
+		rep, ok := h.pool.Pick(tried)
+		if !ok {
+			if busy != nil {
+				h.stream(w, r, tried[len(tried)-1], busy, func() {})
+				return
+			}
+			h.metrics.NoReplica()
+			w.Header().Set("Retry-After", "1")
+			writeError(w, 503, "server_error", "no_replica", "no healthy replica")
+			return
+		}
+		h.metrics.Decided(metrics.RoundRobin)
+		if len(tried) > 0 {
+			h.metrics.Retried()
+		}
+		tried = append(tried, rep)
+		done := rep.Begin()
+
+		ctx, cancel := context.WithCancel(r.Context())
+		resp, err := h.send(ctx, rep, r, body)
+		switch {
+		case err != nil && isDial(err):
+			h.metrics.UpstreamError(rep)
+		case err != nil:
+			if r.Context().Err() == nil {
+				h.metrics.UpstreamError(rep)
+				writeError(w, 502, "server_error", "upstream_error", "the replica failed before replying")
+			}
+			cancel()
+			done()
+			return
+		case resp.StatusCode == http.StatusServiceUnavailable:
+			busy = drained(resp)
+		default:
+			h.stream(w, r, rep, resp, cancel)
+			cancel()
+			done()
+			return
+		}
+		cancel()
+		done()
+	}
+}
+
+func (h *handler) send(ctx context.Context, rep *routing.Replica, in *http.Request, body []byte) (*http.Response, error) {
+	out, err := http.NewRequestWithContext(ctx, in.Method, "http://"+rep.Addr+in.URL.RequestURI(), bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	out.Header = in.Header.Clone()
+	for _, name := range hopByHop {
+		out.Header.Del(name)
+	}
+	return h.client.Do(out)
+}
+
+// stream commits the reply, after which no retry is possible, and copies it, flushing each read. A read that fails, or that waits longer
+// than the gap, ends an SSE reply with an error event, as the engine ends a failed one.
+func (h *handler) stream(w http.ResponseWriter, r *http.Request, rep *routing.Replica, resp *http.Response, cancel context.CancelFunc) {
+	defer resp.Body.Close()
+	for name, values := range resp.Header {
+		w.Header()[name] = values
+	}
+	for _, name := range hopByHop {
+		w.Header().Del(name)
+	}
+	w.Header().Set(ReplicaHeader, rep.Addr)
+	w.WriteHeader(resp.StatusCode)
+	h.metrics.Committed(rep)
+	flusher, _ := w.(http.Flusher)
+
+	gap := time.AfterFunc(h.gap, cancel)
+	defer gap.Stop()
+	buf := make([]byte, 32<<10)
+	for {
+		n, err := resp.Body.Read(buf)
+		gap.Stop() // the gap times the replica, not a slow client
+		if n > 0 {
+			if _, werr := w.Write(buf[:n]); werr != nil {
+				return // the client left; its context cancels the upstream request
+			}
+			if flusher != nil {
+				flusher.Flush()
+			}
+		}
+		if err == io.EOF {
+			return
+		}
+		if err != nil {
+			if r.Context().Err() != nil {
+				return
+			}
+			h.metrics.UpstreamError(rep)
+			if strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
+				fmt.Fprintf(w, "data: %s\n\n", errorBody("server_error", "upstream_error", "the replica failed mid-reply"))
+				if flusher != nil {
+					flusher.Flush()
+				}
+			}
+			return
+		}
+		gap.Reset(h.gap)
+	}
+}
+
+// drained reads a small reply whole, so its connection can be reused and the reply sent later.
+func drained(resp *http.Response) *http.Response {
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	resp.Body = io.NopCloser(bytes.NewReader(body))
+	return resp
+}
+
+func isDial(err error) bool {
+	var op *net.OpError
+	return errors.As(err, &op) && op.Op == "dial"
+}
+
+func errorBody(kind, code, message string) []byte {
+	b, _ := json.Marshal(map[string]any{
+		"error": map[string]any{"message": message, "type": kind, "param": nil, "code": code},
+	})
+	return b
+}
+
+func writeError(w http.ResponseWriter, status int, kind, code, message string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_, _ = w.Write(errorBody(kind, code, message))
+}

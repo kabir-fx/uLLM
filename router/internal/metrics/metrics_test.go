@@ -36,7 +36,7 @@ ullm_router_routing_decisions_total{kind="round-robin"} 1
 # HELP ullm_router_retries_total Requests sent again to another replica before the first byte.
 # TYPE ullm_router_retries_total counter
 ullm_router_retries_total 1
-# HELP ullm_router_upstream_errors_total Replies from each replica that failed after the router committed them.
+# HELP ullm_router_upstream_errors_total Requests to each replica that failed: a refused dial, no reply, or a reply cut short.
 # TYPE ullm_router_upstream_errors_total counter
 ullm_router_upstream_errors_total{replica="127.0.0.1:8001"} 0
 ullm_router_upstream_errors_total{replica="127.0.0.1:8002"} 1

@@ -30,7 +30,7 @@
 9. **Metrics** on the router's `GET /metrics`, prefix `ullm_router_`, no histograms yet:
    - `ullm_router_requests_total{replica}`: replies committed from that replica.
    - `ullm_router_routing_decisions_total{kind}`: `kind="round-robin"` only until M5-T2 and M5-T3.
-   - `ullm_router_retries_total`, `ullm_router_upstream_errors_total{replica}`, `ullm_router_no_replica_total`.
+   - `ullm_router_retries_total`: picks after the first for one request. `ullm_router_upstream_errors_total{replica}`: a refused dial, a failure before the reply, or a reply cut short. A client that leaves is not counted. `ullm_router_no_replica_total`: 503 `no_replica` answers.
    - Gauges from the `Pool`: `ullm_router_replica_healthy{replica}`, `ullm_router_in_flight{replica}`.
    - `breaker_state` comes with the breaker in M5-T2, and `rate_limited_total` with R10.
    The replica label is its address: three values, no request IDs (rule 6).

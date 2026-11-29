@@ -1,0 +1,409 @@
+package proxy
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/kabir-fx/uLLM/router/internal/metrics"
+	"github.com/kabir-fx/uLLM/router/internal/routing"
+)
+
+var short = Timeouts{Connect: time.Second, FirstByte: 2 * time.Second, Gap: 200 * time.Millisecond}
+
+type upstream struct {
+	addr string
+	hits atomic.Int64
+}
+
+// serve starts a replica that counts its requests and answers with h.
+func serve(t *testing.T, h http.HandlerFunc) *upstream {
+	t.Helper()
+	u := &upstream{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u.hits.Add(1)
+		h(w, r)
+	}))
+	t.Cleanup(srv.Close)
+	u.addr = strings.TrimPrefix(srv.URL, "http://")
+	return u
+}
+
+// refused is an address where nothing listens: a dial there fails at once.
+func refused(t *testing.T) *upstream {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	l.Close()
+	return &upstream{addr: addr}
+}
+
+type router struct {
+	url     string
+	metrics *metrics.Router
+	pool    *routing.Pool
+}
+
+// route starts the proxy in front of the upstreams, all healthy, picked in this order.
+func route(t *testing.T, ups ...*upstream) *router {
+	t.Helper()
+	var addrs []string
+	for _, u := range ups {
+		addrs = append(addrs, u.addr)
+	}
+	pool := routing.NewPool(addrs)
+	for _, r := range pool.Replicas() {
+		r.SetHealthy(true)
+	}
+	m := metrics.New(pool)
+	srv := httptest.NewServer(New(pool, m, short))
+	t.Cleanup(srv.Close)
+	return &router{url: srv.URL, metrics: m, pool: pool}
+}
+
+func (r *router) value(t *testing.T, series string) int {
+	t.Helper()
+	var out strings.Builder
+	r.metrics.Render(&out)
+	m := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(series) + ` (\d+)$`).FindStringSubmatch(out.String())
+	if m == nil {
+		t.Fatalf("no series %s in\n%s", series, out.String())
+	}
+	v, _ := strconv.Atoi(m[1])
+	return v
+}
+
+func post(t *testing.T, url, body string) *http.Response {
+	t.Helper()
+	resp, err := http.Post(url+"/v1/chat/completions", "application/json", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { resp.Body.Close() })
+	return resp
+}
+
+func read(t *testing.T, resp *http.Response) string {
+	t.Helper()
+	b, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+type apiError struct {
+	Error struct {
+		Message string  `json:"message"`
+		Type    string  `json:"type"`
+		Param   *string `json:"param"`
+		Code    string  `json:"code"`
+	} `json:"error"`
+}
+
+func decodeError(t *testing.T, text string) apiError {
+	t.Helper()
+	var e apiError
+	if err := json.Unmarshal([]byte(text), &e); err != nil {
+		t.Fatalf("not an error body: %q", text)
+	}
+	return e
+}
+
+func TestForwardsTheRequestAndTheReply(t *testing.T) {
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Request-Id", "abc")
+		w.WriteHeader(201)
+		fmt.Fprintf(w, "%s %s %s %s %s", r.Method, r.URL.Path, r.Host, r.Header.Get("Traceparent"), body)
+	})
+	rt := route(t, up)
+	req, _ := http.NewRequest(http.MethodPost, rt.url+"/v1/chat/completions", strings.NewReader(`{"x":1}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Traceparent", "00-trace-span-01")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	want := fmt.Sprintf(`POST /v1/chat/completions %s 00-trace-span-01 {"x":1}`, up.addr)
+	if got := read(t, resp); got != want {
+		t.Fatalf("upstream saw %q, want %q", got, want)
+	}
+	if resp.StatusCode != 201 || resp.Header.Get("X-Request-Id") != "abc" {
+		t.Fatalf("status %d, headers %v", resp.StatusCode, resp.Header)
+	}
+	if resp.Header.Get("X-Ullm-Replica") != up.addr {
+		t.Fatalf("X-Ullm-Replica %q, want %q", resp.Header.Get("X-Ullm-Replica"), up.addr)
+	}
+	if rt.value(t, fmt.Sprintf(`ullm_router_requests_total{replica="%s"}`, up.addr)) != 1 {
+		t.Fatal("requests_total not counted")
+	}
+	if rt.value(t, `ullm_router_routing_decisions_total{kind="round-robin"}`) != 1 {
+		t.Fatal("routing decision not counted")
+	}
+}
+
+func TestFlushesEachChunkAsItArrives(t *testing.T) {
+	next := make(chan struct{})
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "data: one\n\n")
+		w.(http.Flusher).Flush()
+		<-next
+		fmt.Fprint(w, "data: [DONE]\n\n")
+	})
+	resp := post(t, route(t, up).url, "{}")
+	lines := bufio.NewReader(resp.Body)
+	got := make(chan string)
+	go func() {
+		line, _ := lines.ReadString('\n')
+		got <- line
+	}()
+	select {
+	case line := <-got:
+		if line != "data: one\n" {
+			t.Fatalf("first line %q", line)
+		}
+	case <-time.After(short.Gap / 2): // sooner than the gap timer, which flushes as it ends a reply
+		t.Fatal("the first chunk did not reach the client before the second was sent")
+	}
+	close(next)
+	rest, _ := io.ReadAll(lines)
+	if string(rest) != "\ndata: [DONE]\n\n" {
+		t.Fatalf("rest of the reply %q", rest)
+	}
+}
+
+func TestARefusedConnectionIsRetriedOnAnotherReplica(t *testing.T) {
+	dead := refused(t)
+	live := serve(t, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "ok") })
+	rt := route(t, dead, live)
+	resp := post(t, rt.url, "{}")
+	if read(t, resp) != "ok" || resp.Header.Get("X-Ullm-Replica") != live.addr {
+		t.Fatalf("status %d from %q", resp.StatusCode, resp.Header.Get("X-Ullm-Replica"))
+	}
+	if rt.value(t, "ullm_router_retries_total") != 1 {
+		t.Fatal("retry not counted")
+	}
+	if rt.value(t, fmt.Sprintf(`ullm_router_upstream_errors_total{replica="%s"}`, dead.addr)) != 1 {
+		t.Fatal("the refused dial is not an upstream error")
+	}
+}
+
+func TestA503IsRetriedOnAnotherReplica(t *testing.T) {
+	full := serve(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(503) })
+	live := serve(t, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "ok") })
+	rt := route(t, full, live)
+	resp := post(t, rt.url, `{"big":"body"}`)
+	if resp.StatusCode != 200 || read(t, resp) != "ok" {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+	if full.hits.Load() != 1 || live.hits.Load() != 1 {
+		t.Fatalf("hits %d and %d", full.hits.Load(), live.hits.Load())
+	}
+}
+
+func TestTheRetrySendsTheSameBody(t *testing.T) {
+	full := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.ReadAll(r.Body)
+		w.WriteHeader(503)
+	})
+	echo := serve(t, func(w http.ResponseWriter, r *http.Request) { _, _ = io.Copy(w, r.Body) })
+	if got := read(t, post(t, route(t, full, echo).url, `{"same":true}`)); got != `{"same":true}` {
+		t.Fatalf("the retry sent %q", got)
+	}
+}
+
+func TestWhenEveryReplicaAnswers503TheLastOneGoesToTheClient(t *testing.T) {
+	busy := func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Retry-After", "1")
+		w.WriteHeader(503)
+		fmt.Fprint(w, `{"error":"full"}`)
+	}
+	a, b := serve(t, busy), serve(t, busy)
+	rt := route(t, a, b)
+	resp := post(t, rt.url, "{}")
+	if resp.StatusCode != 503 || resp.Header.Get("Retry-After") != "1" || read(t, resp) != `{"error":"full"}` {
+		t.Fatalf("status %d, headers %v", resp.StatusCode, resp.Header)
+	}
+	if a.hits.Load() != 1 || b.hits.Load() != 1 {
+		t.Fatalf("hits %d and %d, want 1 each", a.hits.Load(), b.hits.Load())
+	}
+	if rt.value(t, "ullm_router_retries_total") != 1 {
+		t.Fatal("want one retry: the second replica")
+	}
+}
+
+func TestNoHealthyReplicaIs503(t *testing.T) {
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {})
+	rt := route(t, up)
+	rt.pool.Replicas()[0].SetHealthy(false)
+	resp := post(t, rt.url, "{}")
+	e := decodeError(t, read(t, resp))
+	if resp.StatusCode != 503 || resp.Header.Get("Retry-After") != "1" ||
+		e.Error.Code != "no_replica" || e.Error.Type != "server_error" {
+		t.Fatalf("status %d, %+v", resp.StatusCode, e)
+	}
+	if up.hits.Load() != 0 || rt.value(t, "ullm_router_no_replica_total") != 1 {
+		t.Fatal("sent to a down replica, or not counted")
+	}
+}
+
+func TestAResetAfterTheConnectionOpenedIs502AndNotRetried(t *testing.T) {
+	reset := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		conn, _, _ := w.(http.Hijacker).Hijack()
+		conn.(*net.TCPConn).SetLinger(0)
+		conn.Close()
+	})
+	other := serve(t, func(w http.ResponseWriter, r *http.Request) {})
+	rt := route(t, reset, other)
+	resp := post(t, rt.url, "{}")
+	e := decodeError(t, read(t, resp))
+	if resp.StatusCode != 502 || e.Error.Code != "upstream_error" || e.Error.Type != "server_error" {
+		t.Fatalf("status %d, %+v", resp.StatusCode, e)
+	}
+	if other.hits.Load() != 0 {
+		t.Fatal("retried after the engine could have started the request")
+	}
+}
+
+func sseFailure(t *testing.T, body string) {
+	t.Helper()
+	var events []string
+	for _, block := range strings.Split(strings.TrimSpace(body), "\n\n") {
+		events = append(events, strings.TrimPrefix(block, "data: "))
+	}
+	if events[0] != "one" {
+		t.Fatalf("lost the chunk before the failure: %q", body)
+	}
+	last := events[len(events)-1]
+	if strings.Contains(body, "[DONE]") || decodeError(t, last).Error.Code != "upstream_error" {
+		t.Fatalf("reply does not end with the error event: %q", body)
+	}
+}
+
+func TestAStreamThatBreaksEndsWithAnErrorEvent(t *testing.T) {
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "data: one\n\n")
+		w.(http.Flusher).Flush()
+		conn, _, _ := w.(http.Hijacker).Hijack()
+		conn.(*net.TCPConn).SetLinger(0)
+		conn.Close()
+	})
+	rt := route(t, up)
+	resp := post(t, rt.url, "{}")
+	sseFailure(t, read(t, resp))
+	if rt.value(t, fmt.Sprintf(`ullm_router_upstream_errors_total{replica="%s"}`, up.addr)) != 1 {
+		t.Fatal("upstream error not counted")
+	}
+}
+
+func TestAGapLongerThanTheTimeoutEndsTheStream(t *testing.T) {
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "data: one\n\n")
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	})
+	start := time.Now()
+	sseFailure(t, read(t, post(t, route(t, up).url, "{}")))
+	if took := time.Since(start); took > 2*time.Second {
+		t.Fatalf("took %v with a gap timeout of %v", took, short.Gap)
+	}
+}
+
+func TestSlowChunksWithinTheGapDoNotEndTheStream(t *testing.T) {
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		for range 4 {
+			fmt.Fprint(w, "data: x\n\n")
+			w.(http.Flusher).Flush()
+			time.Sleep(short.Gap / 2)
+		}
+		fmt.Fprint(w, "data: [DONE]\n\n")
+	})
+	if body := read(t, post(t, route(t, up).url, "{}")); !strings.HasSuffix(body, "data: [DONE]\n\n") {
+		t.Fatalf("reply %q", body)
+	}
+}
+
+func TestAClientThatLeavesCancelsTheUpstreamRequest(t *testing.T) {
+	cancelled := make(chan struct{})
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "data: one\n\n")
+		w.(http.Flusher).Flush()
+		select {
+		case <-r.Context().Done():
+			close(cancelled)
+		case <-time.After(5 * time.Second): // ends the test if the router never cancels
+		}
+	})
+	rt := route(t, up)
+	resp, err := http.Post(rt.url+"/v1/chat/completions", "application/json", strings.NewReader("{}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = bufio.NewReader(resp.Body).ReadString('\n')
+	resp.Body.Close()
+	select {
+	case <-cancelled:
+	case <-time.After(short.Gap / 2):
+		t.Fatal("the upstream request outlived its client")
+	}
+	deadline := time.Now().Add(time.Second)
+	for rt.pool.Replicas()[0].InFlight() != 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the request stays in flight")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if rt.value(t, fmt.Sprintf(`ullm_router_upstream_errors_total{replica="%s"}`, up.addr)) != 0 {
+		t.Fatal("a client that left is not the replica's error")
+	}
+}
+
+func TestABodyOverTheCapIs400(t *testing.T) {
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {})
+	resp := post(t, route(t, up).url, string(bytes.Repeat([]byte("x"), MaxBody+1)))
+	e := decodeError(t, read(t, resp))
+	if resp.StatusCode != 400 || e.Error.Code != "invalid_value" || e.Error.Type != "invalid_request_error" {
+		t.Fatalf("status %d, %+v", resp.StatusCode, e)
+	}
+	if up.hits.Load() != 0 {
+		t.Fatal("forwarded a body over the cap")
+	}
+}
+
+func TestInFlightCountsARequestUntilItsReplyEnds(t *testing.T) {
+	var rt *router
+	seen := make(chan int64, 1)
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		seen <- rt.pool.Replicas()[0].InFlight()
+	})
+	rt = route(t, up)
+	read(t, post(t, rt.url, "{}"))
+	if n := <-seen; n != 1 {
+		t.Fatalf("in flight %d while the replica answered, want 1", n)
+	}
+	if n := rt.pool.Replicas()[0].InFlight(); n != 0 {
+		t.Fatalf("in flight %d after the reply", n)
+	}
+}

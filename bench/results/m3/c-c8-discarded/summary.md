@@ -8,7 +8,7 @@
 
 - **Conditions**: passed. 1184 clock samples, 13 probes on AC.
 - **Liveness**: passed. 6 of 6 blocks, ended completed; 0 of 672 requests failed; 0 prompt lengths differ.
-- **Memory**: FAILED. swap grew 258 MB above the first probe's.
+- **Memory**: FAILED. swap grew 257.56 MB above the first probe's.
 - **Twin**: passed. Sustained 0.9769 (limit 0.03).
 
 ## Regimes

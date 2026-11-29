@@ -8,7 +8,7 @@
 
 - **Conditions**: passed. 5343 clock samples, 41 probes on AC.
 - **Liveness**: passed. 10 of 10 blocks, ended completed; 0 of 1280 requests failed; 0 prompt lengths differ.
-- **Memory**: FAILED. ullm-cache-off peaked at 12.84 GB, over 12.5; ullm-cache-off-twin peaked at 12.52 GB, over 12.5; swap grew 1206 MB above the first probe's.
+- **Memory**: FAILED. ullm-cache-off peaked at 12.84 GB, over 12.5; ullm-cache-off-twin peaked at 12.52 GB, over 12.5; swap grew 1206.13 MB above the first probe's.
 - **Twin**: passed. Sustained 1.0013 (limit 0.03).
 
 ## Regimes

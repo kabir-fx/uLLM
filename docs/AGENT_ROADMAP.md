@@ -614,7 +614,7 @@ A milestone is done when its gate passes. Tags: `[design]` needs approval before
 - [x] **M3-T6** Preemption; forced-preemption equivalence (E11).
 - [x] **M3-T7** Cache salt and the timing side-channel demonstration (E12).
 - [x] **M3-T8** `[B]` KV block grid; new recorded runs for workloads B and C (T5).
-- [ ] **M3-T9** Benchmarks: workload B with the cache on and off, workload C's stall, memory waste, the gather-tax report (B2, B3).
+- [x] **M3-T9** Benchmarks: workload B with the cache on and off, workload C's stall, memory waste, the gather-tax report (B2, B3).
 
 **Gate G3:** property tests and every equivalence variant green; prefix-cache effect on workload B committed; the layout decision recorded and explainable by the author.
 

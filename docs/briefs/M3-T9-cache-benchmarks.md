@@ -79,7 +79,7 @@ You can still change these before `/shiper`.
 
 ## Result
 
-**State:** built, not yet proven or reviewed. The full check comes before proof.
+**State:** DONE. Proof VERIFIED at `9280997`. Review READY at `375b9df`, with one later fix. `make ci` passes.
 
 Against the plan:
 - uLLM with the cache off is the baseline, not mlx-lm. mlx-lm ran out of GPU memory on C and, with its cache, on B (claim 57).
@@ -87,11 +87,19 @@ Against the plan:
 - C was DISCARDED once on 258 MB of swap. After a reboot it swapped 256 KB once. The swap gate now allows 1 MB (decision 0042, point 8), set after that run. C is VALID under it.
 - C's stall: 7 decoding rows go 7.2 s without a chunk behind one 7.0 s prefill (claim 54).
 
-Not proven: no proof or review has run yet. Nothing on B at concurrency 8 is claimed except the footprint.
+Bugs the review found, all fixed with a test that failed first:
+- `memory.md` counted the working tensor 256 slots too large at a multiple of 256 tokens.
+- `stall.md` and `memory.md` mixed Transition blocks into their rows.
+- `make bench-m3` stopped at the first DISCARDED session.
+- Claims 54, 55 and 57 misstated committed figures.
+- An in-order summary named a prompt count it did not use.
+- The hit rate and the max rows that B3 asks for were missing. They are now in `memory.md`.
+
+Not proven: a full `make bench-m3` run end to end. Its shell logic ran with a fake `uv` only. Nothing on B at concurrency 8 is claimed except the footprint.
 
 Passes on: E13 (chunked prefill) has a measured stall to remove. Layout B's working tensor doubles the KV with the cache off and pads C to 63%.
 
 Read these yourself:
 - `bench/analysis.py`, `_memory_gate`: the 1 MB swap limit.
-- `bench/memory.py`, `walk`: each row's context, checked against `kv_tokens`.
+- `bench/memory.py`, `walk`: the working tensor's capacity, against `src/ullm/runner/kv/batch.py`.
 - `bench/stall.py`, `stall`: which gaps count as overlapping the long prompt's wait.

@@ -41,6 +41,7 @@ One short file per design decision, numbered in order (roadmap 3.3). A decision 
 | [0040](0040-quantization-table.md) | Quantization trade-off table (Q5): `evals.table` builds the README's Quantization section from one bf16, 8-bit and 4-bit run each, refusing runs off AC power, with Low Power Mode on or unknown, from a dirty tree, or on different setups; exact match with its binomial error; speed and memory from the eval run, not B5; `make evals-quant` runs outside the tree | M4-T2 |
 | [0041](0041-kv-block-grid.md) | KV block grid (T5): `BlockManager.states` gives C2's bytes; the engine emits `kv.snapshot` at most 15 a second, only on a change, and at once when it goes idle; `max_num_seqs` at most 253; the terminal grid with hover and selection; workloads B and C from UltraChat; `make kv-grid-runs` records both, and B is the hosted default | M3-T8 |
 | [0042](0042-cache-benchmarks.md) | M3 benchmarks (B2, B3): `b-session.json`; in-order plans for C; uLLM with the cache off as baseline, mlx-lm attempts apart; `bench.stall` and `bench.memory`; swap may grow 1 MB, amending 0016; `make bench-m3`, `make bench-m3-rest`; the gather tax at workload shapes | M3-T9 |
+| [0043](0043-tool-calling.md) | Tool calling (A2): the server parses `<tool_call>` blocks from the reply text with `ToolCallParser`, the same for any split and for both reply modes; the engine does not change; broken blocks are content, counted in `ullm_tool_calls_total{outcome}`; `required`, named tools and `strict` wait for A3 | M6-T1 |
 
 ## Template
 

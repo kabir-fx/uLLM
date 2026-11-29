@@ -12,7 +12,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from bench.analysis import Session, load_session
+from bench.analysis import REGIMES, Session, load_session
 from bench.regimes import ChunkSpan
 
 from ullm.telemetry import events as ev
@@ -165,32 +165,41 @@ def report(session: Session, bytes_per_token: int) -> str:
         "a memory reading. The peak footprint is measured: `phys_footprint_peak` after each "
         "chunk, weights and everything else included. The prefix hit rate is the prompt "
         "tokens the cache served over all prompt tokens, for requests admitted in the span; "
-        "max rows is the most rows in one decode step.",
+        "max rows is the most rows in one decode step. One row per regime: Transition blocks "
+        "are in no row (decision 0016).",
         "",
-        "| Engine | Blocks | E8 waste p50, max | Padding p50, max | Store GiB | "
+        "| Engine | Regime | Blocks | E8 waste p50, max | Padding p50, max | Store GiB | "
         "Working tensor GiB | Peak footprint GiB, max | Prefix hit rate | Max rows |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for spec in g.servers_in_order:
-        chunks = [
-            chunk_memory(session.path / f"{spec.name}-{b}.jsonl.gz", span)
-            for (b, name), span in sorted(session.spans.items())
-            if name == spec.name and (session.path / f"{spec.name}-{b}.jsonl.gz").exists()
-        ]
-        if not chunks:
-            continue
-        peaks = [p.peak_bytes for p in session.probes if p.engine == spec.name and p.peak_bytes]
-        peak = f"{max(peaks) / GIB:.2f}" if peaks else "n/a"
-        prompt = sum(c.prompt_tokens for c in chunks)
-        hits = f"{sum(c.cached_tokens for c in chunks) / prompt:.2%}" if prompt else "n/a"
-        lines.append(
-            f"| {spec.name} | {len(chunks)} "
-            f"| {_p50_max([w for c in chunks for w in c.waste])} "
-            f"| {_p50_max([x for c in chunks for x in c.padding])} "
-            f"| {_gib([c.store_slots for c in chunks], bytes_per_token)} "
-            f"| {_gib([c.working_slots for c in chunks], bytes_per_token)} | {peak} | {hits} "
-            f"| {max(c.max_rows for c in chunks)} |"
-        )
+        for regime in REGIMES:
+            blocks = {b for b, r in session.regimes.items() if r is regime}
+            chunks = [
+                chunk_memory(session.path / f"{spec.name}-{b}.jsonl.gz", span)
+                for (b, name), span in sorted(session.spans.items())
+                if name == spec.name
+                and b in blocks
+                and (session.path / f"{spec.name}-{b}.jsonl.gz").exists()
+            ]
+            if not chunks:
+                continue
+            peaks = [
+                p.peak_bytes
+                for p in session.probes
+                if p.engine == spec.name and p.block in blocks and p.peak_bytes
+            ]
+            peak = f"{max(peaks) / GIB:.2f}" if peaks else "n/a"
+            prompt = sum(c.prompt_tokens for c in chunks)
+            hits = f"{sum(c.cached_tokens for c in chunks) / prompt:.2%}" if prompt else "n/a"
+            lines.append(
+                f"| {spec.name} | {regime.value} | {len(chunks)} "
+                f"| {_p50_max([w for c in chunks for w in c.waste])} "
+                f"| {_p50_max([x for c in chunks for x in c.padding])} "
+                f"| {_gib([c.store_slots for c in chunks], bytes_per_token)} "
+                f"| {_gib([c.working_slots for c in chunks], bytes_per_token)} | {peak} | {hits} "
+                f"| {max(c.max_rows for c in chunks)} |"
+            )
     return "\n".join([*lines, ""])
 
 

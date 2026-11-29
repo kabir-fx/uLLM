@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 import pytest
-from bench import analysis, conditions, schema, stall, steps
+from bench import analysis, conditions, memory, schema, stall, steps
 from bench.analysis import _twin_gate
 from bench.paired import Estimate
 from bench.regimes import Regime
@@ -727,6 +727,12 @@ def test_the_baseline_and_its_twin_record_apart_through_the_name(
         frames = list(iter_frames(out / f"{name}-0.jsonl.gz"))
         assert check_trace(frames).problems == []
         assert len([e for f in frames for e in f.events if isinstance(e, ReqArrived)]) == 3
+    # The memory report, like every table, leaves Transition blocks out (decision 0016).
+    session = analysis.load_session(out)
+    kept = memory.report(dataclasses.replace(session, regimes={0: Regime.SUSTAINED}), 1)
+    assert "| base | Sustained | 1 |" in kept
+    dropped = memory.report(dataclasses.replace(session, regimes={0: Regime.TRANSITION}), 1)
+    assert "| base |" not in dropped
 
 
 def test_the_stall_report_names_a_chunk_whose_requests_failed(tmp_path: Path, machine: int) -> None:

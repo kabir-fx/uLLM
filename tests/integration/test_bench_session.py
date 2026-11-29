@@ -714,3 +714,17 @@ def test_the_baseline_and_its_twin_record_apart_through_the_name(
         frames = list(iter_frames(out / f"{name}-0.jsonl.gz"))
         assert check_trace(frames).problems == []
         assert len([e for f in frames for e in f.events if isinstance(e, ReqArrived)]) == 3
+
+
+def test_the_stall_report_names_a_chunk_whose_requests_failed(tmp_path: Path, machine: int) -> None:
+    # An mlx-lm attempt that runs out of memory ends its session after the chunk (0042).
+    warm = _workload(tmp_path / "warm.json", 3, word="warm", ids="w")
+    group = _group(tmp_path / "group.json", "per_chunk")
+    spec = json.loads(group.read_text())
+    group.write_text(json.dumps({**spec, "in_order": {"blocks": 2, "warmup_workload": str(warm)}}))
+    out = tmp_path / "session"
+    workload = _workload(tmp_path / "w.json", 4, broken=3)
+    main([str(group), "--workload", str(workload), "--settle", "0", "--out", str(out)])
+    session = analysis.load_session(out)
+    assert session.info.ended == "failed request"
+    assert "1 of 4 requests failed" in stall.report(session)

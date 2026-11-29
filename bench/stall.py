@@ -83,9 +83,9 @@ def _spread(values: Sequence[float | None]) -> str:
 
 def report(session: Session) -> str:
     g = session.group
-    blocks = range(session.info.blocks_run)
-    measured = {r.sent.id for r in session.measured(session.baseline, blocks)}
-    long_id = max(measured, key=lambda rid: session.prompt_tokens[rid])
+    measured = [r for r in session.records if r.phase == "measure"]
+    blocks = sorted({r.block for r in measured})
+    long_id = max({r.sent.id for r in measured}, key=lambda rid: session.prompt_tokens[rid])
     lines = [
         f"# Prefill stall: {g.name}, concurrency {g.concurrency}, {session.verdict}",
         "",
@@ -111,6 +111,13 @@ def report(session: Session) -> str:
             sent = [r.sent for r in session.measured(spec.name, [b])]
             if not sent:
                 continue
+            regime = session.regimes[b].value if b in session.regimes else "n/a"
+            if failed := sum(x.error is not None for x in sent):
+                per_block.append(
+                    f"| {b} | {regime} | {spec.name} | {failed} of {len(sent)} requests failed "
+                    "| | | | |"
+                )
+                continue
             s = stall(sent, long_id)
             recording = session.path / f"{spec.name}-{b}.jsonl.gz"
             span = session.spans[b, spec.name]
@@ -121,7 +128,6 @@ def report(session: Session) -> str:
             )
             stalls.append(s)
             steps.append(step)
-            regime = session.regimes[b].value if b in session.regimes else "n/a"
             step_cell = "n/a" if step is None else f"{step.ms:.0f}, {step.running - 1}"
             per_block.append(
                 f"| {b} | {regime} | {spec.name} | {s.long_ttft_ms:.0f} | {s.decoders} "

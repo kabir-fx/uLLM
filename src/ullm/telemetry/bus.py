@@ -13,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Self
 
-from ullm.telemetry.events import Event, Frame, Hello
+from ullm.telemetry.events import Event, Frame, Hello, KvSnapshot
 from ullm.telemetry.trace import FRAME_MS
 
 CAPACITY = 4096  # a guess, not a measurement; `dropped` shows when it is too small
@@ -85,6 +85,8 @@ class Hub:
         self._frame_s = frame_ms / 1000
         self._subscriptions: set[Subscription] = set()
         self._hello: Hello | None = None
+        # The engine emits a snapshot only on a change, so a late reader needs the newest one.
+        self._snapshot: KvSnapshot | None = None
         self._closed = asyncio.Event()
 
     @property
@@ -92,10 +94,11 @@ class Hub:
         return len(self._subscriptions)
 
     def subscribe(self) -> "Subscription":
-        """A new reader. Its first frame starts with ``hello`` once the engine has sent it."""
+        """A new reader. Its first frame starts with ``hello`` once the engine has sent it,
+        then the newest ``kv.snapshot`` since that ``hello``."""
         sub = Subscription(self, self._capacity)
         if self._hello is not None:
-            sub._put([self._hello], 0)
+            sub._put([self._hello] if self._snapshot is None else [self._hello, self._snapshot], 0)
         if self._closed.is_set():
             sub._end()
         else:
@@ -113,7 +116,9 @@ class Hub:
         events, dropped = self._bus.drain()
         for event in events:
             if isinstance(event, Hello):
-                self._hello = event
+                self._hello, self._snapshot = event, None
+            elif isinstance(event, KvSnapshot):
+                self._snapshot = event
         if events:  # the bus counts a drop only when it pops a later event
             if self._observe is not None:
                 self._observe(events, dropped)

@@ -79,6 +79,42 @@ def test_a_late_reader_starts_with_hello_then_only_new_events() -> None:
     _run(test)
 
 
+def _snapshot(t: float, states: bytes) -> ev.KvSnapshot:
+    return ev.KvSnapshot.build(t, [], states)
+
+
+def test_a_late_reader_starts_with_hello_and_the_newest_kv_snapshot() -> None:
+    async def test() -> None:
+        s = _Setup()
+        s.bus.emit(HELLO)
+        s.bus.emit(_snapshot(1, b"\x01\x00"))
+        s.bus.emit(_snapshot(2, b"\x01\x01"))
+        s.hub.flush()
+        late = s.hub.subscribe()
+        s.bus.emit(_arrived(3))
+        s.hub.flush()
+        frame = await anext(late)
+        assert frame.events == [HELLO, _snapshot(2, b"\x01\x01"), _arrived(3)]
+
+    _run(test)
+
+
+def test_a_new_hello_forgets_the_previous_engines_kv_snapshot() -> None:
+    async def test() -> None:
+        s = _Setup()
+        s.bus.emit(HELLO)
+        s.bus.emit(_snapshot(1, b"\x01"))
+        s.bus.emit(HELLO)
+        s.hub.flush()
+        late = s.hub.subscribe()
+        s.bus.emit(_arrived(2))
+        s.hub.flush()
+        frame = await anext(late)
+        assert frame.events == [HELLO, _arrived(2)]
+
+    _run(test)
+
+
 def test_a_slow_reader_loses_its_own_oldest_events_and_counts_them() -> None:
     async def test() -> None:
         s = _Setup(capacity=2)

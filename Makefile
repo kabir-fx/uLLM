@@ -69,8 +69,8 @@ check-go: ## Go vet and tests for the router module
 
 # --- Full check: one target per CI job; ci.yml calls these -------------------
 
-.PHONY: ci ci-core ci-router ci-terminal ci-mlx
-ci: ci-core ci-router ci-terminal ci-mlx ## Full check: every CI job's commands (needs MLX and the model)
+.PHONY: ci ci-core ci-router ci-terminal ci-mlx ci-evals
+ci: ci-core ci-router ci-terminal ci-mlx ci-evals ## Full check: every CI job's commands (needs MLX and the model)
 	@echo "make ci: all passed"
 
 ci-core: ## CI core job: lint, format, types, every test that needs no model
@@ -90,6 +90,13 @@ ci-terminal: ## CI terminal job: Chromium's system libraries, then check-ts
 
 ci-mlx: equivalence ## CI mlx job: equivalence, then the other tests marked mlx; a missing model fails instead of skipping
 	ULLM_REQUIRE_MODEL=1 $(UV) pytest -m mlx --ignore=tests/equivalence
+
+EVAL_GATE_MODEL ?= qwen3-0.6b-bf16
+EVAL_GATE_OUT ?= $(shell mktemp -d)
+
+ci-evals: ## CI evals job: 20 GSM8K items through ullm serve, red below the runner baseline minus 2 (decision 0043)
+	$(UV) python scripts/fetch_models.py $(EVAL_GATE_MODEL)
+	$(UV) python -m evals.gate --model $(EVAL_GATE_MODEL) --out $(EVAL_GATE_OUT)
 
 .PHONY: contracts
 contracts: ## Regenerate the telemetry (C2) and control JSON Schemas and their TypeScript types

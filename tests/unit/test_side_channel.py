@@ -2,6 +2,7 @@
 server, where only the ``cached_tokens`` channel is real."""
 
 import random
+from typing import TYPE_CHECKING
 
 import pytest
 from scripts.side_channel import (
@@ -20,6 +21,9 @@ from starlette.testclient import TestClient
 from ullm.runner.base import RunnerInfo
 from ullm.runner.fake_runner import FakeRunner, FakeTokenizer, Latency
 from ullm.server.app import ServeConfig, create_app
+
+if TYPE_CHECKING:
+    from ullm.runner.mlx_runner import MLXRunner, MLXTokenizer
 
 
 def test_wilson_matches_the_textbook_interval() -> None:
@@ -83,11 +87,9 @@ def test_the_protocol_reads_the_cached_tokens_channel_and_the_salt_closes_it() -
 
 
 @pytest.mark.mlx
-def test_a_secret_of_n_words_is_n_tokens_for_the_pinned_tokenizer() -> None:
-    from transformers import AutoTokenizer
-
-    from ullm.models import DEFAULT_MODEL
-
-    tokenizer = AutoTokenizer.from_pretrained(DEFAULT_MODEL.repo, revision=DEFAULT_MODEL.revision)
+def test_a_secret_of_n_words_is_n_tokens_for_the_pinned_tokenizer(
+    mlx_loaded: "tuple[MLXRunner, MLXTokenizer]",
+) -> None:
+    tokenizer = mlx_loaded[1].wrapped
     assert [w for w in WORDS if len(tokenizer.encode(" " + w)) != 1] == []
     assert len(tokenizer.encode(secret(random.Random(0), 256))) == 256

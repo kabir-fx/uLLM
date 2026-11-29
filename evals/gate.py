@@ -19,6 +19,7 @@ from bench.conditions import environment
 from evals import data, exact_match
 from evals.run import free_port, refusal
 from evals.schema import GateResult, GateSetup
+from pydantic import ValidationError
 
 from ullm.models import MODELS
 
@@ -54,7 +55,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True, help="a new results directory")
     args = parser.parse_args(argv)
     out: Path = args.out
-    bar = baseline()
+    try:
+        bar = baseline()
+    except ValidationError as e:
+        print(f"the baseline at {BASELINE} is not a gate result: {e}", file=sys.stderr)
+        return 2
     if bar is not None and bar.setup != setup(BASELINE_MODEL):
         print(f"the baseline at {BASELINE} asked another setup: {bar.setup}", file=sys.stderr)
         return 2

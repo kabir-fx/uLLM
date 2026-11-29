@@ -258,6 +258,7 @@ def write(run: Run) -> None:
 # --- Sessions (decision 0016) ------------------------------------------------------------
 
 GB = 2**30
+SWAP_GROWTH = 2**20  # decision 0042: a reboot's first page-out, 256 KB, is no memory pressure
 STALL_MS = 100.0
 METRICS = ("TTFT", "TPOT", "E2E", "Output tok/s")
 REGIMES = (Regime.PEAK, Regime.SUSTAINED)
@@ -396,12 +397,15 @@ def _memory_gate(group: Group, probes: Sequence[Probe]) -> Gate:
             peaks.append(f"{spec.name} {peak:.1f}/{spec.footprint_gb:g}")
             if peak > spec.footprint_gb:
                 problems.append(f"{spec.name} peaked at {peak:.2f} GB, over {spec.footprint_gb:g}")
+    grown = 0
     if probes:
-        first = probes[0].swap_used_bytes
-        grown = max(p.swap_used_bytes for p in probes) - first
-        if grown > 0:
-            problems.append(f"swap grew {grown / 2**20:.0f} MB above the first probe's")
-    detail = "; ".join(problems) or "peak GB of limit: " + ", ".join(peaks) + "; swap never grew"
+        grown = max(p.swap_used_bytes for p in probes) - probes[0].swap_used_bytes
+    swap = f"swap grew {grown / 2**20:.2f} MB above the first probe's" if grown > 0 else ""
+    if grown > SWAP_GROWTH:
+        problems.append(swap)
+    detail = "; ".join(problems) or "peak GB of limit: " + ", ".join(peaks) + (
+        f"; {swap}" if swap else "; swap never grew"
+    )
     return Gate("Memory", not problems, detail)
 
 

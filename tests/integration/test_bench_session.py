@@ -347,7 +347,7 @@ def test_the_valid_session_passes_every_gate(valid: Path) -> None:
 @pytest.mark.parametrize(
     ("change", "gate"),
     [
-        ({"swap_used_bytes": 400 * MB + 1}, "Memory"),
+        ({"swap_used_bytes": 401 * MB + 1}, "Memory"),
         ({"peak_bytes": 2**30 + 1}, "Memory"),
         ({"peak_bytes": None, "footprint_bytes": None}, "Memory"),
         ({"power": GOOD.model_copy(update={"on_ac": False})}, "Conditions"),
@@ -360,6 +360,11 @@ def test_each_broken_probe_discards_the_session(
     copy = _tampered(valid, tmp_path, change)
     assert _failed(copy) == [gate]
     assert analysis.load_session(copy).verdict == "DISCARDED"
+
+
+def test_swap_growth_within_one_mb_keeps_the_session(valid: Path, tmp_path: Path) -> None:
+    # After a reboot, M3-T9's workload C swapped out 256 KB once (decision 0042).
+    assert _failed(_tampered(valid, tmp_path, {"swap_used_bytes": 401 * MB})) == []
 
 
 def test_a_missing_clock_log_discards_the_session(valid: Path, tmp_path: Path) -> None:
@@ -651,7 +656,7 @@ def test_sweep_names_a_discarded_sessions_column(
     valid: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     low = _at_concurrency(valid, tmp_path, 2, engines=True)
-    swapped = _tampered(valid, tmp_path, {"swap_used_bytes": 400 * MB + 1})
+    swapped = _tampered(valid, tmp_path, {"swap_used_bytes": 401 * MB + 1})
     high = _at_concurrency(swapped, tmp_path, 4, engines=True)
     assert analysis.main([str(low), str(high), "--sweep"]) == 0
     assert "| Engine | c2 | c4, DISCARDED |" in capsys.readouterr().out

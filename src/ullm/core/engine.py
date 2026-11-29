@@ -305,9 +305,10 @@ class Engine:
         if self._live and t - self._snapshot_t < SNAPSHOT_EVERY_MS:
             return
         snapshot = self._scheduler.kv_states()
+        self._snapshot_t = t  # the build is the cost the interval bounds, emitted or not
         if snapshot == self._snapshot:
             return
-        self._snapshot, self._snapshot_t = snapshot, t
+        self._snapshot = snapshot
         owners, states = snapshot
         self._emit(ev.KvSnapshot.build(t, list(owners), states))
 

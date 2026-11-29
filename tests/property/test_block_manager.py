@@ -91,7 +91,10 @@ class BlockMachine(RuleBasedStateMachine):
         if prompt is None:
             self.blocks.allocate(seq, num_tokens, shared)
         else:
-            assert self.blocks.allocate_prompt(seq, prompt, share=True) == len(shared) * BLOCK_SIZE
+            assert (
+                self.blocks.allocate_prompt(seq, prompt, share=True, salt=None)
+                == len(shared) * BLOCK_SIZE
+            )
 
     def _release(self, seq: int) -> None:
         keyed = self._keyed()
@@ -126,7 +129,7 @@ class BlockMachine(RuleBasedStateMachine):
     @rule(prompt=PROMPTS, prefilled=st.booleans())
     def admit_a_prompt(self, prompt: list[int], prefilled: bool) -> None:
         """Hits are the leading keys that resolve, stopping before the last prompt token."""
-        keys = prefix_keys(prompt, BLOCK_SIZE)
+        keys = prefix_keys(prompt, BLOCK_SIZE, salt=None)
         self.seen.extend(k for k in keys if k not in self.seen)
         hits: list[int] = []
         for key in keys[: (len(prompt) - 1) // BLOCK_SIZE]:

@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from importlib.metadata import version
 from queue import Empty, SimpleQueue
-from typing import Literal
+from typing import Final, Literal
 
 from ullm.core.block_manager import KvUsage
 from ullm.core.request import AbortReason, Emit, Request, RequestState
@@ -31,6 +31,20 @@ from ullm.telemetry.bus import TelemetryClock
 _log = logging.getLogger(__name__)
 
 
+# Each scheduling attempt hashes the salt again while its request waits (decision 0039).
+MAX_CACHE_SALT: Final = 256
+
+
+def _hashable_salt(salt: object) -> bool:
+    if type(salt) is not str or not 1 <= len(salt) <= MAX_CACHE_SALT:
+        return False
+    try:
+        salt.encode()
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 @dataclass(frozen=True, slots=True)
 class Submit:
     """API thread to engine thread: one new request. Plain data, checked when built."""
@@ -42,6 +56,7 @@ class Submit:
     stop: tuple[str, ...]
     trace: str | None = None  # W3C traceparent, carried across the thread boundary (C4)
     tenant: str | None = None  # DEC-9 hook; set from M8
+    cache_salt: str | None = None  # the prefix-cache namespace; None is the shared one (0039)
 
     def __post_init__(self) -> None:
         if type(self.rid) is not str or not self.rid:
@@ -61,6 +76,10 @@ class Submit:
             value = getattr(self, name)
             if value is not None and type(value) is not str:
                 raise ValueError(f"{name} must be a str or None, got {value!r}")
+        if self.cache_salt is not None and not _hashable_salt(self.cache_salt):
+            raise ValueError(
+                f"cache_salt must be None or a str of 1 to {MAX_CACHE_SALT} chars that encodes"
+            )
 
 
 @dataclass(frozen=True, slots=True)

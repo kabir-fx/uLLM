@@ -1,4 +1,4 @@
-"""M4-T2: the quantization trade-off table, and the runs it refuses (decision 0039)."""
+"""M4-T2: the quantization trade-off table, and the runs it refuses (decision 0040)."""
 
 from typing import Any, Literal
 

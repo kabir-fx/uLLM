@@ -100,11 +100,12 @@ class EngineClient:
         max_tokens: int,
         stop: tuple[str, ...] = (),
         trace: str | None = None,
+        cache_salt: str | None = None,
     ) -> "RequestStream":
         """Raises ``ValueError`` for a request this model cannot run, ``Unavailable`` when the
         engine cannot take it now."""
         rid = f"{self._config.replica}-{self._submitted}"
-        ticket = Submit(rid, prompt, sampling, max_tokens, stop, trace)
+        ticket = Submit(rid, prompt, sampling, max_tokens, stop, trace, cache_salt=cache_salt)
         if max(prompt) >= self._info.vocab_size:
             raise ValueError(
                 f"prompt token ids must be in the vocabulary [0, {self._info.vocab_size})"

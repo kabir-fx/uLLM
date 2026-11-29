@@ -1,4 +1,4 @@
-"""The README's quantization trade-off table, from the committed M4-T2 runs (Q5, decision 0039).
+"""The README's quantization trade-off table, from the committed M4-T2 runs (Q5, decision 0040).
 
 uv run python -m evals.table        # rewrite the table between the markers in README.md
 """
@@ -99,7 +99,7 @@ def table(runs: Sequence[Run]) -> str:
         "through `ullm serve --max-num-seqs 1`, HTTP and prefill included. They are not a "
         f"benchmark under B5. {env.chip}, {env.memory_gb:g} GB, macOS {env.macos}; "
         f"mlx {env.libraries['mlx']}, mlx-lm {env.libraries['mlx-lm']}; "
-        f"commit `{env.commit[:7]}`; on AC power, Low Power Mode off (decision 0039).",
+        f"commit `{env.commit[:7]}`; on AC power, Low Power Mode off (decision 0040).",
     ]
     return "\n".join(lines) + "\n"
 

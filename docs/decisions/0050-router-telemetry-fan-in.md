@@ -50,6 +50,7 @@
    ```python
    class RouterReplica(_Model):
        """A replica as the router sees it, sent when a value changes (from M5)."""
+
        type: Literal["router.replica"] = "router.replica"
        t: Ms
        replica: str  # its address

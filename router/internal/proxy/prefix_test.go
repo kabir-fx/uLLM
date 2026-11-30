@@ -44,6 +44,13 @@ func TestWhitespaceDoesNotChangeAKey(t *testing.T) {
 	if a, b := prefixKeys(testSeed, []byte(turn1)), prefixKeys(testSeed, []byte(spaced)); !slices.Equal(a, b) {
 		t.Fatalf("compact %x, spaced %x", a, b)
 	}
+	tools := `"tools":[{"type":"function","function":{"name":"f","parameters":{}}}],`
+	spacedTools := "\"tools\": [ { \"type\": \"function\",\n  \"function\": { \"name\": \"f\", \"parameters\": {} } } ],"
+	a := prefixKeys(testSeed, []byte(strings.Replace(turn1, `"model":"m",`, `"model":"m",`+tools, 1)))
+	b := prefixKeys(testSeed, []byte(strings.Replace(turn1, `"model":"m",`, `"model":"m",`+spacedTools, 1)))
+	if !slices.Equal(a, b) {
+		t.Fatalf("compact tools %x, spaced tools %x", a, b)
+	}
 }
 
 func TestEachPromptOptionChangesEveryKey(t *testing.T) {

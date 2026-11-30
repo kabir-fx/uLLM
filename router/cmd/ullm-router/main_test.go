@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"io"
@@ -15,12 +16,14 @@ import (
 	"github.com/kabir-fx/uLLM/router/internal/metrics"
 	"github.com/kabir-fx/uLLM/router/internal/proxy"
 	"github.com/kabir-fx/uLLM/router/internal/routing"
+	"github.com/kabir-fx/uLLM/router/internal/telemetry"
 )
 
 func handlerFor(t *testing.T, addrs ...string) (http.Handler, *routing.Pool) {
 	t.Helper()
 	pool := routing.NewPool(addrs, routing.DefaultBreaker)
-	return newHandler(pool, metrics.New(pool), proxy.DefaultTimeouts), pool
+	m := metrics.New(pool)
+	return newHandler(pool, m, proxy.DefaultTimeouts, telemetry.Start(t.Context(), pool, http.DefaultClient, m)), pool
 }
 
 func do(h http.Handler, method, host, path string) *httptest.ResponseRecorder {
@@ -109,7 +112,7 @@ func TestOtherRoutesAreNotProxied(t *testing.T) {
 	for _, c := range []struct{ method, path string }{
 		{http.MethodGet, "/v1/chat/completions"},
 		{http.MethodPost, "/v1/models"},
-		{http.MethodGet, "/telemetry/stream"},
+		{http.MethodPost, "/telemetry/stream"},
 		{http.MethodGet, "/admin"},
 	} {
 		if got := do(h, c.method, "127.0.0.1:8000", c.path).Code; got != 404 && got != 405 {
@@ -178,7 +181,7 @@ func TestAReplicaThatPassesHealthButFailsRequestsLosesItsTraffic(t *testing.T) {
 	var serving atomic.Bool
 	var badHits atomic.Int64
 	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/health" {
+		if r.URL.Path == "/health" || r.URL.Path == "/telemetry/stream" { // the router's own reads, not routed requests
 			return
 		}
 		badHits.Add(1)
@@ -196,7 +199,8 @@ func TestAReplicaThatPassesHealthButFailsRequestsLosesItsTraffic(t *testing.T) {
 	checked := make(chan struct{})
 	go func() { health.Run(ctx, pool, 50*time.Millisecond, &http.Client{}); close(checked) }()
 	defer func() { stop(); <-checked }()
-	router := httptest.NewServer(newHandler(pool, metrics.New(pool), proxy.DefaultTimeouts))
+	m := metrics.New(pool)
+	router := httptest.NewServer(newHandler(pool, m, proxy.DefaultTimeouts, telemetry.Start(ctx, pool, http.DefaultClient, m)))
 	defer router.Close()
 	for !pool.Replicas()[0].Healthy() || !pool.Replicas()[1].Healthy() {
 		time.Sleep(5 * time.Millisecond)
@@ -249,5 +253,54 @@ func TestAReplicaThatPassesHealthButFailsRequestsLosesItsTraffic(t *testing.T) {
 	check("serving again", ask(4), 0, int64(failures+3), "closed")
 	if !pool.Replicas()[0].Healthy() {
 		t.Fatal("the health checks took the replica down, so the breaker was not tested alone")
+	}
+}
+
+func TestTheTelemetryStreamIsServed(t *testing.T) {
+	h, _ := handlerFor(t, "127.0.0.1:8001")
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	resp, err := http.Get(srv.URL + "/telemetry/stream")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	line, err := bufio.NewReader(resp.Body).ReadString('\n')
+	if err != nil || !strings.HasPrefix(line, `data: {"v":1,"replica":"router"`) {
+		t.Fatalf("first line %q, %v; want the router's frame", line, err)
+	}
+}
+
+func TestTheTerminalMayCallTheRouterFromItsOrigin(t *testing.T) {
+	h, _ := handlerFor(t, "127.0.0.1:8001")
+	preflight := func(origin string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodOptions, "/v1/chat/completions", nil)
+		req.Host = "127.0.0.1:8000"
+		req.Header.Set("Origin", origin)
+		req.Header.Set("Access-Control-Request-Method", "POST")
+		req.Header.Set("Access-Control-Request-Headers", "content-type")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	for _, origin := range []string{"http://127.0.0.1:5173", "http://localhost:5173"} {
+		rec := preflight(origin)
+		got := rec.Header()
+		if rec.Code != http.StatusNoContent || got.Get("Access-Control-Allow-Origin") != origin ||
+			!strings.Contains(got.Get("Access-Control-Allow-Methods"), "POST") ||
+			!strings.Contains(got.Get("Access-Control-Allow-Headers"), "content-type") {
+			t.Errorf("preflight from %s: %d %v", origin, rec.Code, got)
+		}
+	}
+	if rec := preflight("http://evil.test"); rec.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Errorf("another origin was allowed: %v", rec.Header())
+	}
+	req := httptest.NewRequest(http.MethodGet, "/health", nil)
+	req.Host = "127.0.0.1:8000"
+	req.Header.Set("Origin", "http://127.0.0.1:5173")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Header().Get("Access-Control-Allow-Origin") != "http://127.0.0.1:5173" || rec.Header().Get("Vary") != "Origin" {
+		t.Errorf("GET from the terminal: %v", rec.Header())
 	}
 }

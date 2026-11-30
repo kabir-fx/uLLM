@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/signal"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -23,6 +24,7 @@ import (
 	"github.com/kabir-fx/uLLM/router/internal/metrics"
 	"github.com/kabir-fx/uLLM/router/internal/proxy"
 	"github.com/kabir-fx/uLLM/router/internal/routing"
+	"github.com/kabir-fx/uLLM/router/internal/telemetry"
 )
 
 // ShutdownGrace bounds how long open replies may run after a stop signal, as `ullm serve`'s.
@@ -89,11 +91,12 @@ func parse(args []string, stderr io.Writer) (config, error) {
 	return config{port: *port, replicas: replicas, interval: *interval}, nil
 }
 
-func newHandler(pool *routing.Pool, m *metrics.Router, t proxy.Timeouts) http.Handler {
+func newHandler(pool *routing.Pool, m *metrics.Router, t proxy.Timeouts, fan *telemetry.Fan) http.Handler {
 	mux := http.NewServeMux()
-	forward := proxy.New(pool, m, t)
+	forward := proxy.New(pool, m, t, fan)
 	mux.Handle("POST /v1/chat/completions", forward)
 	mux.Handle("GET /v1/models", forward)
+	mux.Handle("GET /telemetry/stream", fan)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		type replica struct {
 			Addr     string `json:"addr"`
@@ -114,7 +117,31 @@ func newHandler(pool *routing.Pool, m *metrics.Router, t proxy.Timeouts) http.Ha
 		w.Header().Set("Content-Type", metrics.ContentType)
 		m.Render(w)
 	})
-	return localOnly(mux)
+	return localOnly(terminal(mux))
+}
+
+// terminalOrigins are the terminal's dev server, as the engine allows them (decision 0050).
+var terminalOrigins = []string{"http://localhost:5173", "http://127.0.0.1:5173"}
+
+// terminal lets the terminal's page read the router's replies, as the engine's CORS does,
+// and answers its preflight for a JSON POST.
+func terminal(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		if !slices.Contains(terminalOrigins, origin) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Add("Vary", "Origin")
+		if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != "" {
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST")
+			w.Header().Set("Access-Control-Allow-Headers", "content-type")
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // localOnly refuses a Host other than the loopback names, so a page that rebinds a DNS name
@@ -144,13 +171,14 @@ func run(args []string, stderr io.Writer) int {
 	defer stop()
 
 	checks := &http.Client{Transport: &http.Transport{DialContext: (&net.Dialer{Timeout: time.Second}).DialContext}}
+	fan := telemetry.Start(ctx, pool, checks, m)
 	healthDone := make(chan struct{})
 	go func() { health.Run(ctx, pool, cfg.interval, checks); close(healthDone) }()
 
 	// Local only (rule 13): no option binds another address.
 	srv := &http.Server{
 		Addr:              net.JoinHostPort("127.0.0.1", strconv.Itoa(cfg.port)),
-		Handler:           newHandler(pool, m, proxy.DefaultTimeouts),
+		Handler:           newHandler(pool, m, proxy.DefaultTimeouts, fan),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	served := make(chan error, 1)

@@ -77,6 +77,8 @@ func (m *Router) Render(w io.Writer) {
 	byReplica("ullm_router_upstream_errors_total", func(r *routing.Replica) uint64 { return m.replicas[r].upstreamErrors.Load() })
 	family("ullm_router_no_replica_total", "counter", "Requests refused because no healthy replica was left to try.")
 	fmt.Fprintf(w, "ullm_router_no_replica_total %d\n", m.noReplica.Load())
+	family("ullm_router_telemetry_dropped_total", "counter", "Telemetry events the fan-in dropped: decisions on a full queue, and frames a slow reader lost.")
+	fmt.Fprintf(w, "ullm_router_telemetry_dropped_total %d\n", m.telemetryDropped.Load())
 	family("ullm_router_replica_healthy", "gauge", "1 while the health checks route to the replica, else 0.")
 	byReplica("ullm_router_replica_healthy", func(r *routing.Replica) uint64 {
 		if r.Healthy() {

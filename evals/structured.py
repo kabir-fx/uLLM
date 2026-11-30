@@ -155,6 +155,7 @@ class _Streamed:
         self.finish_reason = ""
         self.completion_tokens = 0
         self.done = False
+        self.refused = False  # 400: llguidance could not compile the schema
 
 
 async def _stream(
@@ -167,6 +168,10 @@ async def _stream(
     out = _Streamed()
     start = time.perf_counter()
     async with client.stream("POST", "/v1/chat/completions", json=request) as response:
+        if response.status_code == 400:
+            await response.aread()
+            out.refused = True
+            return out
         if response.status_code != 200:
             text = (await response.aread()).decode(errors="replace")
             raise RuntimeError(f"{item.id}: HTTP {response.status_code}: {text}")
@@ -217,7 +222,7 @@ def _side(replies: Sequence[tuple[SchemaItem, _Streamed]], wall_s: float) -> Thr
     ]
     outcomes: dict[SchemaOutcome, int] = dict.fromkeys(get_args(SchemaOutcome), 0)
     for item, r in replies:
-        outcomes[label(item.schema, r.finish_reason, r.content)[0]] += 1
+        outcomes["refused" if r.refused else label(item.schema, r.finish_reason, r.content)[0]] += 1
     return ThroughputSide(
         requests=len(replies),
         output_tokens=tokens,

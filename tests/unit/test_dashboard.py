@@ -1,4 +1,5 @@
-"""O3: the provisioned Grafana dashboard reads only metrics that ``/metrics`` exports."""
+"""O3: the provisioned Grafana dashboard reads only metrics the engine's ``/metrics`` exports.
+Go checks the router's ``ullm_router_`` names: ``router/internal/metrics/dashboard_test.go``."""
 
 import json
 import re
@@ -27,7 +28,7 @@ def _queries() -> list[str]:
 
 
 def test_every_metric_the_dashboard_queries_is_exported() -> None:
-    queried = {name for expr in _queries() for name in re.findall(r"\bullm_\w+", expr)}
+    queried = {name for expr in _queries() for name in re.findall(r"\bullm_(?!router_)\w+", expr)}
     assert queried
     assert queried - _exported() == set()
 

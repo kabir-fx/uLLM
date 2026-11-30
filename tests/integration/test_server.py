@@ -46,6 +46,7 @@ class Server:
         runner: RecordingRunner | None = None,
         engine: EngineConfig | None = None,
         default_max_tokens: int = 4,
+        reply_keepalive_s: float = 10.0,
     ) -> None:
         self.runner = runner or RecordingRunner(FakeRunner(INFO, FAST))
         self.events: list[ev.Event] = []
@@ -53,6 +54,7 @@ class Server:
             served_model=SERVED,
             default_max_tokens=default_max_tokens,
             engine=engine or EngineConfig(),
+            reply_keepalive_s=reply_keepalive_s,
         )
         self.app: FastAPI = create_app(self.runner, FakeTokenizer(), config, self.events.append)
 
@@ -190,6 +192,28 @@ def test_each_sse_event_is_one_data_line_then_a_blank_line(http: TestClient) -> 
     assert events[-1] == "data: [DONE]"
     for event in events[:-1]:
         ChatCompletionChunk.model_validate_json(event.removeprefix("data: "))
+
+
+def test_a_stream_gets_keepalive_comments_only_until_the_engines_first_output() -> None:
+    # A request waiting in the queue sends nothing, and the router cuts a reply silent for its
+    # chunk gap. After the first output, silence means a stuck engine, which the gap must
+    # still cut (decision 0045). Here the prefill and each decode step outlast the keepalive.
+    slow = Latency(
+        prefill_base_ms=50.0, prefill_per_token_ms=0.0, decode_base_ms=50.0, decode_per_row_ms=0.0
+    )
+    server = Server(RecordingRunner(FakeRunner(INFO, slow)), reply_keepalive_s=0.01)
+    with (
+        TestClient(server.app, base_url=LOCAL) as http,
+        http.stream("POST", "/v1/chat/completions", json=body(stream=True)) as response,
+    ):
+        lines = [line for line in response.iter_lines() if line]
+    assert all(line.startswith("data: ") or line == ": keepalive" for line in lines)
+    first_content = next(i for i, line in enumerate(lines) if '"content"' in line)
+    assert lines[:first_content].count(": keepalive") >= 2  # the 50 ms prefill holds about 5
+    assert ": keepalive" not in lines[first_content:]
+    data = sse_events(iter(lines))
+    assert data[-1] == "[DONE]"
+    assert len(data) == 1 + 5 + 1  # the role chunk, one chunk per token, [DONE]
 
 
 def test_a_stop_string_ends_the_reply_and_is_never_sent(http: TestClient) -> None:

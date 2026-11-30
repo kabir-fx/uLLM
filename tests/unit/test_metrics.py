@@ -90,7 +90,20 @@ def test_no_series_is_labelled_by_request() -> None:
         0,
     )
     labels = {key for _, labels in _samples(m) for key, _ in labels}
-    assert labels <= {"finish_reason", "reason", "kind", "state", "le"}
+    assert labels <= {"finish_reason", "reason", "kind", "state", "outcome", "le"}
+
+
+def test_tool_calls_are_counted_by_outcome_from_zero() -> None:
+    m = Metrics()
+    outcomes = ("ok", "invalid_json", "unknown_tool", "missing_argument", "unclosed")
+    assert [_value(_samples(m), "ullm_tool_calls_total", outcome=o) for o in outcomes] == [0] * 5
+    m.tool_call("ok")
+    m.tool_call("ok")
+    m.tool_call("unclosed")
+    samples = _samples(m)
+    assert _value(samples, "ullm_tool_calls_total", outcome="ok") == 2
+    assert _value(samples, "ullm_tool_calls_total", outcome="unclosed") == 1
+    assert _value(samples, "ullm_tool_calls_total", outcome="invalid_json") == 0
 
 
 def test_tokens_count_the_work_of_each_step() -> None:

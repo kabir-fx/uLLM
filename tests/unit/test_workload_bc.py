@@ -89,7 +89,10 @@ def test_every_prompt_renders_to_its_stored_length_sanitized_or_not(
     _, tokenizer = mlx_loaded
     for r in workload.requests:
         messages = _messages(r)
-        assert len(tokenizer.render(messages, workload.chat_template_kwargs)) == r.prompt_tokens
+        assert (
+            len(tokenizer.render(messages, workload.chat_template_kwargs, tools=()))
+            == r.prompt_tokens
+        )
         assert same_unsanitized(tokenizer, messages), r.id
 
 
@@ -99,5 +102,5 @@ def test_workload_bs_system_prompt_alone_renders_within_its_bounds(
 ) -> None:
     _, tokenizer = mlx_loaded
     system = _messages(B.requests[0])[:1]
-    n = len(tokenizer.render(system, B.chat_template_kwargs))
+    n = len(tokenizer.render(system, B.chat_template_kwargs, tools=()))
     assert SYSTEM_PROMPT[0] <= n <= SYSTEM_PROMPT[1]

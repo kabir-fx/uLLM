@@ -6,10 +6,13 @@ uLLM sends back. A validation failure maps to an OpenAI-format error through
 type is the OpenAI error code, so the code survives pydantic's error wrapping.
 """
 
-from typing import Any, Final, Literal, Self, cast, get_args
+import json
+import re
+from typing import Annotated, Any, Final, Literal, Self, cast, get_args
 
 from pydantic import (
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     StrictBool,
@@ -20,6 +23,8 @@ from pydantic import (
 from pydantic_core import PydanticCustomError
 
 from ullm.core.engine import MAX_CACHE_SALT
+from ullm.runner.base import TemplateMessage, TemplateToolCall
+from ullm.server.tools import ToolSpecs, json_object
 
 # --- errors --------------------------------------------------------------------
 
@@ -101,10 +106,18 @@ class ApiError(Exception):
         errors = exc.errors()
         err = next((e for e in errors if e["type"] in _ERROR_CODES), errors[0])
         ctx = err.get("ctx") or {}
-        param = ctx.get("param") or ".".join(str(part) for part in err["loc"]) or None
+        param = ctx.get("param") or ".".join(map(str, _untagged(err["loc"]))) or None
         code = cast(ErrorCode, err["type"]) if err["type"] in _ERROR_CODES else "invalid_value"
         message = err["msg"] if param is None else f"{param}: {err['msg']}"
         return cls(400, code, message, param=param)
+
+
+def _untagged(loc: tuple[int | str, ...]) -> tuple[int | str, ...]:
+    """The location without the role pydantic adds for the message union, so a param reads
+    ``messages.0.content`` as it did before the union."""
+    if len(loc) > 2 and loc[0] == "messages" and loc[2] in _ROLES:
+        return (*loc[:2], *loc[3:])
+    return loc
 
 
 def _reject(
@@ -138,8 +151,7 @@ _UNSUPPORTED_UNLESS: Final[dict[str, tuple[Any, ...]]] = {
     "presence_penalty": (0,),
     "frequency_penalty": (0,),
     "logit_bias": ({},),
-    "tools": ([],),  # tool calling arrives with A2
-    "tool_choice": ("none", "auto"),
+    "parallel_tool_calls": (True,),
     "response_format": ({"type": "text"},),  # structured output arrives with A3
 }
 
@@ -154,46 +166,160 @@ class ContentPart(BaseModel):
     text: str
 
 
-class ChatMessage(BaseModel):
+def _text_parts_only(content: object) -> object:
+    # Checked before the str-or-list union, so the error names the real problem
+    # instead of "input should be a valid string".
+    if isinstance(content, list):
+        for part in content:
+            kind = part.get("type") if isinstance(part, dict) else None
+            if kind != "text":
+                raise _reject(
+                    "unsupported_value",
+                    "content parts of type {kind} are not supported",
+                    kind=repr(kind),
+                )
+    return content
+
+
+Content = Annotated[str | list[ContentPart], BeforeValidator(_text_parts_only)]
+
+
+def _text(content: Content | None) -> str:
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    return "\n".join(part.text for part in content)
+
+
+class TextMessage(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    role: Literal["system", "developer", "user", "assistant"]
-    content: str | list[ContentPart]
+    role: Literal["system", "developer", "user"]
+    content: Content
     name: str | None = None
 
-    @field_validator("role", mode="before")
+    def template(self) -> TemplateMessage:
+        # developer is OpenAI's newer name for system.
+        role: Literal["system", "user"] = "user" if self.role == "user" else "system"
+        return TemplateMessage(role=role, content=_text(self.content))
+
+
+class FunctionCall(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    arguments: str  # JSON text, as OpenAI sends it
+
+    @field_validator("arguments")
     @classmethod
-    def _known_role(cls, role: object) -> object:
-        if role == "tool":
-            raise _reject("unsupported_value", "tool messages are not supported yet")
-        return role
+    def _json_object(cls, arguments: str) -> str:
+        if json_object(arguments) is None:
+            raise _reject("invalid_value", "tool call arguments must be a JSON object", "messages")
+        return arguments
 
-    @field_validator("content", mode="before")
+
+class CalledTool(BaseModel):
+    """A call from an earlier reply, sent back in the history."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    type: Literal["function"]
+    function: FunctionCall
+
+    def template(self) -> TemplateToolCall:
+        arguments: dict[str, object] = json.loads(self.function.arguments)
+        return {
+            "type": "function",
+            "function": {"name": self.function.name, "arguments": arguments},
+        }
+
+
+class AssistantTurn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    role: Literal["assistant"]
+    content: Content | None = None
+    name: str | None = None
+    tool_calls: tuple[CalledTool, ...] = ()
+
+    @model_validator(mode="after")
+    def _says_something(self) -> Self:
+        if self.content is None and not self.tool_calls:
+            raise _reject(
+                "invalid_value", "an assistant message needs content or tool_calls", "messages"
+            )
+        return self
+
+    def template(self) -> TemplateMessage:
+        # The Qwen3 template fails on a message with calls and no content key (0044).
+        message = TemplateMessage(role="assistant", content=_text(self.content))
+        if self.tool_calls:
+            message["tool_calls"] = [call.template() for call in self.tool_calls]
+        return message
+
+
+class ToolResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    role: Literal["tool"]
+    content: Content
+    tool_call_id: str  # the Qwen3 template does not read it, so it is not checked (0044)
+
+    def template(self) -> TemplateMessage:
+        return TemplateMessage(role="tool", content=_text(self.content))
+
+
+Message = Annotated[TextMessage | AssistantTurn | ToolResult, Field(discriminator="role")]
+_ROLES: Final = frozenset(
+    role
+    for m in (TextMessage, AssistantTurn, ToolResult)
+    for role in get_args(m.model_fields["role"].annotation)
+)
+
+MAX_TOOLS: Final = 128
+_TOOL_NAME: Final = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
+
+class FunctionDef(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    description: str | None = None
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    strict: bool | None = None
+
+    @field_validator("name")
     @classmethod
-    def _text_parts_only(cls, content: object) -> object:
-        # Checked here, before the str-or-list union, so the error names the
-        # real problem instead of "input should be a valid string".
-        if isinstance(content, list):
-            for part in content:
-                kind = part.get("type") if isinstance(part, dict) else None
-                if kind != "text":
-                    raise _reject(
-                        "unsupported_value",
-                        "content parts of type {kind} are not supported",
-                        kind=repr(kind),
-                    )
-        return content
+    def _plain_name(cls, name: str) -> str:
+        if not _TOOL_NAME.fullmatch(name):
+            raise _reject(
+                "invalid_value", "a tool name is 1 to 64 of A-Z, a-z, 0-9, _ and -", "tools"
+            )
+        return name
 
-    @property
-    def template_role(self) -> Literal["system", "user", "assistant"]:
-        """The role the chat template sees: ``developer`` is OpenAI's newer name for ``system``."""
-        return "system" if self.role == "developer" else self.role
+    @field_validator("parameters")
+    @classmethod
+    def _required_names(cls, parameters: dict[str, Any]) -> dict[str, Any]:
+        required = parameters.get("required", [])
+        if not (isinstance(required, list) and all(isinstance(r, str) for r in required)):
+            raise _reject("invalid_value", "parameters.required must list names", "tools")
+        return parameters
 
-    @property
-    def text(self) -> str:
-        if isinstance(self.content, str):
-            return self.content
-        return "\n".join(part.text for part in self.content)
+    @field_validator("strict")
+    @classmethod
+    def _not_strict(cls, strict: bool | None) -> bool | None:
+        if strict:
+            raise _reject("unsupported_value", "strict tools need structured output (A3)", "tools")
+        return strict
+
+
+class ToolDef(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["function"]
+    function: FunctionDef
 
 
 class StreamOptions(BaseModel):
@@ -208,7 +334,7 @@ class ChatCompletionRequest(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     model: str = Field(min_length=1)
-    messages: list[ChatMessage] = Field(min_length=1)
+    messages: list[Message] = Field(min_length=1)
     stream: bool = False
     stream_options: StreamOptions | None = None
     max_tokens: int | None = Field(default=None, ge=1)
@@ -217,6 +343,8 @@ class ChatCompletionRequest(BaseModel):
     top_p: float = Field(default=1.0, gt=0.0, le=1.0)
     stop: tuple[str, ...] = ()
     seed: int | None = None
+    tools: tuple[ToolDef, ...] = ()
+    tool_choice: Literal["none", "auto"] | None = None
     # Extensions beyond OpenAI's API.
     top_k: int = Field(default=0, ge=0)  # 0 means off
     chat_template_kwargs: dict[str, StrictBool] | None = None
@@ -257,6 +385,26 @@ class ChatCompletionRequest(BaseModel):
             )
         return tuple(stops)
 
+    @field_validator("tools", mode="before")
+    @classmethod
+    def _bounded_tools(cls, tools: object) -> object:
+        if tools is None:
+            return ()
+        if isinstance(tools, list) and len(tools) > MAX_TOOLS:
+            raise _reject("invalid_value", "at most {n} tools", "tools", n=MAX_TOOLS)
+        return tools
+
+    @field_validator("tool_choice", mode="before")
+    @classmethod
+    def _auto_or_none(cls, choice: object) -> object:
+        if choice == "required" or isinstance(choice, dict):
+            raise _reject(
+                "unsupported_value",
+                "tool_choice is none or auto until structured output (A3)",
+                "tool_choice",
+            )
+        return choice
+
     @field_validator("chat_template_kwargs", mode="before")
     @classmethod
     def _known_template_kwargs(cls, kwargs: object) -> object:
@@ -278,6 +426,11 @@ class ChatCompletionRequest(BaseModel):
                 "stream_options is only allowed when stream is true",
                 "stream_options",
             )
+        names = [tool.function.name for tool in self.tools]
+        if len(set(names)) != len(names):
+            raise _reject("invalid_value", "two tools have the same name", "tools")
+        if self.tool_choice is not None and not self.tools:
+            raise _reject("invalid_value", "tool_choice is only allowed with tools", "tool_choice")
         both = self.max_tokens is not None and self.max_completion_tokens is not None
         if both and self.max_tokens != self.max_completion_tokens:
             raise _reject(
@@ -295,13 +448,32 @@ class ChatCompletionRequest(BaseModel):
         return self.stream_options is not None and self.stream_options.include_usage
 
     @property
+    def tool_specs(self) -> ToolSpecs | None:
+        """Each offered tool's required arguments; None when the model is offered none."""
+        if not self.tools or self.tool_choice == "none":
+            return None
+        return {
+            t.function.name: frozenset(t.function.parameters.get("required", ()))
+            for t in self.tools
+        }
+
+    @property
+    def template_tools(self) -> list[dict[str, Any]]:
+        """The tools as the chat template reads them; none for ``tool_choice: "none"`` (0044)."""
+        if self.tool_choice == "none":
+            return []
+        return [
+            t.model_dump(exclude_none=True, exclude={"function": {"strict"}}) for t in self.tools
+        ]
+
+    @property
     def ignored_fields(self) -> list[str]:
         return sorted(self.model_extra or {})
 
 
 # --- replies -------------------------------------------------------------------
 
-FinishReason = Literal["stop", "length"]  # "tool_calls" arrives with A2
+FinishReason = Literal["stop", "length", "tool_calls"]  # the server decides tool_calls (0009)
 
 
 class PromptTokensDetails(BaseModel):
@@ -326,9 +498,26 @@ class Usage(BaseModel):
         )
 
 
+class FunctionCalled(BaseModel):
+    name: str
+    arguments: str  # JSON text, as OpenAI sends it
+
+
+class ToolCallOut(BaseModel):
+    id: str
+    type: Literal["function"] = "function"
+    function: FunctionCalled
+
+
+class ToolCallDelta(ToolCallOut):
+    index: int
+
+
 class AssistantMessage(BaseModel):
     role: Literal["assistant"] = "assistant"
     content: str | None
+    # Left out when empty, so a reply with no calls is byte for byte the one before A2.
+    tool_calls: list[ToolCallOut] = Field(default_factory=list, exclude_if=lambda calls: not calls)
 
 
 class Choice(BaseModel):
@@ -353,6 +542,7 @@ class ChatCompletion(BaseModel):
 class Delta(BaseModel):
     role: Literal["assistant"] | None = None
     content: str | None = None
+    tool_calls: list[ToolCallDelta] | None = None
 
 
 class ChunkChoice(BaseModel):

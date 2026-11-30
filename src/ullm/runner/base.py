@@ -40,7 +40,7 @@ This module is MLX-free so ``ullm.core`` can import it.
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Literal, Protocol, TypedDict, runtime_checkable
+from typing import Literal, NotRequired, Protocol, TypedDict, runtime_checkable
 
 
 def require_ints(name: str, values: tuple[object, ...]) -> None:
@@ -184,9 +184,22 @@ class Runner(Protocol):
         ...
 
 
+class TemplateFunction(TypedDict):
+    name: str
+    arguments: dict[str, object]
+
+
+class TemplateToolCall(TypedDict):
+    """Hugging Face's shape for a call in an assistant message, so any chat template reads it."""
+
+    type: Literal["function"]
+    function: TemplateFunction
+
+
 class TemplateMessage(TypedDict):
-    role: Literal["system", "user", "assistant"]
+    role: Literal["system", "user", "assistant", "tool"]
     content: str
+    tool_calls: NotRequired[list[TemplateToolCall]]
 
 
 class Detokenizer(Protocol):
@@ -204,9 +217,14 @@ class Detokenizer(Protocol):
 
 class Tokenizer(Protocol):
     def render(
-        self, messages: Sequence[TemplateMessage], template_kwargs: Mapping[str, object]
+        self,
+        messages: Sequence[TemplateMessage],
+        template_kwargs: Mapping[str, object],
+        *,
+        tools: Sequence[Mapping[str, object]],
     ) -> tuple[int, ...]:
-        """Apply the model's chat template with a generation prompt, then tokenize."""
+        """Apply the model's chat template with a generation prompt, then tokenize. With no
+        tools the prompt is the one a template given none makes."""
         ...
 
     def detokenizer(self) -> Detokenizer:

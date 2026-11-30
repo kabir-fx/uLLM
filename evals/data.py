@@ -18,11 +18,17 @@ DATASETS = Path(__file__).parent / "datasets"
 GSM8K = "gsm8k/test-200.jsonl"
 WIKITEXT = "wikitext-2/wiki.test.raw"
 BFCL = ("bfcl/BFCL_v4_simple_python.json", "bfcl/BFCL_v4_multiple.json")
+JSONSCHEMABENCH = (
+    "jsonschemabench/Glaiveai2K-test-100.jsonl",
+    "jsonschemabench/Github_medium-test-100.jsonl",
+)
 SHA256 = {
     GSM8K: "bd70035c7acaf107b4e0d077c605a23c3d3a0acb4342e5bc60099e6ad9ff4284",
     WIKITEXT: "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08",
     BFCL[0]: "82dd63ba502eb2520c6b5d1d9a5c4b590e03ff261565175561f6228a367d1991",
     BFCL[1]: "aef168155ebd74b7ac2401198b201343bc7d16d7a3d7e0d4e6d8ee82c6969b2a",
+    JSONSCHEMABENCH[0]: "2c5be81f0169318cc6dad53e4cac3a97f850e4151fe119947f9a41b10c2d6a64",
+    JSONSCHEMABENCH[1]: "56701d0cf87e06354ae1ffea5e46431cd5379310b8b4b5a278a49a3a9dbccc0a",
 }
 
 # bfcl_eval/constants/type_mappings.py, GORILLA_TO_OPENAPI, at the commit in bfcl/README.md.
@@ -72,6 +78,12 @@ class ToolItem:
     id: str  # BFCL's, such as "simple_python_0"
     messages: tuple[Mapping[str, str], ...]
     tools: tuple[dict[str, Any], ...]  # OpenAI tools, as the request's "tools" takes them
+
+
+@dataclass(frozen=True, slots=True)
+class SchemaItem:
+    id: str  # JSONSchemaBench's unique_id
+    schema: dict[str, Any]
 
 
 def _read(name: str) -> bytes:
@@ -134,3 +146,10 @@ def bfcl() -> tuple[ToolItem, ...]:
         )
         for row in rows
     )
+
+
+def jsonschemabench() -> tuple[SchemaItem, ...]:
+    rows = [
+        json.loads(line) for name in JSONSCHEMABENCH for line in _read(name).decode().splitlines()
+    ]
+    return tuple(SchemaItem(row["unique_id"], json.loads(row["json_schema"])) for row in rows)

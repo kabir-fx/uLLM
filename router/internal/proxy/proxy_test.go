@@ -460,3 +460,26 @@ func TestTheErrorEventStartsOnItsOwnLineAfterAHalfWrittenEvent(t *testing.T) {
 		t.Fatalf("the reply does not end with a whole error event: %q", body)
 	}
 }
+
+func TestABodyThatCannotBeReadIs400AndNotCalledTooLarge(t *testing.T) {
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {})
+	rt := route(t, up)
+	conn, err := net.Dial("tcp", strings.TrimPrefix(rt.url, "http://"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	fmt.Fprint(conn, "POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n")
+	resp, err := http.ReadResponse(bufio.NewReader(conn), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	e := decodeError(t, read(t, resp))
+	if resp.StatusCode != 400 || e.Error.Code != "invalid_value" || strings.Contains(e.Error.Message, "over") {
+		t.Fatalf("status %d, %+v", resp.StatusCode, e)
+	}
+	if up.hits.Load() != 0 {
+		t.Fatal("forwarded a body it could not read")
+	}
+}

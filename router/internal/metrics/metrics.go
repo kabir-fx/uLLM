@@ -79,4 +79,6 @@ func (m *Router) Render(w io.Writer) {
 	})
 	family("ullm_router_in_flight", "gauge", "Requests the router has open on each replica.")
 	byReplica("ullm_router_in_flight", func(r *routing.Replica) uint64 { return uint64(r.InFlight()) })
+	family("ullm_router_breaker_state", "gauge", "Each replica's circuit breaker: 0 closed, 1 half-open, 2 open.")
+	byReplica("ullm_router_breaker_state", func(r *routing.Replica) uint64 { return uint64(r.Breaker()) })
 }

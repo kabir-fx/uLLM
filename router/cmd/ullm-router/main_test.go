@@ -64,19 +64,25 @@ func TestDockerReachesGetMetricsOnly(t *testing.T) {
 func TestHealthListsEachReplica(t *testing.T) {
 	h, pool := handlerFor(t, "127.0.0.1:8001", "127.0.0.1:8002")
 	pool.Replicas()[1].SetHealthy(true)
+	for range routing.DefaultBreaker.Failures {
+		l, _ := pool.Pick(nil)
+		l.Done(routing.Failed)
+	}
 	rec := do(h, http.MethodGet, "127.0.0.1:8000", "/health")
 	var got struct {
 		Replicas []struct {
 			Addr     string `json:"addr"`
 			Healthy  bool   `json:"healthy"`
 			InFlight int64  `json:"in_flight"`
+			Breaker  string `json:"breaker"`
 		} `json:"replicas"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
 	if len(got.Replicas) != 2 || got.Replicas[0].Healthy || !got.Replicas[1].Healthy ||
-		got.Replicas[1].Addr != "127.0.0.1:8002" {
+		got.Replicas[1].Addr != "127.0.0.1:8002" ||
+		got.Replicas[0].Breaker != "closed" || got.Replicas[1].Breaker != "open" {
 		t.Fatalf("health %s", rec.Body.String())
 	}
 }

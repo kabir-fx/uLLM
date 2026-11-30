@@ -99,12 +99,13 @@ func newHandler(pool *routing.Pool, m *metrics.Router, t proxy.Timeouts) http.Ha
 			Addr     string `json:"addr"`
 			Healthy  bool   `json:"healthy"`
 			InFlight int64  `json:"in_flight"`
+			Breaker  string `json:"breaker"`
 		}
 		var out struct {
 			Replicas []replica `json:"replicas"`
 		}
 		for _, r := range pool.Replicas() {
-			out.Replicas = append(out.Replicas, replica{r.Addr, r.Healthy(), r.InFlight()})
+			out.Replicas = append(out.Replicas, replica{r.Addr, r.Healthy(), r.InFlight(), r.Breaker().String()})
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(out)

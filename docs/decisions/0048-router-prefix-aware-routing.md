@@ -17,6 +17,7 @@
    - `h_i = maphash(seed, h_{i−1} as 8 bytes ‖ compacted JSON of message i)`. The key of message `i` names the whole prefix up to it.
    - The seed comes from `maphash.MakeSeed()` at process start. The table lives in memory, so keys need not survive a restart.
    - A body that is not a JSON object with a non-empty `messages` list gives no keys. The engine refuses it, and the router routes it by least load.
+   - A body with more than `MaxPrefixKeys = 4096` messages gives no keys and goes by least load. The pool records keys under its lock: in review, one 8 MiB body of 2.8M empty messages held it for 220 ms and stalled every other pick. Each message costs several template tokens, so 4,096 messages of 10 tokens already fill Qwen3's 40,960-token context.
    - Whitespace does not change a key. Key order inside a message does: the same client serializes the same way each turn, and a miss costs only a cache miss.
 2. **`Pick` takes the keys.** `routing` sees opaque keys and knows nothing of OpenAI:
 
@@ -63,4 +64,7 @@
 - A client that changes the key order of its messages between turns never matches. It gets least load.
 - The router does not see the engine's cache. An engine that evicted the prefix still gets the request. The engine then misses once and caches it again.
 - `PrefixSlack = 4` is a starting value. M5-T6 measures prefix-aware routing against round-robin.
+- The overload bound compares the owner with the least-loaded healthy, untried replica, whose breaker may refuse. Asking that breaker would claim its trial. So while a replica is healthy but its breaker is open, often with nothing in flight, the owner counts as overloaded from `PrefixSlack` open requests.
+- Go's `encoding/json` matches field names without regard to case, and the engine's schema does not. A body with both `tools` and `Tools` can key as if it had different tools. That costs a cache hit, never a wrong reply.
+- `X-Ullm-Replica` tells a client which replica owns a prefix it guessed, so it can learn whether another client sent those exact messages recently. `cache_salt` keeps salted requests apart, and the tenant joins the key in M8.
 - Identical requests stick to one replica until it is overloaded. `make chaos` relied on least load spreading identical requests, so it now gives each request its own prompt.

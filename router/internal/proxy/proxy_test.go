@@ -426,3 +426,20 @@ func TestInFlightCountsARequestUntilItsReplyEnds(t *testing.T) {
 		t.Fatalf("in flight %d after the reply", n)
 	}
 }
+
+func TestTheForwarded503NamesTheReplicaThatSentIt(t *testing.T) {
+	full := serve(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(503) })
+	reset := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		conn, _, _ := w.(http.Hijacker).Hijack()
+		conn.(*net.TCPConn).SetLinger(0)
+		conn.Close()
+	})
+	rt := route(t, full, reset)
+	resp := post(t, rt.url, "{}")
+	if resp.StatusCode != 503 || resp.Header.Get("X-Ullm-Replica") != full.addr {
+		t.Fatalf("status %d from %q, want 503 from %q", resp.StatusCode, resp.Header.Get("X-Ullm-Replica"), full.addr)
+	}
+	if rt.value(t, fmt.Sprintf(`ullm_router_requests_total{replica="%s"}`, full.addr)) != 1 {
+		t.Fatal("the 503 is not counted against the replica that sent it")
+	}
+}

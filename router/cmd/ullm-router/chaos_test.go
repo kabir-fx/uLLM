@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -139,9 +140,14 @@ func (o *open) of(replica string) int {
 	return o.n[replica]
 }
 
+// asked numbers the prompts. Each request has its own, so prefix routing (decision 0048)
+// holds none of them to one replica and least load spreads them, as the checks assume.
+var asked atomic.Int64
+
 func ask(url string, streams *open) reply {
 	r := reply{start: time.Now()}
-	body := fmt.Sprintf(`{"model":"fake","stream":true,"max_tokens":%d,"messages":[{"role":"user","content":"hi"}]}`, replyTokens)
+	body := fmt.Sprintf(`{"model":"fake","stream":true,"max_tokens":%d,"messages":[{"role":"user","content":"hi %d"}]}`,
+		replyTokens, asked.Add(1))
 	resp, err := http.Post(url+"/v1/chat/completions", "application/json", strings.NewReader(body))
 	if err != nil {
 		r.end, r.outcome, r.text = time.Now(), other, err.Error()

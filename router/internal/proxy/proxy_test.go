@@ -627,7 +627,7 @@ func TestEachAttemptReportsItsOutcome(t *testing.T) {
 	}{
 		{"a JSON reply", status(200, `{"ok":true}`), "Succeeded"},
 		{"a stream that ends with [DONE]", sse("one", "[DONE]"), "Succeeded"},
-		{"a client error", status(400, `{"error":{"code":"invalid_value"}}`), "Succeeded"},
+		{"a client error, which the engine answers before its engine thread", status(400, `{"error":{"code":"invalid_value"}}`), "NoVerdict"},
 		{"a 500", status(500, "Internal Server Error"), "Failed"},
 		{"a 503 engine_unavailable", status(503, engineFailed), "Failed"},
 		{"a 503 that is not C1's error", status(503, "busy"), "Failed"},
@@ -757,5 +757,21 @@ func TestA503BodyThatStallsIsCutByTheGapAndIsAFailure(t *testing.T) {
 	}
 	if got := rt.outcome(t); got != "Failed" {
 		t.Fatalf("outcome %s", got)
+	}
+}
+
+// The engine answers GET /v1/models without its engine thread, so the reply says nothing of it.
+func TestModelsGivesNoVerdict(t *testing.T) {
+	for _, h := range []http.HandlerFunc{status(200, `{"data":[]}`), status(500, "Internal Server Error")} {
+		rt := onTrial(t, serve(t, h))
+		resp, err := http.Get(rt.url + "/v1/models")
+		if err != nil {
+			t.Fatal(err)
+		}
+		read(t, resp)
+		resp.Body.Close()
+		if got := rt.outcome(t); got != "NoVerdict" {
+			t.Fatalf("GET /v1/models answered %d: outcome %s", resp.StatusCode, got)
+		}
 	}
 }

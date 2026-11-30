@@ -137,7 +137,7 @@ func run(args []string, stderr io.Writer) int {
 		}
 		return 2
 	}
-	pool := routing.NewPool(cfg.replicas)
+	pool := routing.NewPool(cfg.replicas, routing.DefaultBreaker)
 	m := metrics.New(pool)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

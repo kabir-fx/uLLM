@@ -9,7 +9,7 @@ import (
 
 // The expected text is written by hand from the Prometheus text exposition format 0.0.4.
 func TestRenderWritesEveryCounterAndGauge(t *testing.T) {
-	pool := routing.NewPool([]string{"127.0.0.1:8001", "127.0.0.1:8002"})
+	pool := routing.NewPool([]string{"127.0.0.1:8001", "127.0.0.1:8002"}, routing.DefaultBreaker)
 	a, b := pool.Replicas()[0], pool.Replicas()[1]
 	b.SetHealthy(true)
 	lease, _ := pool.Pick(nil)

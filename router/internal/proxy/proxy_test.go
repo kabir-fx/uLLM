@@ -65,7 +65,7 @@ func route(t *testing.T, ups ...*upstream) *router {
 	for _, u := range ups {
 		addrs = append(addrs, u.addr)
 	}
-	pool := routing.NewPool(addrs)
+	pool := routing.NewPool(addrs, routing.DefaultBreaker)
 	for _, r := range pool.Replicas() {
 		r.SetHealthy(true)
 	}

@@ -207,7 +207,7 @@ func TestChaosAReplicaKilledMidRun(t *testing.T) {
 		t.FailNow()
 	}
 
-	pool := routing.NewPool(addrs)
+	pool := routing.NewPool(addrs, routing.DefaultBreaker)
 	m := metrics.New(pool)
 	ctx, stopHealth := context.WithCancel(context.Background())
 	healthDone := make(chan struct{})

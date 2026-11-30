@@ -16,7 +16,7 @@ import (
 
 func handlerFor(t *testing.T, addrs ...string) (http.Handler, *routing.Pool) {
 	t.Helper()
-	pool := routing.NewPool(addrs)
+	pool := routing.NewPool(addrs, routing.DefaultBreaker)
 	return newHandler(pool, metrics.New(pool), proxy.DefaultTimeouts), pool
 }
 

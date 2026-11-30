@@ -32,7 +32,7 @@ func TestEveryRouterSeriesTheDashboardQueriesIsExported(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out strings.Builder
-	New(routing.NewPool([]string{"127.0.0.1:8001"})).Render(&out)
+	New(routing.NewPool([]string{"127.0.0.1:8001"}, routing.DefaultBreaker)).Render(&out)
 	exported := map[string]bool{}
 	for _, line := range strings.Split(out.String(), "\n") {
 		if name := routerName.FindString(line); name != "" && !strings.HasPrefix(line, "#") {

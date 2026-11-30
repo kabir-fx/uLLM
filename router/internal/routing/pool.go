@@ -1,5 +1,5 @@
 // Package routing owns the replicas the router can send to and chooses among them
-// (decisions 0045 and 0046).
+// (decisions 0045, 0046 and 0048).
 package routing
 
 import (
@@ -176,7 +176,8 @@ func (p *Pool) Pick(tried []*Replica, prefix []uint64) (Lease, bool) {
 	slices.SortStableFunc(open, func(a, b candidate) int { return cmp.Compare(a.load, b.load) })
 	now := p.now()
 	owner := p.owner(prefix)
-	if i := slices.IndexFunc(open, func(c candidate) bool { return c.r == owner }); i >= 0 && open[i].load < open[0].load+PrefixSlack {
+	i := slices.IndexFunc(open, func(c candidate) bool { return c.r == owner })
+	if i >= 0 && open[i].load < open[0].load+PrefixSlack {
 		if trial, ok := owner.admit(p.breaker, now); ok {
 			return p.lease(owner, trial, true, prefix), true
 		}

@@ -300,6 +300,9 @@ func TestAHeaderTimeoutIs502AndNotRetried(t *testing.T) {
 	if other.hits.Load() != 0 {
 		t.Fatal("retried a replica that is alive but slow")
 	}
+	if rt.value(t, fmt.Sprintf(`ullm_router_upstream_errors_total{replica="%s"}`, slow.addr)) != 1 {
+		t.Fatal("the header timeout is not counted as an upstream error")
+	}
 }
 
 func sseFailure(t *testing.T, body string) {
@@ -481,5 +484,80 @@ func TestABodyThatCannotBeReadIs400AndNotCalledTooLarge(t *testing.T) {
 	}
 	if up.hits.Load() != 0 {
 		t.Fatal("forwarded a body it could not read")
+	}
+}
+
+func TestAClientThatLeavesBeforeTheHeadersIsNeitherRetriedNorCounted(t *testing.T) {
+	slow := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-r.Context().Done():
+		case <-time.After(5 * time.Second):
+		}
+	})
+	other := serve(t, func(w http.ResponseWriter, r *http.Request) {})
+	rt := route(t, slow, other)
+	client := http.Client{Timeout: short.FirstByte / 10}
+	if _, err := client.Post(rt.url+"/v1/chat/completions", "application/json", strings.NewReader("{}")); err == nil {
+		t.Fatal("the client did not time out")
+	}
+	deadline := time.Now().Add(time.Second)
+	for rt.pool.Replicas()[0].InFlight() != 0 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	if other.hits.Load() != 0 || rt.value(t, "ullm_router_retries_total") != 0 {
+		t.Fatal("retried a request whose client left")
+	}
+	if rt.value(t, fmt.Sprintf(`ullm_router_upstream_errors_total{replica="%s"}`, slow.addr)) != 0 {
+		t.Fatal("a client that left is not the replica's error")
+	}
+}
+
+type timeoutErr struct{}
+
+func (timeoutErr) Error() string   { return "i/o timeout" }
+func (timeoutErr) Timeout() bool   { return true }
+func (timeoutErr) Temporary() bool { return true }
+
+func TestADialTimeoutIsNotAHeaderTimeout(t *testing.T) {
+	dial := &net.OpError{Op: "dial", Net: "tcp", Err: timeoutErr{}}
+	if isHeaderTimeout(fmt.Errorf("post: %w", dial)) {
+		t.Fatal("a dial timeout would get 502 instead of a retry")
+	}
+	if !isHeaderTimeout(fmt.Errorf("post: %w", timeoutErr{})) {
+		t.Fatal("a timeout after the dial is not a header timeout")
+	}
+}
+
+func TestASlowClientIsNotTimedAsTheReplica(t *testing.T) {
+	big := strings.Repeat("x", 8<<20) // more than the socket buffers hold, so the router's write blocks
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", big)
+	})
+	resp := post(t, route(t, up).url, "{}")
+	time.Sleep(3 * short.Gap)
+	if body := read(t, resp); !strings.HasSuffix(body, "data: [DONE]\n\n") {
+		t.Fatalf("a client that read late lost its reply: ends %q", body[max(0, len(body)-200):])
+	}
+}
+
+func TestHopByHopHeadersAreNotForwarded(t *testing.T) {
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Proxy-Authorization") != "" || r.Header.Get("Te") != "" {
+			t.Errorf("forwarded hop-by-hop request headers %v", r.Header)
+		}
+		w.Header().Set("Proxy-Authenticate", "Basic")
+		w.Header().Set("X-Kept", "1")
+	})
+	req, _ := http.NewRequest(http.MethodPost, route(t, up).url+"/v1/chat/completions", strings.NewReader("{}"))
+	req.Header.Set("Proxy-Authorization", "Basic abc")
+	req.Header.Set("Te", "trailers")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.Header.Get("Proxy-Authenticate") != "" || resp.Header.Get("X-Kept") != "1" {
+		t.Fatalf("reply headers %v", resp.Header)
 	}
 }

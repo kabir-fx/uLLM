@@ -66,7 +66,7 @@ def test_render_gives_the_golden_prompt_ids(
     tokenizer: Tokenizer = mlx_tokenizer  # MLXTokenizer must satisfy the MLX-free protocol
     prompts = {c["id"]: c["messages"] for c in json.loads(PROMPTS.read_text())["cases"]}
     for case in golden["cases"]:
-        got = tokenizer.render(prompts[case["id"]], TEMPLATE_KWARGS)
+        got = tokenizer.render(prompts[case["id"]], TEMPLATE_KWARGS, tools=())
         assert got == tuple(case["prompt_ids"]), f"{case['id']}: chat template renders differently"
 
 

@@ -1,5 +1,5 @@
 // Package routing owns the replicas the router can send to and chooses among them
-// (decision 0044).
+// (decision 0045).
 package routing
 
 import (

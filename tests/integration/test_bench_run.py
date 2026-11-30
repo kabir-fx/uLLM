@@ -25,7 +25,7 @@ def _workload(path: Path, n: int) -> Path:
     requests = []
     for i in range(n):
         content = f"question {i} " * (i + 1)
-        prompt = FakeTokenizer().render([{"role": "user", "content": content}], {})
+        prompt = FakeTokenizer().render([{"role": "user", "content": content}], {}, tools=())
         requests.append(
             WorkloadRequest(
                 id=f"t-{i}",

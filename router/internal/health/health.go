@@ -1,5 +1,5 @@
 // Package health checks each replica's GET /health and is the only writer of its health
-// flag (R2, decision 0044).
+// flag (R2, decision 0045).
 package health
 
 import (

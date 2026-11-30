@@ -1,5 +1,5 @@
 // Package metrics counts what the router does and writes it in the Prometheus text format
-// (R8, decision 0044). Gauges are read from the pool when rendered, so they have one owner.
+// (R8, decision 0045). Gauges are read from the pool when rendered, so they have one owner.
 package metrics
 
 import (

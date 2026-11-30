@@ -40,7 +40,7 @@ def test_developer_role_reaches_the_template_as_system() -> None:
     req = ChatCompletionRequest.model_validate(
         request(messages=[{"role": "developer", "content": "be brief"}])
     )
-    assert req.messages[0].template_role == "system"
+    assert req.messages[0].template() == {"role": "system", "content": "be brief"}
 
 
 def test_text_parts_are_joined_with_newlines() -> None:
@@ -48,7 +48,7 @@ def test_text_parts_are_joined_with_newlines() -> None:
     req = ChatCompletionRequest.model_validate(
         request(messages=[{"role": "user", "content": parts}])
     )
-    assert req.messages[0].text == "a\nb"
+    assert req.messages[0].template()["content"] == "a\nb"
 
 
 def test_image_part_is_unsupported_and_named() -> None:
@@ -58,9 +58,173 @@ def test_image_part_is_unsupported_and_named() -> None:
     assert "image_url" in err.message
 
 
-def test_tool_messages_are_unsupported_until_tool_calling() -> None:
-    err = rejected(request(messages=[{"role": "tool", "content": "42"}]))
-    assert (err.code, err.param) == ("unsupported_value", "messages.0.role")
+WEATHER = {
+    "type": "function",
+    "function": {
+        "name": "get_weather",
+        "description": "The weather in a city.",
+        "parameters": {"type": "object", "required": ["city"]},
+        "strict": False,
+    },
+}
+CALL = {
+    "id": "call_r1-1_0",
+    "type": "function",
+    "function": {"name": "get_weather", "arguments": '{"city": "Paris"}'},
+}
+
+
+def test_tools_give_specs_for_the_parser_and_a_list_for_the_template() -> None:
+    req = ChatCompletionRequest.model_validate(request(tools=[WEATHER, _tool("now")]))
+    assert req.tool_specs == {"get_weather": frozenset({"city"}), "now": frozenset()}
+    assert req.template_tools == [
+        {
+            "type": "function",
+            "function": {
+                "name": "get_weather",
+                "description": "The weather in a city.",
+                "parameters": {"type": "object", "required": ["city"]},
+            },
+        },
+        {"type": "function", "function": {"name": "now", "parameters": {}}},
+    ]
+
+
+def test_no_tools_or_tool_choice_none_offers_the_model_nothing() -> None:
+    for req in (
+        ChatCompletionRequest.model_validate(request()),
+        ChatCompletionRequest.model_validate(request(tools=[])),
+        ChatCompletionRequest.model_validate(request(tools=None)),
+        ChatCompletionRequest.model_validate(request(tools=[WEATHER], tool_choice="none")),
+    ):
+        assert (req.tool_specs, req.template_tools) == (None, [])
+
+
+def test_tool_choice_auto_offers_the_tools() -> None:
+    req = ChatCompletionRequest.model_validate(request(tools=[WEATHER], tool_choice="auto"))
+    assert req.tool_specs == {"get_weather": frozenset({"city"})}
+
+
+def test_a_call_and_its_result_reach_the_template_in_hugging_faces_shape() -> None:
+    history = [
+        {"role": "user", "content": "Weather in Paris?"},
+        {"role": "assistant", "content": None, "tool_calls": [CALL]},
+        {"role": "tool", "tool_call_id": "call_r1-1_0", "content": '{"temp_c": 18}'},
+    ]
+    req = ChatCompletionRequest.model_validate(request(messages=history, tools=[WEATHER]))
+    assert [m.template() for m in req.messages] == [
+        {"role": "user", "content": "Weather in Paris?"},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "type": "function",
+                    "function": {"name": "get_weather", "arguments": {"city": "Paris"}},
+                }
+            ],
+        },
+        {"role": "tool", "content": '{"temp_c": 18}'},
+    ]
+
+
+def _tool(name: str, **function: Any) -> dict[str, Any]:
+    return {"type": "function", "function": {"name": name, **function}}
+
+
+@pytest.mark.parametrize(
+    ("fields", "code", "param"),
+    [
+        ({"tools": [WEATHER], "tool_choice": "required"}, "unsupported_value", "tool_choice"),
+        (
+            {"tools": [WEATHER], "tool_choice": {"type": "function", "function": {"name": "f"}}},
+            "unsupported_value",
+            "tool_choice",
+        ),
+        ({"tool_choice": "auto"}, "invalid_value", "tool_choice"),
+        ({"tools": [], "tool_choice": "none"}, "invalid_value", "tool_choice"),
+        ({"tools": [WEATHER], "parallel_tool_calls": False}, "unsupported_parameter", None),
+        ({"tools": [_tool("f", strict=True)]}, "unsupported_value", "tools"),
+        ({"tools": [_tool("f"), _tool("f")]}, "invalid_value", "tools"),
+        ({"tools": [_tool("a b")]}, "invalid_value", "tools"),
+        ({"tools": [_tool("x" * 65)]}, "invalid_value", "tools"),
+        ({"tools": [_tool("")]}, "invalid_value", "tools"),
+        ({"tools": [_tool(f"f{i}") for i in range(129)]}, "invalid_value", "tools"),
+        ({"tools": [_tool("f", parameters={"required": "x"})]}, "invalid_value", "tools"),
+        ({"tools": [{"type": "retrieval", "function": {"name": "f"}}]}, "invalid_value", None),
+    ],
+    ids=[
+        "required",
+        "named",
+        "choice-without-tools",
+        "choice-with-empty-tools",
+        "serial-calls",
+        "strict",
+        "duplicate",
+        "space-in-name",
+        "long-name",
+        "empty-name",
+        "too-many",
+        "required-not-a-list",
+        "not-a-function",
+    ],
+)
+def test_tool_fields_the_server_cannot_honour_are_refused(
+    fields: dict[str, Any], code: str, param: str | None
+) -> None:
+    err = rejected(request(**fields))
+    assert (err.status, err.code) == (400, code)
+    if param is not None:
+        assert err.param == param
+
+
+def test_128_tools_are_accepted() -> None:
+    ChatCompletionRequest.model_validate(request(tools=[_tool(f"f{i}") for i in range(128)]))
+
+
+def _history_call(arguments: str) -> dict[str, Any]:
+    function = {"name": "f", "arguments": arguments}
+    return {"role": "assistant", "content": None, "tool_calls": [{**CALL, "function": function}]}
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [{**CALL, "function": {"name": "f", "arguments": "[1]"}}],
+        },
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [{**CALL, "function": {"name": "f", "arguments": "{"}}],
+        },
+        _history_call('{"x": NaN}'),
+        _history_call('{"x": 1e400}'),
+        _history_call('{"a": ' * 1000 + "1" + "}" * 1000),
+        {"role": "assistant", "content": None},
+        {"role": "assistant"},
+        {"role": "tool", "content": "42"},
+        {"role": "function", "content": "42"},
+    ],
+    ids=[
+        "arguments-not-an-object",
+        "arguments-not-json",
+        "nan",
+        "overflow",
+        "deep",
+        "null-content",
+        "no-content",
+        "tool-without-id",
+        "unknown-role",
+    ],
+)
+def test_a_malformed_history_message_is_refused(message: dict[str, Any]) -> None:
+    err = rejected(request(messages=[{"role": "user", "content": "hi"}, message]))
+    assert (err.status, err.code) == (400, "invalid_value")
+    assert err.param is not None
+    assert err.param.startswith("messages")
 
 
 @pytest.mark.parametrize(
@@ -72,8 +236,6 @@ def test_tool_messages_are_unsupported_until_tool_calling() -> None:
         ("presence_penalty", 0.5),
         ("frequency_penalty", -1.0),
         ("logit_bias", {"42": 5}),
-        ("tools", [{"type": "function", "function": {"name": "f"}}]),
-        ("tool_choice", "required"),
         ("response_format", {"type": "json_object"}),
     ],
 )
@@ -91,7 +253,7 @@ def test_output_changing_fields_are_rejected_not_ignored(field: str, value: Any)
         ("frequency_penalty", 0.0),
         ("logit_bias", {}),
         ("tools", []),
-        ("tool_choice", "none"),
+        ("parallel_tool_calls", True),
         ("response_format", {"type": "text"}),
         ("n", None),
     ],

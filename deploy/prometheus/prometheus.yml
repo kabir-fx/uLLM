@@ -3,7 +3,7 @@ global:
 
 scrape_configs:
   # On the Mac, which Docker Desktop names host.docker.internal: `ullm serve` alone on 8000,
-  # or `ullm-router` on 8000 with replicas on 8001 to 8003 (decision 0044). Absent ones show down.
+  # or `ullm-router` on 8000 with replicas on 8001 to 8003 (decision 0045). Absent ones show down.
   - job_name: ullm
     static_configs:
       - targets:

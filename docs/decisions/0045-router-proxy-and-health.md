@@ -1,4 +1,4 @@
-# 0044: Router proxy, health checks and metrics, chaos-tested against fake replicas
+# 0045: Router proxy, health checks and metrics, chaos-tested against fake replicas
 
 **Status:** accepted (the author chose to move the breaker-state panel to M5-T2 and approved the rest; after the chaos test, the retry rule of item 4) · **Task:** M5-T1 (R1, R2, R8, O3)
 

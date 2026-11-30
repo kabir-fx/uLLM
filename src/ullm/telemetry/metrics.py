@@ -1,7 +1,9 @@
-"""O2: Prometheus metrics, read from the C2 events the hub drains (decision 0024).
+"""O2: Prometheus metrics, read from the C2 events the hub drains (decision 0024), and the
+server's own tool-call count, which no C2 event carries (decision 0044).
 
-Only the event loop's thread calls ``observe`` and ``render``, so the engine thread never
-touches a metric (rules 2 and 5). Labels are low-cardinality, never a request id (rule 6).
+Only the event loop's thread calls ``observe``, ``tool_call`` and ``render``, so the engine
+thread never touches a metric (rules 2 and 5). Labels are low-cardinality, never a request id
+(rule 6).
 """
 
 from collections.abc import Sequence
@@ -10,6 +12,7 @@ from typing import get_args
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 
 from ullm.core.block_manager import KvUsage
+from ullm.server.tools import ToolOutcome
 from ullm.telemetry import events as ev
 
 NAMESPACE = "ullm"
@@ -75,6 +78,9 @@ class Metrics:
         self._preempted: set[str] = set()  # their next prefill samples a token (0038)
         self._aborts = counter("aborts", "Requests aborted.", ["reason"])
         self._dropped = counter("telemetry_dropped", "Events the telemetry bus dropped.")
+        self._tool_calls = counter(
+            "tool_calls", "Tool-call blocks the server read, by outcome.", ["outcome"]
+        )
 
         # Every series exists from the start, so a rate over a fresh one is 0, not absent.
         for kind in _values(ev.Step, "kind"):
@@ -83,6 +89,12 @@ class Metrics:
             self._requests.labels(reason)
         for reason in _values(ev.ReqAborted, "reason"):
             self._aborts.labels(reason)
+        for outcome in get_args(ToolOutcome):
+            self._tool_calls.labels(outcome)
+
+    def tool_call(self, outcome: ToolOutcome) -> None:
+        """One block read from a reply. The server's own count: no C2 event carries it (0044)."""
+        self._tool_calls.labels(outcome).inc()
 
     def observe(self, events: Sequence[ev.Event], dropped: int) -> None:
         self._dropped.inc(dropped)

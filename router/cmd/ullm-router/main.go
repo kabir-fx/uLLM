@@ -1,5 +1,5 @@
 // Command ullm-router sends OpenAI requests to the engine replicas, checks their health,
-// and exports its own metrics (roadmap 6.7, decision 0044).
+// and exports its own metrics (roadmap 6.7, decision 0045).
 package main
 
 import (

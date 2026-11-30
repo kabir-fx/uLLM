@@ -7,6 +7,7 @@ the host's noise.
 """
 
 import hashlib
+import json
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -102,13 +103,22 @@ class FakeDetokenizer:
 
 
 class FakeTokenizer:
-    """Spells each message as ``"<role>\\n<content>\\n"`` and each UTF-8 byte ``b`` as token
+    """Spells each message as ``"<role>\\n<content>\\n"``, then its calls as one JSON line,
+    after a ``"tools\\n<json>\\n"`` line when there are tools. Each UTF-8 byte ``b`` is token
     ``b + 1``, so token 0, the fake EOS, never appears in a prompt. Ignores template options."""
 
     def render(
-        self, messages: Sequence[TemplateMessage], template_kwargs: Mapping[str, object]
+        self,
+        messages: Sequence[TemplateMessage],
+        template_kwargs: Mapping[str, object],
+        *,
+        tools: Sequence[Mapping[str, object]],
     ) -> tuple[int, ...]:
-        text = "".join(f"{m['role']}\n{m['content']}\n" for m in messages)
+        text = f"tools\n{json.dumps(list(tools))}\n" if tools else ""
+        for m in messages:
+            text += f"{m['role']}\n{m['content']}\n"
+            if "tool_calls" in m:
+                text += f"{json.dumps(m['tool_calls'])}\n"
         return tuple(b + 1 for b in text.encode())
 
     def detokenizer(self) -> FakeDetokenizer:

@@ -1,7 +1,7 @@
 # M5-T1: Router proxy, health checks and metrics
 
 **State:** NOT DONE at `ba8e167`. Choose how the engine keepalive treats a hung engine, then the build continues.
-**Decision record:** [0044](../decisions/0044-router-proxy-and-health.md) (the full design, for agents) · **Spec:** roadmap M5-T1 (R1, R2, R8, O3)
+**Decision record:** [0045](../decisions/0045-router-proxy-and-health.md) (the full design, for agents) · **Spec:** roadmap M5-T1 (R1, R2, R8, O3)
 
 ## The goal
 
@@ -104,7 +104,7 @@ Test yourself: why does the router not retry a request after a header timeout?
 NOT DONE at `ba8e167`. `make ci` passed at `5c8da2a` and at `ba8e167`.
 
 - The verifier said VERIFIED at `5c8da2a`. All 12 claims passed on the real router, the fake replicas, Prometheus and Grafana.
-- The first review said NOT READY at `5c8da2a`, with two Required findings. The first: a reply that waits in a replica queue for 30 s got `upstream_error`. The second: the 0044 row in the decisions index named the wrong retry rule.
+- The first review said NOT READY at `5c8da2a`, with two Required findings. The first: a reply that waits in a replica queue for 30 s got `upstream_error`. The second: the 0045 row in the decisions index named the wrong retry rule.
 - The agent fixed both, and six smaller findings, with a failing test before each fix.
 - For the first finding, you chose a `: keepalive` comment from `ullm serve` every 10 s. This changes C1, so Lane A must look at the pull request.
 - The re-check said NOT READY at `ba8e167`. The keepalive comes from the event loop, so a hung engine thread now holds a stream open forever. Before the fix, the 30 s gap cut such a stream. This needs your decision.

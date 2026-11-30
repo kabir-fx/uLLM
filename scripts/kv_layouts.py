@@ -148,11 +148,14 @@ class PoolLayer:
     """Candidate A2: one slot per token in a preallocated pool, scattered into and gathered
     from every step. Block 0 is never written, so its slots are the padding."""
 
-    def __init__(self, source: tuple[mx.array, mx.array], lengths: Sequence[int]) -> None:
+    def __init__(
+        self, source: tuple[mx.array, mx.array], lengths: Sequence[int], blocks: int
+    ) -> None:
         keys, values = source
         _, heads, _, dim = keys.shape
-        self.pool_k = mx.zeros((POOL_BLOCKS * BLOCK, heads, dim), keys.dtype)
-        self.pool_v = mx.zeros((POOL_BLOCKS * BLOCK, heads, values.shape[3]), values.dtype)
+        self.blocks = blocks
+        self.pool_k = mx.zeros((blocks * BLOCK, heads, dim), keys.dtype)
+        self.pool_v = mx.zeros((blocks * BLOCK, heads, values.shape[3]), values.dtype)
         self.tables: list[list[int]] = []
         self.next_block = 1
         self.lengths = list(lengths)
@@ -173,7 +176,7 @@ class PoolLayer:
     def _slot(self, row: int, token: int) -> int:
         block, slot = divmod(token, BLOCK)
         if block == len(self.tables[row]):
-            if self.next_block == POOL_BLOCKS:
+            if self.next_block == self.blocks:
                 raise ValueError("the pool is full")
             self.tables[row].append(self.next_block)
             self.next_block += 1
@@ -292,14 +295,16 @@ def _e7(source: LayerKVs, lengths: Sequence[int]) -> BatchKV:
     return BatchKV.pack(rows)
 
 
-def build(kind: Candidate, source: LayerKVs, lengths: Sequence[int]) -> list[Any]:
+def build(
+    kind: Candidate, source: LayerKVs, lengths: Sequence[int], *, pool_blocks: int
+) -> list[Any]:
     """One cache per layer for rows of ``lengths`` tokens, each the prefix of ``source``."""
     if kind == "e7":
         return list(_e7(source, lengths).layers)
     if kind == "a":
         return [BlockLayer(kv, lengths) for kv in source]
     if kind == "a2":
-        return [PoolLayer(kv, lengths) for kv in source]
+        return [PoolLayer(kv, lengths, pool_blocks) for kv in source]
     batch = _e7(source, lengths)
     return [
         WriteThroughLayer(inner, kv, lengths)
@@ -407,13 +412,16 @@ class Sampler(Protocol):
 class InProcess:
     """Samples in this process, from one prefilled KV."""
 
-    def __init__(self, model: Any, tokens: Sequence[int], source: LayerKVs) -> None:
+    def __init__(
+        self, model: Any, tokens: Sequence[int], source: LayerKVs, *, pool_blocks: int
+    ) -> None:
         self.model, self.tokens, self.source = model, tokens, source
+        self.pool_blocks = pool_blocks
 
     def decode(self, rows: int, context: int, kind: Candidate, warmup: int, steps: int) -> Sample:
         lengths = _lengths(rows, context)
         base = _settle()
-        caches = build(kind, self.source, lengths)
+        caches = build(kind, self.source, lengths, pool_blocks=self.pool_blocks)
         mx.eval(*[a for cache in caches for a in _arrays(cache)])
         held = mx.get_active_memory() - base
         mx.reset_peak_memory()
@@ -524,7 +532,9 @@ def _worker(args: Sequence[str]) -> int:
     runner, tokenizer = load_mlx(DEFAULT_MODEL)
     rows, context = int(args[1]), int(args[2])
     tokens = long_prompt(tokenizer, context + 1)
-    sampler = InProcess(runner.model, tokens, prefill(runner.model, tokens))
+    sampler = InProcess(
+        runner.model, tokens, prefill(runner.model, tokens), pool_blocks=POOL_BLOCKS
+    )
     if args[0] == "decode":
         kind = cast(Candidate, args[3])
         print(sampler.decode(rows, context, kind, int(args[4]), int(args[5])).model_dump_json())
@@ -776,7 +786,7 @@ def long_prompt(tokenizer: Any, n: int) -> list[int]:
     tokens: list[int] = []
     for request in sorted(workload.requests, key=lambda r: r.id):
         messages = [m.model_dump() for m in request.messages]
-        tokens += tokenizer.render(messages, workload.chat_template_kwargs)
+        tokens += tokenizer.render(messages, workload.chat_template_kwargs, tools=())
         if len(tokens) >= n:
             return tokens[:n]
     raise ValueError(f"workload A holds fewer than {n} prompt tokens")

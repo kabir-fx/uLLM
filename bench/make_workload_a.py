@@ -58,7 +58,7 @@ def sized(tokenizer: "MLXTokenizer", turns: list[str]) -> tuple[list[TemplateMes
         if k > len(turns):
             continue
         messages = _messages(turns[:k])
-        n = len(tokenizer.render(messages, TEMPLATE_KWARGS))
+        n = len(tokenizer.render(messages, TEMPLATE_KWARGS, tools=()))
         if n <= MAX_PROMPT:
             return (messages, n) if n >= MIN_PROMPT else None
     return None
@@ -70,7 +70,7 @@ def same_unsanitized(tokenizer: "MLXTokenizer", messages: list[TemplateMessage])
     plain: Any = tokenizer.wrapped.apply_chat_template(
         list(messages), add_generation_prompt=True, **TEMPLATE_KWARGS
     )
-    return tuple(plain) == tokenizer.render(messages, TEMPLATE_KWARGS)
+    return tuple(plain) == tokenizer.render(messages, TEMPLATE_KWARGS, tools=())
 
 
 def build() -> Workload:

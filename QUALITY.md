@@ -34,7 +34,7 @@ Always true on `main`. A change that breaks one of these does not merge.
 - The hosted replay opens, plays and draws in headless Chromium with no console error (decision 0027): `terminal/e2e/`, run by `ci-terminal`.
 - The README's benchmark table is what `bench.readme` makes from the committed sweep (decision 0030): `tests/integration/test_readme_tables.py`, run by `ci-core`.
 - Go code is gofmt-clean and vet-clean, and its tests pass under the race detector: `ci-router`.
-- With one of three `ullm serve --fake` replicas killed mid-run behind the router, each reply it was streaming ends with the error event and every other reply completes (decision 0044): `make chaos`, run by `ci-router`.
+- With one of three `ullm serve --fake` replicas killed mid-run behind the router, each reply it was streaming ends with the error event and every other reply completes (decision 0045): `make chaos`, run by `ci-router`.
 
 ## Ratchets
 

@@ -196,7 +196,7 @@ def test_each_sse_event_is_one_data_line_then_a_blank_line(http: TestClient) -> 
 
 def test_a_stream_with_nothing_to_send_gets_keepalive_comments() -> None:
     # A request that waits in the queue sends nothing; the router cuts a reply silent for
-    # its chunk gap (decision 0044). Here each decode step outlasts the keepalive.
+    # its chunk gap (decision 0045). Here each decode step outlasts the keepalive.
     server = Server(RecordingRunner(FakeRunner(INFO, SLOW)), reply_keepalive_s=0.01)
     with (
         TestClient(server.app, base_url=LOCAL) as http,

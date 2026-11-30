@@ -67,7 +67,7 @@ demo-gif: terminal-hosted ## The README's GIF: 10 s of the hosted replay in Chro
 check-go: ## Go vet and tests for the router module
 	cd router && go vet ./... && go vet -tags chaos ./... && go test ./...
 
-chaos: ## Kill one of three `ullm serve --fake` replicas behind the router mid-run (decision 0044)
+chaos: ## Kill one of three `ullm serve --fake` replicas behind the router mid-run (decision 0045)
 	cd router && go test -race -tags chaos -run Chaos -count=1 -v ./cmd/ullm-router/
 
 # --- Full check: one target per CI job; ci.yml calls these -------------------
@@ -93,7 +93,7 @@ ci-terminal: ## CI terminal job: Chromium's system libraries, then check-ts
 	$(MAKE) check-ts
 
 ci-mlx: equivalence ## CI mlx job: equivalence, then the other tests marked mlx; a missing model fails instead of skipping
-	ULLM_REQUIRE_MODEL=1 $(UV) pytest -m mlx --ignore=tests/equivalence
+	ULLM_REQUIRE_MODEL=1 $(UV) pytest -m mlx --ignore=tests/equivalence --durations=10
 
 EVAL_GATE_MODEL ?= qwen3-0.6b-bf16
 EVAL_GATE_OUT ?= $(shell mktemp -d)

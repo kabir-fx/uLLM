@@ -1,6 +1,6 @@
 //go:build chaos
 
-// The chaos test (6.7, decision 0044): three `ullm serve --fake` replicas behind the router,
+// The chaos test (6.7, decision 0045): three `ullm serve --fake` replicas behind the router,
 // one killed with SIGKILL in the middle of a run, then started again. `make chaos` runs it.
 package main
 

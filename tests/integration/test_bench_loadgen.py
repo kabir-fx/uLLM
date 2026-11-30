@@ -22,7 +22,9 @@ KWARGS = {"enable_thinking": False}
 
 def _request(i: int, content: str | None = None, max_tokens: int = 8) -> WorkloadRequest:
     messages = (Message(role="user", content=content or "x" * (i + 1)),)
-    prompt = len(FakeTokenizer().render([{"role": "user", "content": messages[0].content}], {}))
+    prompt = len(
+        FakeTokenizer().render([{"role": "user", "content": messages[0].content}], {}, tools=())
+    )
     return WorkloadRequest(
         id=f"r{i}", messages=messages, max_tokens=max_tokens, prompt_tokens=prompt
     )

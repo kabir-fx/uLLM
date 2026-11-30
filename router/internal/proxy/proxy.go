@@ -1,5 +1,5 @@
 // Package proxy forwards OpenAI requests to a replica and streams the reply back (R1,
-// decision 0044). A request is retried on another replica only while the client has
+// decision 0045). A request is retried on another replica only while the client has
 // seen nothing: after a 503, or a failure before the reply's headers other than their timeout.
 package proxy
 
@@ -20,7 +20,7 @@ import (
 )
 
 // MaxBody bounds the request body the router holds for a retry. The engine's own cap for
-// Qwen3-0.6B is 5,963,776 bytes (decision 0044), so the engine's stays the one that decides.
+// Qwen3-0.6B is 5,963,776 bytes (decision 0045), so the engine's stays the one that decides.
 const MaxBody = 8 << 20
 
 // ReplicaHeader names the replica that served a reply.

@@ -1,6 +1,8 @@
-"""The shape of an eval run's results (Q5 and Q6, decisions 0036 and 0047): ``result.json``
-holds one ``EvalResult``, ``items.jsonl`` one ``ItemResult`` per GSM8K item, and
-``tool_items.jsonl`` one ``ToolItemResult`` per BFCL item."""
+"""The shape of an eval run's results (Q5 and Q6, decisions 0036, 0047 and 0048):
+``result.json`` holds one ``EvalResult``, ``items.jsonl`` one ``ItemResult`` per GSM8K item, and
+``tool_items.jsonl`` one ``ToolItemResult`` per BFCL item. A structured-output run's
+``structured.json`` holds one ``StructuredResult``, and a throughput run's ``throughput.json``
+one ``StructuredThroughput``."""
 
 from collections.abc import Sequence
 from typing import Literal, get_args
@@ -140,3 +142,83 @@ class GateSetup(Frozen):
 class GateResult(Frozen):
     setup: GateSetup
     exact_match: ExactMatch
+
+
+SchemaOutcome = Literal[
+    "valid",  # parses, and the schema accepts it
+    "invalid",  # parses, and the schema refuses it
+    "not_json",  # ended by the model, and is not one JSON value
+    "truncated",  # stopped by max_tokens
+    "refused",  # the server answered 400: llguidance could not compile the schema
+]
+
+
+class SchemaItemResult(Frozen):
+    id: str  # JSONSchemaBench's unique_id
+    outcome: SchemaOutcome
+    errors: tuple[str, ...]  # why the schema refused it, or why the server did
+    finish_reason: Literal["stop", "length"] | None  # None when refused
+    completion_tokens: int
+    content: str | None
+    valid_in_fence: bool = False  # not_json, but valid inside one ```json fence
+
+
+class SchemaValidity(Frozen):
+    items: int
+    valid: int
+    score: float  # valid over every item, refused ones included
+    outcomes: dict[SchemaOutcome, int]  # every outcome, zeros included
+    valid_in_fence: int  # not_json replies a markdown fence around valid JSON explains
+    output_tokens: int
+    wall_s: float  # first send to last reply, one request at a time
+
+    @classmethod
+    def of(cls, items: Sequence[SchemaItemResult], wall_s: float) -> "SchemaValidity":
+        outcomes = {o: sum(i.outcome == o for i in items) for o in get_args(SchemaOutcome)}
+        return cls(
+            items=len(items),
+            valid=outcomes["valid"],
+            score=outcomes["valid"] / len(items),
+            outcomes=outcomes,
+            valid_in_fence=sum(i.valid_in_fence for i in items),
+            output_tokens=sum(i.completion_tokens for i in items),
+            wall_s=wall_s,
+        )
+
+
+class StructuredResult(Frozen):
+    model: str  # a key of ullm.models.MODELS
+    repo: str
+    revision: str
+    dtype: Literal["bf16", "8bit", "4bit"]
+    datasets: dict[str, str]  # file under evals/datasets/ -> sha256
+    system_prompt: str
+    max_tokens: int
+    chat_template_kwargs: dict[str, bool]
+    constrained: SchemaValidity  # response_format json_schema
+    free: SchemaValidity  # response_format text, the same prompt
+    tools_required: ToolCallValidity  # BFCL with tool_choice required
+
+
+class Latency(Frozen):
+    p50_ms: float
+    p99_ms: float
+
+
+class ThroughputSide(Frozen):
+    requests: int
+    output_tokens: int
+    wall_s: float  # first send to last reply
+    output_tok_s: float
+    ttft: Latency
+    tpot: Latency  # over replies of two or more tokens
+    outcomes: dict[SchemaOutcome, int]
+
+
+class StructuredThroughput(Frozen):
+    model: str
+    concurrency: int
+    max_num_seqs: int
+    max_tokens: int
+    constrained: ThroughputSide
+    free: ThroughputSide

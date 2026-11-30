@@ -6,7 +6,7 @@ import asyncio
 import json
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx2
 from evals.data import ToolItem
@@ -16,6 +16,8 @@ from evals.serve import session
 from jsonschema import Draft202012Validator
 
 from ullm.server.tools import Malformed, ToolCallParser
+
+ToolChoice = Literal["auto", "required"]
 
 
 def outcome(
@@ -42,7 +44,9 @@ def outcome(
     return ("off_schema" if errors else "valid"), errors
 
 
-async def ask(client: httpx2.AsyncClient, served: str, item: ToolItem) -> ToolItemResult:
+async def ask(
+    client: httpx2.AsyncClient, served: str, item: ToolItem, tool_choice: ToolChoice = "auto"
+) -> ToolItemResult:
     response = await client.post(
         "/v1/chat/completions",
         json={
@@ -52,7 +56,9 @@ async def ask(client: httpx2.AsyncClient, served: str, item: ToolItem) -> ToolIt
             "max_tokens": MAX_TOKENS,
             "temperature": 0.0,
             "chat_template_kwargs": CHAT_TEMPLATE_KWARGS,
-        },
+        }
+        # M6-T2's runs sent no tool_choice; auto is the default, so they still compare.
+        | ({} if tool_choice == "auto" else {"tool_choice": tool_choice}),
     )
     response.raise_for_status()
     reply = response.json()
@@ -75,23 +81,27 @@ async def ask(client: httpx2.AsyncClient, served: str, item: ToolItem) -> ToolIt
 
 
 async def ask_all(
-    client: httpx2.AsyncClient, served: str, items: Sequence[ToolItem]
+    client: httpx2.AsyncClient,
+    served: str,
+    items: Sequence[ToolItem],
+    tool_choice: ToolChoice = "auto",
 ) -> list[ToolItemResult]:
-    return [await ask(client, served, item) for item in items]
+    return [await ask(client, served, item, tool_choice) for item in items]
 
 
 async def _run(
-    launch: str, port: int, items: Sequence[ToolItem], log: Path
+    launch: str, port: int, items: Sequence[ToolItem], log: Path, tool_choice: ToolChoice
 ) -> tuple[ToolCallValidity, list[ToolItemResult]]:
     results, wall_s, _ = await session(
-        launch, port, log, lambda client, served: ask_all(client, served, items)
+        launch, port, log, lambda client, served: ask_all(client, served, items, tool_choice)
     )
     return ToolCallValidity.of(results, wall_s), results
 
 
 def run(
-    launch: str, port: int, items: Sequence[ToolItem], log: Path
+    launch: str, port: int, items: Sequence[ToolItem], log: Path, tool_choice: ToolChoice = "auto"
 ) -> tuple[ToolCallValidity, list[ToolItemResult]]:
     """Start the server from ``launch``, ask it every item in order, and stop it. Any failed
-    request stops the run: a score over fewer items would mislead."""
-    return asyncio.run(_run(launch, port, items, log))
+    request stops the run: a score over fewer items would mislead. ``required`` makes the
+    server enforce a call (decision 0048)."""
+    return asyncio.run(_run(launch, port, items, log, tool_choice))

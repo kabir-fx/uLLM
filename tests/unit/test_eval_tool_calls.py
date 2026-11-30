@@ -9,7 +9,7 @@ import httpx2
 import pytest
 from evals.data import ToolItem, openai_tool
 from evals.schema import Call, ToolCallValidity, ToolItemResult
-from evals.tool_calls import ask, outcome
+from evals.tool_calls import ToolChoice, ask, outcome
 
 WEATHER = openai_tool(
     {
@@ -106,7 +106,9 @@ def _reply(message: dict[str, Any], finish_reason: str, completion_tokens: int =
     )
 
 
-def _ask(status: int, body: str) -> tuple[ToolItemResult, list[dict[str, Any]]]:
+def _ask(
+    status: int, body: str, tool_choice: ToolChoice = "auto"
+) -> tuple[ToolItemResult, list[dict[str, Any]]]:
     sent: list[dict[str, Any]] = []
 
     def handler(request: httpx2.Request) -> httpx2.Response:
@@ -116,7 +118,7 @@ def _ask(status: int, body: str) -> tuple[ToolItemResult, list[dict[str, Any]]]:
     async def main() -> ToolItemResult:
         transport = httpx2.MockTransport(handler)
         async with httpx2.AsyncClient(base_url="http://target", transport=transport) as client:
-            return await ask(client, "served-model", ITEM)
+            return await ask(client, "served-model", ITEM, tool_choice)
 
     return asyncio.run(main()), sent
 
@@ -194,3 +196,11 @@ def test_the_counts_come_from_the_items_with_every_outcome_listed() -> None:
     }
     assert summary.output_tokens == 542
     assert summary.wall_s == 4.0
+
+
+def test_required_is_sent_and_auto_is_left_to_the_default() -> None:
+    body = _reply({"role": "assistant", "content": "no"}, "stop")
+    _, [auto] = _ask(200, body)
+    _, [required] = _ask(200, body, "required")
+    assert "tool_choice" not in auto
+    assert required == auto | {"tool_choice": "required"}

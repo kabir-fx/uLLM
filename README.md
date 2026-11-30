@@ -72,18 +72,20 @@ Why each gap exists, from uLLM's own step recordings and mlx-lm's source, is in 
 
 ## Quantization
 
-Qwen3-0.6B in bf16, 8-bit and 4-bit (the pre-quantized mlx-community weights), each scored by `make evals-quant` on the same machine and commit. This table is generated from the committed runs in [`evals/results/m4/`](evals/results/m4/) by `make readme`, and CI fails if it drifts from them ([claim 50](docs/CLAIMS.md)).
+Qwen3-0.6B in bf16, 8-bit and 4-bit (the pre-quantized mlx-community weights), each scored by `make evals-quant` on the same machine and commit. This table is generated from the committed runs in [`evals/results/m6/`](evals/results/m6/) by `make readme`, and CI fails if it drifts from them ([claim 61](docs/CLAIMS.md)).
 
-<!-- evals.table: generated from evals/results/m4/t2-* by `make readme` -->
+<!-- evals.table: generated from evals/results/m6/t2-* by `make readme` -->
 | Qwen3-0.6B | bf16 | 8-bit | 4-bit |
 |---|---|---|---|
 | WikiText-2 perplexity | 23.12 ± 0.14 | 23.19 ± 0.14 | 27.17 ± 0.17 |
 | GSM8K exact match, 200 items | 64.5% ± 3.4 | 65.5% ± 3.4 | 46.5% ± 3.5 |
 | No answer / cut off at 512 tokens | 6 / 7 | 7 / 8 | 20 / 19 |
-| Output tok/s, one request at a time | 68.5 | 103.1 | 137.7 |
-| Server peak footprint | 1.77 GiB | 1.26 GiB | 0.99 GiB |
+| BFCL tool calls valid, 600 items | 94.0% ± 1.0 | 94.3% ± 0.9 | 71.7% ± 1.8 |
+| No call / malformed / off the schema | 31 / 2 / 3 | 29 / 2 / 3 | 164 / 4 / 2 |
+| Output tok/s, one request at a time | 61.0 | 108.0 | 150.7 |
+| Server peak footprint | 3.51 GiB | 2.99 GiB | 2.78 GiB |
 
-Perplexity ± its standard error (delta method, as mlx-lm's `eval_ppl`), over 298,716 tokens in 1,024-token windows. Exact match ± its binomial standard error in points. Greedy, thinking off, one prompt (decision 0036). Output tok/s and the footprint come from the GSM8K run itself: through `ullm serve --max-num-seqs 1`, HTTP and prefill included. They are not a benchmark under B5. Apple M4, 16 GB, macOS 27.2.1; mlx 0.32.4, mlx-lm 0.32.2; commit `793bd60`; on AC power, Low Power Mode off (decision 0040).
+Perplexity ± its standard error (delta method, as mlx-lm's `eval_ppl`), over 298,716 tokens in 1,024-token windows. Exact match and tool-call validity ± their binomial standard error in points. Greedy, thinking off, one GSM8K prompt (decision 0036). A tool-call reply is valid when every call matches its tool's JSON Schema, BFCL `simple_python` and `multiple` (decision 0045). Output tok/s and the footprint come from the GSM8K run itself: through `ullm serve --max-num-seqs 1`, HTTP and prefill included. They are not a benchmark under B5. The footprint includes the KV blocks the prefix cache, on by default, holds after the 200 GSM8K prompts (decision 0045). Apple M4, 16 GB, macOS 27.2.1; mlx 0.32.4, mlx-lm 0.32.2; commit `81379bf`; on AC power, Low Power Mode off (decision 0040).
 <!-- evals.table: end -->
 
 ## Verify it yourself

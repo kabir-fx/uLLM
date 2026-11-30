@@ -642,7 +642,7 @@ A milestone is done when its gate passes. Tags: `[design]` needs approval before
 #### M6 Agent-facing API
 
 - [x] **M6-T1** `[design]` Tool calling (A2).
-- [ ] **M6-T2** Tool-call eval across the three quantizations (Q6).
+- [x] **M6-T2** Tool-call eval across the three quantizations (Q6).
 - [ ] **M6-T3** `[design]` Structured output and its eval (A3, Q6).
 - [ ] **M6-T4** Router record mode; capture and replay workload D (R7, B2).
 - [ ] **M6-T5** MCP server (A4).

@@ -1,6 +1,6 @@
 # M6-T2: Tool-call eval across the three quantizations
 
-**State:** in build. You run `make evals-quant` on AC power when the code is ready.
+**State:** DONE at `4cfdabd`. Type `/ship` to open the pull request.
 **Decision record:** [0045](../decisions/0045-tool-call-eval.md) (the full design, for agents) · **Spec:** roadmap M6-T2 (Q6, Q5)
 
 ## The goal
@@ -71,3 +71,39 @@ You chose BFCL `simple_python` and `multiple`, a new run of the whole table, and
 | off the schema | A call that parses, but its arguments break the tool's JSON Schema. |
 
 ## Result
+
+The slice is DONE. The proof says VERIFIED at `20c9964`. The review says READY at `4cfdabd`, after a fix to the decision record. `make ci` passed at `20c9964`.
+
+The table now has these rows. They come from your runs at `81379bf` on AC power.
+
+| Qwen3-0.6B | bf16 | 8-bit | 4-bit |
+|---|---|---|---|
+| BFCL tool calls valid, 600 items | 94.0% ± 1.0 | 94.3% ± 0.9 | 71.7% ± 1.8 |
+| No call / malformed / off the schema | 31 / 2 / 3 | 29 / 2 / 3 | 164 / 4 / 2 |
+
+The verifier checked eight claims on the real server and the real data:
+
+- The BFCL copies are byte-identical to the upstream files.
+- The real server accepts all 600 tool lists.
+- 46 replies from a fresh 4-bit server equal the committed replies.
+- The verifier labelled all 1,800 committed replies with its own validator, and every label agreed.
+- The verifier broke the schema check on a copy, and its check failed. The restored copy passed.
+
+The reviewer found two Required items:
+
+- BFCL adds a "Python 3 syntax" hint to each description. The eval does not. You chose to record this in decision 0045 and not to run again.
+- The task was not ticked. The agent ticked it after the verdicts.
+
+Changes against the plan:
+
+- The first run had Safari open, and the second run used battery power. You ran a third time on AC power. All three runs gave the same scores.
+- The server footprint doubled against M4-T2. The prefix cache keeps the KV of each prompt. You chose to keep the default and add a note to the table.
+- bf16 gives 61.0 output tok/s against 68.5 in M4-T2. The agent did not measure the cause.
+
+Each model's 200 GSM8K replies equal the M4-T2 replies, byte for byte.
+
+Read these yourself:
+
+- `evals/tool_calls.py:21`: which outcome wins when a reply has a valid call and a malformed block.
+- `evals/data.py:93`: the port of BFCL's type conversion.
+- `evals/table.py:125`: the table note about the prefix cache.

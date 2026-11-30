@@ -8,6 +8,7 @@ import dataclasses
 import secrets
 import time
 from collections.abc import Mapping, Sequence
+from copy import copy
 from typing import Any, Literal, cast
 
 import mlx.core as mx
@@ -118,6 +119,14 @@ class MLXTokenizer:
 
     def detokenizer(self) -> ByteDetokenizer:
         return ByteDetokenizer(self._token_bytes)
+
+    def tokenizer_json(self) -> str:
+        """The Hugging Face ``tokenizer.json``, for structured output's grammars (0048)."""
+        backend = copy(self.wrapped.backend_tokenizer)
+        backend.no_padding()
+        backend.no_truncation()
+        text: str = backend.to_str()
+        return text
 
     def token_bytes(self) -> tuple[bytes, ...]:
         return self._token_bytes

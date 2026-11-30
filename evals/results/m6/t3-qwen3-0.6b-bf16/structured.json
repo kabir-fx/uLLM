@@ -1,0 +1,63 @@
+{
+  "model": "qwen3-0.6b-bf16",
+  "repo": "mlx-community/Qwen3-0.6B-bf16",
+  "revision": "42096995f6402fde107068cf530136fe64b604f8",
+  "dtype": "bf16",
+  "datasets": {
+    "bfcl/BFCL_v4_simple_python.json": "82dd63ba502eb2520c6b5d1d9a5c4b590e03ff261565175561f6228a367d1991",
+    "bfcl/BFCL_v4_multiple.json": "aef168155ebd74b7ac2401198b201343bc7d16d7a3d7e0d4e6d8ee82c6969b2a",
+    "jsonschemabench/Glaiveai2K-test-100.jsonl": "2c5be81f0169318cc6dad53e4cac3a97f850e4151fe119947f9a41b10c2d6a64",
+    "jsonschemabench/Github_medium-test-100.jsonl": "56701d0cf87e06354ae1ffea5e46431cd5379310b8b4b5a278a49a3a9dbccc0a"
+  },
+  "system_prompt": "You need to generate a JSON object that matches the schema below.",
+  "max_tokens": 512,
+  "chat_template_kwargs": {
+    "enable_thinking": false
+  },
+  "constrained": {
+    "items": 200,
+    "valid": 171,
+    "score": 0.855,
+    "outcomes": {
+      "valid": 171,
+      "invalid": 0,
+      "not_json": 0,
+      "truncated": 9,
+      "refused": 20
+    },
+    "valid_in_fence": 0,
+    "output_tokens": 19135,
+    "wall_s": 374.54417900000044
+  },
+  "free": {
+    "items": 200,
+    "valid": 0,
+    "score": 0.0,
+    "outcomes": {
+      "valid": 0,
+      "invalid": 0,
+      "not_json": 181,
+      "truncated": 19,
+      "refused": 0
+    },
+    "valid_in_fence": 138,
+    "output_tokens": 32314,
+    "wall_s": 634.1562443750008
+  },
+  "tools_required": {
+    "items": 600,
+    "valid": 599,
+    "score": 0.9983333333333333,
+    "outcomes": {
+      "valid": 599,
+      "off_schema": 0,
+      "no_call": 0,
+      "invalid_json": 0,
+      "unknown_tool": 0,
+      "missing_argument": 0,
+      "unclosed": 1
+    },
+    "output_tokens": 23146,
+    "wall_s": 574.9275953329998
+  }
+}

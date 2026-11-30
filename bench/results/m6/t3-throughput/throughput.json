@@ -1,0 +1,48 @@
+{
+  "model": "qwen3-0.6b-bf16",
+  "concurrency": 8,
+  "max_num_seqs": 8,
+  "max_tokens": 512,
+  "constrained": {
+    "requests": 200,
+    "output_tokens": 19236,
+    "wall_s": 107.43113850000009,
+    "output_tok_s": 179.05423202789555,
+    "ttft": {
+      "p50_ms": 172.7220419998048,
+      "p99_ms": 1374.469999998837
+    },
+    "tpot": {
+      "p50_ms": 32.465299780508246,
+      "p99_ms": 86.76792826584379
+    },
+    "outcomes": {
+      "valid": 170,
+      "invalid": 0,
+      "not_json": 0,
+      "truncated": 10,
+      "refused": 20
+    }
+  },
+  "free": {
+    "requests": 200,
+    "output_tokens": 31588,
+    "wall_s": 181.79567008400045,
+    "output_tok_s": 173.7555134586234,
+    "ttft": {
+      "p50_ms": 284.96254199853865,
+      "p99_ms": 1360.706666000624
+    },
+    "tpot": {
+      "p50_ms": 42.80000405142865,
+      "p99_ms": 64.3244204545309
+    },
+    "outcomes": {
+      "valid": 0,
+      "invalid": 0,
+      "not_json": 182,
+      "truncated": 18,
+      "refused": 0
+    }
+  }
+}

@@ -1,5 +1,5 @@
 """Q6: the tool-call part starts a server, asks it every item with its tools one at a time, and
-stops it (decision 0045). ``ullm serve --fake`` stands in for the model, so no reply holds a
+stops it (decision 0047). ``ullm serve --fake`` stands in for the model, so no reply holds a
 call; the plumbing is what this checks."""
 
 import socket

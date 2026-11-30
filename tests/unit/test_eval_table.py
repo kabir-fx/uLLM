@@ -1,5 +1,5 @@
 """M4-T2 and M6-T2: the quantization trade-off table, and the runs it refuses (decisions 0040,
-0045)."""
+0047)."""
 
 from typing import Any, Literal
 

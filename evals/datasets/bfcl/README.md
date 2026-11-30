@@ -1,6 +1,6 @@
 # BFCL v4, simple_python and multiple
 
-The tool-call task set of Q6 (decision 0045).
+The tool-call task set of Q6 (decision 0047).
 
 - **Source:** the Berkeley Function Calling Leaderboard, Patil et al., <https://github.com/ShishirPatil/gorilla/tree/main/berkeley-function-call-leaderboard>.
 - **Files:** `berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_simple_python.json` (400 lines, sha256 `82dd63ba502eb2520c6b5d1d9a5c4b590e03ff261565175561f6228a367d1991`) and `BFCL_v4_multiple.json` (200 lines, sha256 `aef168155ebd74b7ac2401198b201343bc7d16d7a3d7e0d4e6d8ee82c6969b2a`) at commit `6ea57973c7a6097fd7c5915698c54c17c5b1b6c8`.

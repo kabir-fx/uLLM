@@ -1,7 +1,7 @@
 # M6-T2: Tool-call eval across the three quantizations
 
 **State:** DONE at `4cfdabd`. Type `/ship` to open the pull request.
-**Decision record:** [0045](../decisions/0045-tool-call-eval.md) (the full design, for agents) · **Spec:** roadmap M6-T2 (Q6, Q5)
+**Decision record:** [0047](../decisions/0047-tool-call-eval.md) (the full design, for agents) · **Spec:** roadmap M6-T2 (Q6, Q5)
 
 ## The goal
 
@@ -91,7 +91,7 @@ The verifier checked eight claims on the real server and the real data:
 
 The reviewer found two Required items:
 
-- BFCL adds a "Python 3 syntax" hint to each description. The eval does not. You chose to record this in decision 0045 and not to run again.
+- BFCL adds a "Python 3 syntax" hint to each description. The eval does not. You chose to record this in decision 0047 and not to run again.
 - The task was not ticked. The agent ticked it after the verdicts.
 
 Changes against the plan:
@@ -99,6 +99,7 @@ Changes against the plan:
 - The first run had Safari open, and the second run used battery power. You ran a third time on AC power. All three runs gave the same scores.
 - The server footprint doubled against M4-T2. The prefix cache keeps the KV of each prompt. You chose to keep the default and add a note to the table.
 - bf16 gives 61.0 output tok/s against 68.5 in M4-T2. The agent did not measure the cause.
+- Main's router took decision 0045, and M5-T2's open pull request holds 0046, so this record is 0047.
 
 Each model's 200 GSM8K replies equal the M4-T2 replies, byte for byte.
 

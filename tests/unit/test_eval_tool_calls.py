@@ -1,5 +1,5 @@
 """Q6: what the tool-call part sends for one BFCL item, which outcome each reply gets, and how
-the run's counts follow from the items (decision 0045)."""
+the run's counts follow from the items (decision 0047)."""
 
 import asyncio
 import json

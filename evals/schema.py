@@ -1,4 +1,4 @@
-"""The shape of an eval run's results (Q5 and Q6, decisions 0036 and 0045): ``result.json``
+"""The shape of an eval run's results (Q5 and Q6, decisions 0036 and 0047): ``result.json``
 holds one ``EvalResult``, ``items.jsonl`` one ``ItemResult`` per GSM8K item, and
 ``tool_items.jsonl`` one ``ToolItemResult`` per BFCL item."""
 

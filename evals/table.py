@@ -1,5 +1,5 @@
 """The README's quantization trade-off table, from the committed M6-T2 runs (Q5 and Q6,
-decisions 0040 and 0045).
+decisions 0040 and 0047).
 
 uv run python -m evals.table        # rewrite the table between the markers in README.md
 """
@@ -118,11 +118,11 @@ def table(runs: Sequence[Run]) -> str:
         f"{first.perplexity.tokens:,} tokens in {first.perplexity.window:,}-token windows. "
         "Exact match and tool-call validity ± their binomial standard error in points. Greedy, "
         "thinking off, one GSM8K prompt (decision 0036). A tool-call reply is valid when every "
-        "call matches its tool's JSON Schema, BFCL `simple_python` and `multiple` (decision 0045). "
+        "call matches its tool's JSON Schema, BFCL `simple_python` and `multiple` (decision 0047). "
         "Output tok/s and the footprint come from the GSM8K run itself: "
         "through `ullm serve --max-num-seqs 1`, HTTP and prefill included. They are not a "
         "benchmark under B5. The footprint includes the KV blocks the prefix cache, on by "
-        f"default, holds after the {items} GSM8K prompts (decision 0045). "
+        f"default, holds after the {items} GSM8K prompts (decision 0047). "
         f"{env.chip}, {env.memory_gb:g} GB, macOS {env.macos}; "
         f"mlx {env.libraries['mlx']}, mlx-lm {env.libraries['mlx-lm']}; "
         f"commit `{env.commit[:7]}`; on AC power, Low Power Mode off (decision 0040).",

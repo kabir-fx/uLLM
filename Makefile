@@ -14,7 +14,7 @@ help: ## List targets
 
 # --- Fast checks: no model, no GPU, runs anywhere ---------------------------
 
-.PHONY: check check-py check-ts check-go
+.PHONY: check check-py check-ts check-go chaos
 check: check-py check-ts check-go ## Lint, types, unit and property tests (no model needed)
 	@echo "make check: all passed"
 
@@ -65,7 +65,10 @@ demo-gif: terminal-hosted ## The README's GIF: 10 s of the hosted replay in Chro
 		docs/assets/demo.gif
 
 check-go: ## Go vet and tests for the router module
-	cd router && go vet ./... && go test ./...
+	cd router && go vet ./... && go vet -tags chaos ./... && go test ./...
+
+chaos: ## Kill one of three `ullm serve --fake` replicas behind the router mid-run (decision 0045)
+	cd router && go test -race -tags chaos -run Chaos -count=1 -v ./cmd/ullm-router/
 
 # --- Full check: one target per CI job; ci.yml calls these -------------------
 
@@ -79,9 +82,10 @@ ci-core: ## CI core job: lint, format, types, every test that needs no model
 	$(UV) mypy
 	HYPOTHESIS_PROFILE=ci $(UV) pytest -m "not mlx"
 
-ci-router: ## CI router job: gofmt, go vet, tests with the race detector
+ci-router: ## CI router job: gofmt, go vet, tests with the race detector, the chaos test
 	test -z "$$(gofmt -l router)" || { gofmt -l router; exit 1; }
-	cd router && go vet ./... && go test -race ./...
+	cd router && go vet ./... && go vet -tags chaos ./... && go test -race ./...
+	$(MAKE) chaos
 
 ci-terminal: ## CI terminal job: Chromium's system libraries, then check-ts
 	pnpm -C terminal install --frozen-lockfile --silent
@@ -122,7 +126,7 @@ evals: ## Q5 evals for one model (decision 0036): EVAL_MODEL=<key>, EVAL_OUT=<ne
 
 .PHONY: evals-quant
 EVAL_QUANT_DIR := evals/results/m6
-evals-quant: ## M6-T2: the evals for bf16, 8-bit and 4-bit into evals/results/m6/t2-*, on AC power from a clean tree (decisions 0040, 0045)
+evals-quant: ## M6-T2: the evals for bf16, 8-bit and 4-bit into evals/results/m6/t2-*, on AC power from a clean tree (decisions 0040, 0047)
 	@for q in bf16 8bit 4bit; do \
 		test ! -e $(EVAL_QUANT_DIR)/t2-qwen3-0.6b-$$q || { echo "$(EVAL_QUANT_DIR)/t2-qwen3-0.6b-$$q exists"; exit 2; }; \
 	done
@@ -244,7 +248,7 @@ readme: ## Regenerate the README's benchmark and quantization tables from commit
 COMPOSE := docker compose -f deploy/docker-compose.yml
 
 .PHONY: grafana grafana-down
-grafana: ## M2-T11: Prometheus and Grafana in Docker for `ullm serve` on :8000; open http://127.0.0.1:3000/
+grafana: ## Prometheus and Grafana in Docker for `ullm serve` on :8000, or `ullm-router` on :8000 and replicas on :8001-8003; open http://127.0.0.1:3000/
 	$(COMPOSE) up -d
 
 grafana-down: ## Stop the Prometheus and Grafana containers

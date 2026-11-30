@@ -1,4 +1,4 @@
-"""One eval run for one pinned model (Q5 and Q6, decisions 0036 and 0045): perplexity on
+"""One eval run for one pinned model (Q5 and Q6, decisions 0036 and 0047): perplexity on
 WikiText-2, then exact match on GSM8K and tool-call validity on BFCL through ``ullm serve``.
 Writes ``result.json``, ``items.jsonl``, ``tool_items.jsonl``, ``env.json`` and
 ``server.log`` into a new results directory.

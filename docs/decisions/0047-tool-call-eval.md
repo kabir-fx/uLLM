@@ -1,4 +1,4 @@
-# 0045: Tool-call validity on BFCL through `ullm serve`, in the quantization table
+# 0047: Tool-call validity on BFCL through `ullm serve`, in the quantization table
 
 **Status:** accepted · **Task:** M6-T2 (Q6, Q5)
 

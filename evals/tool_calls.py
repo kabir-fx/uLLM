@@ -1,4 +1,4 @@
-"""Tool-call validity on BFCL through ``ullm serve`` (Q6, decision 0045): one request at a
+"""Tool-call validity on BFCL through ``ullm serve`` (Q6, decision 0047): one request at a
 time, greedy, thinking off, with the GSM8K run's cap. A reply is valid when it has a call, no
 block the server returned as content, and every call's arguments match its tool's schema."""
 

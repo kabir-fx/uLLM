@@ -67,11 +67,12 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	var tried []*routing.Replica
 	var busy *http.Response // the last 503, sent to the client when no replica is left
+	var busyFrom *routing.Replica
 	for {
 		rep, ok := h.pool.Pick(tried)
 		if !ok {
 			if busy != nil {
-				h.stream(w, r, tried[len(tried)-1], busy, func() {})
+				h.stream(w, r, busyFrom, busy, func() {})
 				return
 			}
 			h.metrics.NoReplica()
@@ -105,7 +106,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			// request (decision 0011), so sending it again does not run it twice.
 			h.metrics.UpstreamError(rep)
 		case resp.StatusCode == http.StatusServiceUnavailable:
-			busy = drained(resp)
+			busy, busyFrom = drained(resp), rep
 		default:
 			h.stream(w, r, rep, resp, cancel)
 			cancel()

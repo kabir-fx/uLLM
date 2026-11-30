@@ -144,6 +144,8 @@ func TestAReplicaListedTwiceOrOnTheRoutersPortIsRefused(t *testing.T) {
 		{"--replica", "127.0.0.1:8001", "--replica", "localhost:8001"},
 		{"--port", "8001", "--replica", "127.0.0.1:8001"},
 		{"--replica", "localhost:8000"},
+		{"--replica", "127.0.0.1:08000"},
+		{"--replica", "127.0.0.1:8001", "--replica", "127.0.0.1:08001"},
 	} {
 		if _, err := parse(args, io.Discard); err == nil {
 			t.Errorf("%v: accepted", args)

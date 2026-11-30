@@ -124,8 +124,17 @@ func (h *handler) attempt(w http.ResponseWriter, r *http.Request, lease routing.
 		h.metrics.UpstreamError(rep)
 		return nil, true
 	case resp.StatusCode == http.StatusServiceUnavailable:
-		// A full replica is working; any other 503 is the engine failing (C1).
-		if errorCode(drain(resp)) != "queue_full" {
+		gap := time.AfterFunc(h.gap, cancel)
+		body, err := drain(resp)
+		gap.Stop()
+		switch {
+		case err != nil && r.Context().Err() != nil:
+			return nil, false
+		case err != nil:
+			outcome = routing.Failed
+			h.metrics.UpstreamError(rep)
+			return nil, true
+		case errorCode(body) != "queue_full": // a full replica is working; any other 503 is the engine failing (C1)
 			outcome = routing.Failed
 		}
 		return resp, true
@@ -212,11 +221,11 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request, rep *routing.Re
 const sseDone = "data: [DONE]\n\n"
 
 // drain reads a small reply whole, so its connection can be reused and the reply sent later.
-func drain(resp *http.Response) []byte {
+func drain(resp *http.Response) ([]byte, error) {
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 	resp.Body = io.NopCloser(bytes.NewReader(body))
-	return body
+	return body, err
 }
 
 // errorCode is the code of a C1 error body, or "" for any other body.

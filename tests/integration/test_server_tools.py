@@ -2,6 +2,7 @@
 OpenAI ``tool_calls``, streaming and not (decision 0044)."""
 
 import json
+import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -10,6 +11,7 @@ from starlette.testclient import TestClient
 from tests.prometheus import metric_totals
 from tests.scripted import ScriptedRunner, ScriptedTokenizer
 
+from ullm.runner.base import StepPlan, StepResult
 from ullm.server.app import ServeConfig, create_app
 from ullm.server.schemas import ErrorResponse
 
@@ -110,6 +112,29 @@ def test_a_call_comes_back_as_tool_calls_with_no_content(served: Served) -> None
         "function",
         {"name": "get_weather", "arguments": '{"city": "Paris"}'},
     )
+
+
+class _SlowScripted(ScriptedRunner):
+    def execute(self, plan: StepPlan) -> StepResult:
+        time.sleep(0.005)
+        return super().execute(plan)
+
+
+@pytest.mark.parametrize(("seed", "quiet"), [(1, True), (0, False)])
+def test_a_call_being_written_gets_keepalives_and_a_text_reply_none(seed: int, quiet: bool) -> None:
+    # The parser holds a call back until it closes, so the client hears nothing while the model
+    # writes it. The engine is making progress, so the router must not cut it (decision 0045).
+    # CALL is 80 tokens at 5 ms or more each: over 400 ms with nothing sent, keepalive 50 ms.
+    config = ServeConfig(served_model=SERVED, reply_keepalive_s=0.05)
+    app = create_app(_SlowScripted(REPLIES), ScriptedTokenizer(), config)
+    with (
+        TestClient(app, base_url="http://127.0.0.1") as http,
+        http.stream("POST", "/v1/chat/completions", json={**body(seed), "stream": True}) as r,
+    ):
+        lines = [line for line in r.iter_lines() if line]
+    keepalives = lines.count(": keepalive")
+    assert keepalives >= 2 if quiet else keepalives == 0
+    assert lines[-1] == "data: [DONE]"
 
 
 def test_a_streamed_call_is_one_event_and_no_tag_reaches_the_client(served: Served) -> None:

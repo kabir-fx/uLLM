@@ -150,3 +150,13 @@ func TestAReplicaListedTwiceOrOnTheRoutersPortIsRefused(t *testing.T) {
 		}
 	}
 }
+
+func TestHostNamesMatchWithoutCaseAsTheEngines(t *testing.T) {
+	h, _ := handlerFor(t, "127.0.0.1:8001")
+	if got := do(h, http.MethodGet, "LocalHost:8000", "/health").Code; got != 200 {
+		t.Errorf("GET /health as LocalHost: %d, want 200", got)
+	}
+	if got := do(h, http.MethodGet, "Host.Docker.Internal:8000", "/metrics").Code; got != 200 {
+		t.Errorf("GET /metrics as Host.Docker.Internal: %d, want 200", got)
+	}
+}

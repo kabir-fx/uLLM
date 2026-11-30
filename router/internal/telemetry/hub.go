@@ -93,6 +93,7 @@ type hub struct {
 	pool    *routing.Pool
 	metrics *metrics.Router
 	start   time.Time
+	now     func() time.Time
 	lost    *atomic.Uint64 // decisions Decided dropped since the last router frame
 	cache   map[string]*cached
 	shown   map[*routing.Replica]replicaEvent
@@ -102,7 +103,7 @@ type hub struct {
 
 func newHub(pool *routing.Pool, m *metrics.Router, start time.Time) *hub {
 	return &hub{
-		pool: pool, metrics: m, start: start, lost: new(atomic.Uint64),
+		pool: pool, metrics: m, start: start, now: time.Now, lost: new(atomic.Uint64),
 		cache: map[string]*cached{}, shown: map[*routing.Replica]replicaEvent{}, readers: map[*reader]struct{}{},
 	}
 }
@@ -126,7 +127,7 @@ func (h *hub) join() *reader {
 		}
 	}
 	if len(h.shown) > 0 {
-		h.send(r, RouterTag, ms(time.Since(h.start)), 0, h.replicas())
+		h.send(r, RouterTag, ms(h.now().Sub(h.start)), 0, h.replicas())
 	}
 	return r
 }
@@ -176,7 +177,7 @@ func (h *hub) decided(d stamped) {
 
 // tick sends the router's frame, then repairs what each reader lost.
 func (h *hub) tick() {
-	t := ms(time.Since(h.start))
+	t := ms(h.now().Sub(h.start))
 	for _, rep := range h.pool.Replicas() {
 		now := replicaEvent{"router.replica", t, rep.Addr, rep.Healthy(), max(0, rep.InFlight()), breakerNames[rep.Breaker()]}
 		was, ok := h.shown[rep]

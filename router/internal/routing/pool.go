@@ -106,6 +106,7 @@ func (r *Replica) report(trial bool, o Outcome, b Breaker, now time.Time) {
 type Lease struct {
 	Replica  *Replica
 	ByPrefix bool // the prefix rule chose Replica
+	Matched  int  // with ByPrefix, the messages of the request its owner holds; else 0
 	trial    bool
 	pool     *Pool
 }
@@ -175,37 +176,39 @@ func (p *Pool) Pick(tried []*Replica, prefix []uint64) (Lease, bool) {
 	open = slices.Concat(open[start:], open[:start])
 	slices.SortStableFunc(open, func(a, b candidate) int { return cmp.Compare(a.load, b.load) })
 	now := p.now()
-	owner := p.owner(prefix)
+	owner, matched := p.owner(prefix)
 	i := slices.IndexFunc(open, func(c candidate) bool { return c.r == owner })
 	if i >= 0 && open[i].load < open[0].load+PrefixSlack {
 		if trial, ok := owner.admit(p.breaker, now); ok {
-			return p.lease(owner, trial, true, prefix), true
+			return p.lease(owner, trial, matched, prefix), true
 		}
 	}
 	for _, c := range open {
 		if trial, ok := c.r.admit(p.breaker, now); ok {
-			return p.lease(c.r, trial, false, prefix), true
+			return p.lease(c.r, trial, 0, prefix), true
 		}
 	}
 	return Lease{}, false
 }
 
-func (p *Pool) lease(r *Replica, trial, byPrefix bool, prefix []uint64) Lease {
+// lease leases r. matched is the length of the prefix that chose r, 0 when least load did.
+func (p *Pool) lease(r *Replica, trial bool, matched int, prefix []uint64) Lease {
 	r.inFlight.Add(1)
 	p.record(prefix, r)
-	return Lease{Replica: r, ByPrefix: byPrefix, trial: trial, pool: p}
+	return Lease{Replica: r, ByPrefix: matched > 0, Matched: matched, trial: trial, pool: p}
 }
 
-// owner is the replica recorded for the longest prefix in the table, or nil.
-func (p *Pool) owner(prefix []uint64) *Replica {
+// owner is the replica recorded for the longest prefix in the table and that prefix's
+// length in keys, or nil and 0.
+func (p *Pool) owner(prefix []uint64) (*Replica, int) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	for _, key := range slices.Backward(prefix) {
+	for i, key := range slices.Backward(prefix) {
 		if e, ok := p.owners[key]; ok {
-			return e.Value.(*owned).replica
+			return e.Value.(*owned).replica, i + 1
 		}
 	}
-	return nil
+	return nil, 0
 }
 
 // record makes r the owner of every key, the longest prefix the most recent.

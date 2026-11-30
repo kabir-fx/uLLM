@@ -302,7 +302,8 @@ Freeze these early. Lanes depend on them and nothing else.
 **C2 Telemetry protocol v1.**
 
 - Frame: `{"v": 1, "replica": "r1", "seq": n, "t": <monotonic ms>, "events": [...]}`, flushed about 15 times a second.
-- Events: `hello` (model, block size, block count, limits), `req.arrived`, `req.admitted`, `req.first_token`, `req.finished` (reason, usage, timings), `req.preempted`, `req.aborted`, `step` (kind prefill or decode, row request ids, tokens, ms, queue depth), `kv.snapshot` (one byte per block, compactly encoded), `router.decision` (from M5).
+- Events: `hello` (model, block size, block count, limits), `req.arrived`, `req.admitted`, `req.first_token`, `req.finished` (reason, usage, timings), `req.preempted`, `req.aborted`, `step` (kind prefill or decode, row request ids, tokens, ms, queue depth), `kv.snapshot` (one byte per block, compactly encoded), `router.decision` and `router.replica` (health, open requests and breaker, sent on a change) (from M5).
+- On the router's `/telemetry/stream`, `replica` is the replica's address, or `router` for the router's own frames, and `seq` counts each tag's frames on the connection (decision 0050).
 - Defined once as pydantic models in `ullm/telemetry/events.py`. JSON Schema is exported and TypeScript types are generated from it. CI fails when the generated types are stale.
 - Recorded as compressed JSONL. The terminal's replay mode and its tests read the same format.
 

@@ -443,3 +443,20 @@ func TestTheForwarded503NamesTheReplicaThatSentIt(t *testing.T) {
 		t.Fatal("the 503 is not counted against the replica that sent it")
 	}
 }
+
+func TestTheErrorEventStartsOnItsOwnLineAfterAHalfWrittenEvent(t *testing.T) {
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "data: one\n\ndata: {\"half")
+		w.(http.Flusher).Flush()
+		conn, _, _ := w.(http.Hijacker).Hijack()
+		conn.(*net.TCPConn).SetLinger(0)
+		conn.Close()
+	})
+	body := read(t, post(t, route(t, up).url, "{}"))
+	blocks := strings.Split(strings.TrimSuffix(body, "\n\n"), "\n\n")
+	last := blocks[len(blocks)-1]
+	if !strings.HasPrefix(last, "data: ") || decodeError(t, strings.TrimPrefix(last, "data: ")).Error.Code != "upstream_error" {
+		t.Fatalf("the reply does not end with a whole error event: %q", body)
+	}
+}

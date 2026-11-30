@@ -63,3 +63,4 @@
 - A client that changes the key order of its messages between turns never matches. It gets least load.
 - The router does not see the engine's cache. An engine that evicted the prefix still gets the request. The engine then misses once and caches it again.
 - `PrefixSlack = 4` is a starting value. M5-T6 measures prefix-aware routing against round-robin.
+- Identical requests stick to one replica until it is overloaded. `make chaos` relied on least load spreading identical requests, so it now gives each request its own prompt.

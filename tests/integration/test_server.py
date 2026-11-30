@@ -194,17 +194,23 @@ def test_each_sse_event_is_one_data_line_then_a_blank_line(http: TestClient) -> 
         ChatCompletionChunk.model_validate_json(event.removeprefix("data: "))
 
 
-def test_a_stream_with_nothing_to_send_gets_keepalive_comments() -> None:
-    # A request that waits in the queue sends nothing; the router cuts a reply silent for
-    # its chunk gap (decision 0045). Here each decode step outlasts the keepalive.
-    server = Server(RecordingRunner(FakeRunner(INFO, SLOW)), reply_keepalive_s=0.01)
+def test_a_stream_gets_keepalive_comments_only_until_the_engines_first_output() -> None:
+    # A request waiting in the queue sends nothing, and the router cuts a reply silent for its
+    # chunk gap. After the first output, silence means a stuck engine, which the gap must
+    # still cut (decision 0045). Here the prefill and each decode step outlast the keepalive.
+    slow = Latency(
+        prefill_base_ms=50.0, prefill_per_token_ms=0.0, decode_base_ms=50.0, decode_per_row_ms=0.0
+    )
+    server = Server(RecordingRunner(FakeRunner(INFO, slow)), reply_keepalive_s=0.01)
     with (
         TestClient(server.app, base_url=LOCAL) as http,
         http.stream("POST", "/v1/chat/completions", json=body(stream=True)) as response,
     ):
         lines = [line for line in response.iter_lines() if line]
-    assert ": keepalive" in lines
     assert all(line.startswith("data: ") or line == ": keepalive" for line in lines)
+    first_content = next(i for i, line in enumerate(lines) if '"content"' in line)
+    assert ": keepalive" in lines[:first_content]
+    assert ": keepalive" not in lines[first_content:]
     data = sse_events(iter(lines))
     assert data[-1] == "[DONE]"
     assert len(data) == 1 + 5 + 1  # the role chunk, one chunk per token, [DONE]

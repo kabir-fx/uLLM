@@ -29,9 +29,9 @@ import (
 const ShutdownGrace = 5 * time.Second
 
 var (
-	localHost  = regexp.MustCompile(`^(127\.0\.0\.1|localhost)(:\d+)?$`)
-	dockerHost = regexp.MustCompile(`^host\.docker\.internal(:\d+)?$`)
-	localAddr  = regexp.MustCompile(`^(127\.0\.0\.1|localhost):(\d{1,5})$`)
+	localHost  = regexp.MustCompile(`(?i)^(127\.0\.0\.1|localhost)(:\d+)?$`)
+	dockerHost = regexp.MustCompile(`(?i)^host\.docker\.internal(:\d+)?$`)
+	localAddr  = regexp.MustCompile(`(?i)^(127\.0\.0\.1|localhost):(\d{1,5})$`)
 )
 
 type config struct {

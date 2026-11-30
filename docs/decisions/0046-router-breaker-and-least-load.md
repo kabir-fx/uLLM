@@ -1,6 +1,6 @@
 # 0046: Router circuit breaker and least-load selection
 
-**Status:** accepted; item 4 amended after review (only chat replies give a verdict, a 4xx none, a 503 body read under the gap timer) · **Task:** M5-T2 (R3, R4, O3) · **Amends:** 0045 items 2 (the `Pick` interface), 9 (the `kind` label) and 10 (the router's `/health`)
+**Status:** accepted; item 4 amended after review (only chat replies give a verdict, a 4xx none, a 503 body read under the gap timer); items 1 and 5 amended by [0048](0048-router-prefix-aware-routing.md) · **Task:** M5-T2 (R3, R4, O3) · **Amends:** 0045 items 2 (the `Pick` interface), 9 (the `kind` label) and 10 (the router's `/health`)
 
 ## Context
 

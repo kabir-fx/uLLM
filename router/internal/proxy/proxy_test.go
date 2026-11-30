@@ -572,7 +572,7 @@ func TestHopByHopHeadersAreNotForwarded(t *testing.T) {
 func onTrial(t *testing.T, up *upstream) *router {
 	t.Helper()
 	rt := routeWith(t, routing.Breaker{Failures: 1, Cooldown: time.Nanosecond}, up)
-	l, _ := rt.pool.Pick(nil)
+	l, _ := rt.pool.Pick(nil, nil)
 	l.Done(routing.Failed)
 	time.Sleep(time.Millisecond)
 	return rt

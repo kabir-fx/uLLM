@@ -17,10 +17,11 @@ type Kind int
 
 const (
 	LeastLoad Kind = iota
+	Prefix
 	kinds
 )
 
-var kindNames = [kinds]string{LeastLoad: "least-load"}
+var kindNames = [kinds]string{LeastLoad: "least-load", Prefix: "prefix"}
 
 type perReplica struct {
 	requests, upstreamErrors atomic.Uint64

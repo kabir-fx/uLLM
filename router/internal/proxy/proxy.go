@@ -152,6 +152,7 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request, rep *routing.Re
 	gap := time.AfterFunc(h.gap, cancel)
 	defer gap.Stop()
 	buf := make([]byte, 32<<10)
+	tail := "\n\n" // the last two bytes sent: an event boundary until the replica sends any
 	for {
 		n, err := resp.Body.Read(buf)
 		gap.Stop() // the gap times the replica, not a slow client
@@ -159,6 +160,8 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request, rep *routing.Re
 			if _, werr := w.Write(buf[:n]); werr != nil {
 				return // the client left; its context cancels the upstream request
 			}
+			tail += string(buf[max(0, n-2):n])
+			tail = tail[len(tail)-2:]
 			if flusher != nil {
 				flusher.Flush()
 			}
@@ -172,6 +175,9 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request, rep *routing.Re
 			}
 			h.metrics.UpstreamError(rep)
 			if strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
+				if tail != "\n\n" {
+					fmt.Fprint(w, "\n\n") // ends the half-written event, so the error event stands alone
+				}
 				fmt.Fprintf(w, "data: %s\n\n", errorBody("server_error", "upstream_error", "the replica failed mid-reply"))
 				if flusher != nil {
 					flusher.Flush()

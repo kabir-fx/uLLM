@@ -42,14 +42,14 @@
    func (l Lease) Done(o Outcome) // exactly once per lease
    ```
 
-   `Replica.Begin` goes: only a lease changes the in-flight count. The proxy writes `lease, ok := h.pool.Pick(tried)` and `defer lease.Done(outcome)` in `attempt`.
+   `Replica.Begin` goes: only a lease changes the in-flight count. The proxy writes `lease, ok := h.pool.Pick(tried)` and, in `attempt`, defers a call of `lease.Done` with the outcome the attempt sets.
 2. **Breaker state** lives in `routing`, one per `Replica`, behind a `sync.Mutex`: `Pick`'s claim and `Done`'s report each read and write the state, the failure count, the open time and the trial flag together. The health loop stays the only writer of the health flag. The two are independent: `Pick` takes a replica only when it is healthy and its breaker admits.
    - Closed: admits. `Failed` adds one to the count, `Succeeded` sets it to 0. At `Failures` the breaker opens and keeps the time.
    - Open: refuses until `Cooldown` has passed. Then the `Pick` that reaches it moves it to half-open and takes the trial.
    - Half-open: refuses while the trial is out. The trial's `Succeeded` closes it, `Failed` opens it again with a new time, `NoVerdict` frees the trial for the next `Pick`.
    - Reports from leases that are not the trial are dropped while open or half-open. In closed, every report counts, even from a lease taken before an earlier opening.
    - The move from open to half-open happens at a `Pick`, so the gauge shows open until a request comes.
-3. **Least load.** `Pick` takes, among replicas that are healthy and not tried, the one with the fewest in flight, and asks its breaker. When it refuses, `Pick` asks the next. Ties go round-robin: the scan starts one replica later on each call, so idle replicas still take turns. The lease adds one to the count inside `Pick`. Two concurrent picks can both see the same minimum; the count is a load estimate, not a reservation, so no lock covers it.
+3. **Least load.** `Pick` takes, among replicas that are healthy and not tried, the one with the fewest in flight, and asks its breaker. When it refuses, `Pick` asks the next. Ties go round-robin: the scan starts one candidate later on each call, so idle replicas still take turns, evenly when one is down. The lease adds one to the count inside `Pick`. Two concurrent picks can both see the same minimum; the count is a load estimate, not a reservation, so no lock covers it.
 4. **What the proxy reports.**
    - `Failed`: a failure before the reply's headers, the header timeout included; a status of 500 or more, except 503 `queue_full`; a reply cut mid-body or by the gap timer; an SSE reply that ends without `data: [DONE]` (C1).
    - `Succeeded`: any other reply under 500 read to its end. A 4xx is the client's fault.

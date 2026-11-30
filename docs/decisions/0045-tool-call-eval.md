@@ -34,8 +34,8 @@ Q6 asks for the share of tool calls that parse and match the declared schema. Q5
 ## Consequences
 
 - The committed runs (claim 61) ran at `81379bf` on AC power, from 16:47 to 17:41 UTC on 2026-11-30. Tool calls are valid in 564, 566 and 430 of 600 replies for bf16, 8-bit and 4-bit. 4-bit's loss is mostly replies with no call: 164, against 31 and 29.
-- Each model's perplexity and its 200 GSM8K replies equal the M4-T2 runs' byte for byte. The engine changes between `793bd60` and `81379bf` (prefix cache, preemption, cache salt) did not change one greedy reply.
-- Server peak footprints are 3.51, 2.99 and 2.78 GiB, against M4-T2's 1.77, 1.26 and 0.99. The gap is near 1.8 GiB for each model, since the cached KV is bf16 whatever the weights are.
+- Each model's perplexity and its 200 GSM8K replies equal the M4-T2 runs' byte for byte. The engine changes between `793bd60` and `81379bf` (prefix cache, preemption, cache salt) changed none of those 600 replies.
+- Server peak footprints are 3.51, 2.99 and 2.78 GiB, against M4-T2's 1.77, 1.26 and 0.99. The gap is 1.73 to 1.79 GiB for each model: the KV a cached block holds has the same size whatever the weights are.
 
 - A change to the dataset, the conversion, the cap, the outcome rules or `jsonschema` changes every tool-call score, and needs all three runs again.
 - The tool-call score says nothing about whether the call answers the question.

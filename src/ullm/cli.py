@@ -17,6 +17,7 @@ from ullm.models import DEFAULT_MODEL, MODELS
 from ullm.runner.base import Runner, RunnerInfo, SamplingParams, Tokenizer
 from ullm.runner.fake_runner import FakeDetokenizer, FakeRunner, FakeTokenizer, Latency
 from ullm.server.app import DEFAULT_MAX_TOKENS, GRACEFUL_SHUTDOWN_S, ServeConfig, create_app
+from ullm.server.grammar import Grammars
 from ullm.telemetry import events as ev
 from ullm.telemetry import trace
 from ullm.telemetry.bus import Bus, Hub, TelemetryClock
@@ -103,6 +104,7 @@ def _run_sim(args: argparse.Namespace) -> int:
 def _serve(args: argparse.Namespace) -> int:
     runner: Runner
     tokenizer: Tokenizer
+    grammars = None  # the fake spells tokens as " t{i}", which is never JSON (0048)
     if args.fake:
         runner, tokenizer = FakeRunner(SIM_INFO, SIM_LATENCY), FakeTokenizer()
         served = args.served_model_name or SIM_INFO.model_id
@@ -110,7 +112,12 @@ def _serve(args: argparse.Namespace) -> int:
         from ullm.runner.mlx_runner import load_mlx  # MLX exists only on Apple Silicon
 
         spec = MODELS[args.model]
-        runner, tokenizer = load_mlx(spec)
+        runner, mlx_tokenizer = load_mlx(spec)
+        info = runner.info()
+        grammars = Grammars.from_json(
+            mlx_tokenizer.tokenizer_json(), info.vocab_size, info.eos_token_ids
+        )
+        tokenizer = mlx_tokenizer
         served = args.served_model_name or spec.repo
     config = ServeConfig(
         served_model=served,
@@ -127,7 +134,7 @@ def _serve(args: argparse.Namespace) -> int:
     emit = _drop if args.telemetry == "off" else None
     # Local by default (rule 14): no option binds another address.
     uvicorn.run(
-        create_app(runner, tokenizer, config, emit),
+        create_app(runner, tokenizer, config, emit, grammars),
         host="127.0.0.1",
         port=args.port,
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_S,

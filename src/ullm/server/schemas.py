@@ -24,6 +24,7 @@ from pydantic_core import PydanticCustomError
 
 from ullm.core.engine import MAX_CACHE_SALT
 from ullm.runner.base import TemplateMessage, TemplateToolCall
+from ullm.server.grammar import GrammarSpec, JsonSchema, StructuredKind, ToolCalls
 from ullm.server.tools import ToolSpecs, json_object
 
 # --- errors --------------------------------------------------------------------
@@ -152,7 +153,6 @@ _UNSUPPORTED_UNLESS: Final[dict[str, tuple[Any, ...]]] = {
     "frequency_penalty": (0,),
     "logit_bias": ({},),
     "parallel_tool_calls": (True,),
-    "response_format": ({"type": "text"},),  # structured output arrives with A3
 }
 
 # Fields where an explicit null means "use the default", as in OpenAI's API.
@@ -307,19 +307,70 @@ class FunctionDef(BaseModel):
             raise _reject("invalid_value", "parameters.required must list names", "tools")
         return parameters
 
-    @field_validator("strict")
-    @classmethod
-    def _not_strict(cls, strict: bool | None) -> bool | None:
-        if strict:
-            raise _reject("unsupported_value", "strict tools need structured output (A3)", "tools")
-        return strict
-
 
 class ToolDef(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     type: Literal["function"]
     function: FunctionDef
+
+
+class ChosenFunction(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+
+
+class NamedToolChoice(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["function"]
+    function: ChosenFunction
+
+
+class TextFormat(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["text"]
+
+
+class JsonObjectFormat(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["json_object"]
+
+
+class JsonSchemaSpec(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    name: str
+    description: str | None = None
+    # `schema` shadows a BaseModel attribute, hence the alias.
+    json_schema: dict[str, Any] = Field(default_factory=dict, alias="schema")
+    strict: bool | None = None  # the schema is always enforced (0048)
+
+    @field_validator("name")
+    @classmethod
+    def _plain_name(cls, name: str) -> str:
+        if not _TOOL_NAME.fullmatch(name):
+            raise _reject(
+                "invalid_value",
+                "a schema name is 1 to 64 of A-Z, a-z, 0-9, _ and -",
+                "response_format",
+            )
+        return name
+
+
+class JsonSchemaFormat(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["json_schema"]
+    json_schema: JsonSchemaSpec
+
+
+ResponseFormat = Annotated[
+    TextFormat | JsonObjectFormat | JsonSchemaFormat, Field(discriminator="type")
+]
 
 
 class StreamOptions(BaseModel):
@@ -344,7 +395,8 @@ class ChatCompletionRequest(BaseModel):
     stop: tuple[str, ...] = ()
     seed: int | None = None
     tools: tuple[ToolDef, ...] = ()
-    tool_choice: Literal["none", "auto"] | None = None
+    tool_choice: Literal["none", "auto", "required"] | NamedToolChoice | None = None
+    response_format: ResponseFormat | None = None
     # Extensions beyond OpenAI's API.
     top_k: int = Field(default=0, ge=0)  # 0 means off
     chat_template_kwargs: dict[str, StrictBool] | None = None
@@ -394,17 +446,6 @@ class ChatCompletionRequest(BaseModel):
             raise _reject("invalid_value", "at most {n} tools", "tools", n=MAX_TOOLS)
         return tools
 
-    @field_validator("tool_choice", mode="before")
-    @classmethod
-    def _auto_or_none(cls, choice: object) -> object:
-        if choice == "required" or isinstance(choice, dict):
-            raise _reject(
-                "unsupported_value",
-                "tool_choice is none or auto until structured output (A3)",
-                "tool_choice",
-            )
-        return choice
-
     @field_validator("chat_template_kwargs", mode="before")
     @classmethod
     def _known_template_kwargs(cls, kwargs: object) -> object:
@@ -431,6 +472,30 @@ class ChatCompletionRequest(BaseModel):
             raise _reject("invalid_value", "two tools have the same name", "tools")
         if self.tool_choice is not None and not self.tools:
             raise _reject("invalid_value", "tool_choice is only allowed with tools", "tool_choice")
+        if (
+            isinstance(self.tool_choice, NamedToolChoice)
+            and self.tool_choice.function.name not in names
+        ):
+            raise _reject(
+                "invalid_value",
+                "tool_choice names {name}, which is not among the tools",
+                "tool_choice",
+                name=repr(self.tool_choice.function.name),
+            )
+        enforced = self.tool_choice == "required" or isinstance(self.tool_choice, NamedToolChoice)
+        if not enforced and any(t.function.strict for t in self.tools):
+            raise _reject(
+                "unsupported_value",
+                "strict tools need tool_choice required or a named tool",
+                "tools",
+            )
+        json_out = isinstance(self.response_format, JsonObjectFormat | JsonSchemaFormat)
+        if json_out and self.tools and self.tool_choice != "none":
+            raise _reject(
+                "unsupported_value",
+                "a JSON response_format cannot be combined with tools the model may call",
+                "response_format",
+            )
         both = self.max_tokens is not None and self.max_completion_tokens is not None
         if both and self.max_tokens != self.max_completion_tokens:
             raise _reject(
@@ -456,6 +521,33 @@ class ChatCompletionRequest(BaseModel):
             t.function.name: frozenset(t.function.parameters.get("required", ()))
             for t in self.tools
         }
+
+    @property
+    def grammar(self) -> GrammarSpec | None:
+        """What structured output enforces; None when nothing is (0048)."""
+        match self.response_format:
+            case JsonObjectFormat():
+                return JsonSchema({"type": "object"})
+            case JsonSchemaFormat(json_schema=spec):
+                return JsonSchema(spec.json_schema)
+        if self.tool_choice == "required" or isinstance(self.tool_choice, NamedToolChoice):
+            tools = {t.function.name: t.function.parameters for t in self.tools}
+            only = self.tool_choice.function.name if self.tool_choice != "required" else None
+            return ToolCalls(tools, only)
+        return None
+
+    @property
+    def structured_kind(self) -> StructuredKind | None:
+        match self.response_format:
+            case JsonObjectFormat():
+                return "json_object"
+            case JsonSchemaFormat():
+                return "json_schema"
+        if self.tool_choice == "required":
+            return "tool_required"
+        if isinstance(self.tool_choice, NamedToolChoice):
+            return "tool_named"
+        return None
 
     @property
     def template_tools(self) -> list[dict[str, Any]]:

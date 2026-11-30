@@ -28,7 +28,8 @@ from ullm.core.client import EngineClient, RequestStream, Unavailable
 from ullm.core.engine import Delta as EngineDelta
 from ullm.core.engine import EngineConfig, Failed, Finished
 from ullm.core.request import Emit
-from ullm.runner.base import Runner, SamplingParams, Tokenizer
+from ullm.runner.base import Constraint, Runner, SamplingParams, Tokenizer
+from ullm.server.grammar import GrammarError, Grammars, StructuredKind, StructuredOutcome
 from ullm.server.schemas import (
     ApiError,
     AssistantMessage,
@@ -81,10 +82,15 @@ class ServeConfig:
 
 
 def create_app(
-    runner: Runner, tokenizer: Tokenizer, config: ServeConfig, emit: Emit | None = None
+    runner: Runner,
+    tokenizer: Tokenizer,
+    config: ServeConfig,
+    emit: Emit | None = None,
+    grammars: Grammars | None = None,
 ) -> FastAPI:
     """With ``emit``, the engine's events go there and nothing streams or counts them; without,
-    the app runs its own bus and serves ``/telemetry/stream`` and ``/metrics``."""
+    the app runs its own bus and serves ``/telemetry/stream`` and ``/metrics``. Without
+    ``grammars``, structured output is refused (decision 0048)."""
     info = runner.info()
     max_body = max_body_bytes(tokenizer.token_bytes(), info.max_model_len)
     created = int(time.time())
@@ -203,6 +209,8 @@ def create_app(
             )
         except ValueError as e:  # the schema checks every other field's range
             raise ApiError(400, "invalid_value", str(e), param="temperature") from None
+        kind = req.structured_kind
+        constraint = None if kind is None else await _constraint(req, kind)
         try:
             stream = running().submit(
                 prompt,
@@ -211,6 +219,7 @@ def create_app(
                 stop=req.stop,
                 trace=request.headers.get("traceparent"),
                 cache_salt=req.cache_salt,
+                constraint=constraint,
             )
         except Unavailable as e:
             raise _unavailable(e.why) from None
@@ -224,7 +233,21 @@ def create_app(
             parser=None if specs is None else ToolCallParser(specs),
             count=metrics.tool_call,
             keepalive_s=config.reply_keepalive_s,
+            ended=None if kind is None else partial(metrics.structured, kind),
         )
+
+    async def _constraint(req: ChatCompletionRequest, kind: StructuredKind) -> Constraint:
+        param = "tool_choice" if kind.startswith("tool") else "response_format"
+        spec = req.grammar
+        if grammars is None or spec is None:
+            metrics.structured(kind, "refused")
+            raise ApiError(400, "unsupported_value", "structured output needs a model", param=param)
+        try:
+            # Off the event loop: a large schema compiles for tens of milliseconds (0048).
+            return await anyio.to_thread.run_sync(grammars.compile, spec)
+        except GrammarError as e:
+            metrics.structured(kind, "refused")
+            raise ApiError(400, "invalid_value", str(e), param=param) from None
 
     return app
 
@@ -291,6 +314,7 @@ class _Reply(Response):
         parser: ToolCallParser | None,
         count: Callable[[ToolOutcome], None],
         keepalive_s: float,
+        ended: Callable[[StructuredOutcome], None] | None = None,
     ) -> None:
         super().__init__()
         self._stream = stream
@@ -302,6 +326,7 @@ class _Reply(Response):
         self._include_usage = include_usage
         self._parser = parser
         self._count = count
+        self._ended = ended
         self._calls = 0
 
     def _text(self, text: str, *, last: bool = False) -> list[str | ToolCallDelta]:
@@ -346,6 +371,10 @@ class _Reply(Response):
             await self._write(scope, receive, send)
             tasks.cancel_scope.cancel()
 
+    def _end(self, outcome: StructuredOutcome) -> None:
+        if self._ended is not None:
+            self._ended(outcome)
+
     async def _write_json(self, scope: Scope, receive: Receive, send: Send) -> None:
         read: list[str | ToolCallDelta] = []
         async for out in self._stream:
@@ -353,6 +382,7 @@ class _Reply(Response):
                 case EngineDelta(text=piece):
                     read += self._text(piece)
                 case Finished(text=piece, reason=reason) as done:
+                    self._end("ok")
                     read += self._text(piece, last=True)
                     text = "".join(p for p in read if isinstance(p, str))
                     calls = [
@@ -372,6 +402,7 @@ class _Reply(Response):
                     )
                     await JSONResponse(reply.model_dump(mode="json"))(scope, receive, send)
                 case Failed():
+                    self._end("failed")
                     await _error_response(_failed())(scope, receive, send)
 
     async def _write_events(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -416,6 +447,7 @@ class _Reply(Response):
                     if anyio.current_time() - quiet_since >= self._keepalive_s:
                         await write(_KEEPALIVE)
                 case Finished(text=piece, reason=reason) as done:
+                    self._end("ok")
                     reads = self._text(piece, last=True)
                     # Trailing content rides on the finish event, as it did before A2.
                     tail = reads[-1] if reads and isinstance(reads[-1], str) else None
@@ -436,6 +468,7 @@ class _Reply(Response):
                         await event(usage.model_dump_json(exclude_none=True))
                     await event("[DONE]")
                 case Failed():
+                    self._end("failed")
                     await event(_failed().body().model_dump_json())
         await send({"type": "http.response.body", "body": b"", "more_body": False})
 

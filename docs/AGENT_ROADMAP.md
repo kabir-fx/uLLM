@@ -631,7 +631,7 @@ A milestone is done when its gate passes. Tags: `[design]` needs approval before
 #### M5 Go router `[B]`
 
 - [x] **M5-T1** Proxy, health checks, router metrics and their load-per-replica and replica-health panels in the Grafana dashboard, chaos test against `ullm serve --fake` replicas (R1, R2, R8, O3; decision 0045).
-- [ ] **M5-T2** Circuit breaker, its breaker-state panel in the Grafana dashboard, and load-aware selection (R3, R4, O3; decision 0045).
+- [x] **M5-T2** Circuit breaker, its breaker-state panel in the Grafana dashboard, and load-aware selection (R3, R4, O3; decisions 0045, 0046).
 - [ ] **M5-T3** Prefix-aware routing (R5). Needs E10.
 - [ ] **M5-T4** Telemetry fan-in; replicas panel and decision feed; `make up` (R6, T6).
 - [ ] **M5-T5** Tracing across Go and Python (O4).

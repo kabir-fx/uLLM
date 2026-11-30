@@ -1,6 +1,6 @@
 # M5-T2: Router circuit breaker and least-load selection
 
-**State:** in build. Approved with both recommended answers to the open questions.
+**State:** DONE at `72bf637`. VERIFIED at `8a1e00e` and READY at `858e6fb`, both covering the fixes through `72bf637`, with 5 agent runs. Next: `/ship`.
 **Decision record:** [0046](../decisions/0046-router-breaker-and-least-load.md) (the full design, for agents) · **Spec:** roadmap M5-T2 (R3, R4, O3)
 
 ## The goal
@@ -107,3 +107,29 @@ It must free the trial and stay half-open. The client left, so the request says 
 </details>
 
 ## Result
+
+DONE at `72bf637`. `make ci` passed at `72bf637`. The chaos test cut 4 replies, with 5 retries.
+
+- The verifier said VERIFIED at `8a1e00e` for 8 of 9 claims. It ran the built router with fake replicas, and `make chaos`. A replica that answers 500 got 5 requests and then none. One trial went through after 10 s. The 9th claim, the Grafana panel, needed Docker. You let me start it.
+- A second verifier ran the panel in Grafana and said NOT VERIFIED. It drew every state as one green band named "-∞+", because Grafana 12.3 ignores value mappings in the thresholds color mode. It is fixed now, with a test, and a browser screenshot shows closed, then open.
+- The review said NOT READY at `8a1e00e`:
+  - `GET /v1/models` and every 4xx reset the failure count. So a replica that failed every chat request never tripped while something polled `/v1/models`. A `/v1/models` trial also closed a half-open breaker. You chose: only a chat reply under 400 is a success. A 4xx and every `/v1/models` reply give no verdict.
+  - A client that left during a 503 body was counted as a failure.
+  - A 503 body that stalled held the trial forever. The router now reads that body under the gap timer.
+- The scoped re-check said all four fixes hold on the real binary. Each new test fails on the old code. Its one Required finding, a stale comment, is fixed. READY at `858e6fb`, covering `9bbc210`.
+
+Changes against the plan:
+
+- Decision 0046 item 4 is amended: only `POST /v1/chat/completions` gives a verdict, and a 4xx gives none.
+- A non-streamed reply that takes longer than 30 s now counts as a failure. You chose to keep it so, and it is recorded in 0046's Consequences.
+- Ties take turns among the candidates, not among all replicas, so idle replicas share evenly when one is down.
+
+Not proven: the 4xx rule against the real MLX engine. The re-check read in `server/app.py` that the engine answers 4xx before its engine thread. The half-open state was seen in `/metrics` and `/health`, but not in the Grafana panel.
+
+Passes to later slices: M5-T6 adds the round-robin option with its benchmark. The 30 s header timeout on non-streamed replies is decision 0045's.
+
+Read these yourself:
+
+- `router/internal/routing/pool.go:68`: `admit` and `report`, the breaker's transitions under its mutex.
+- `router/internal/proxy/proxy.go:104`: `attempt`, which outcome each reply gives, and the deferred override for paths other than chat.
+- `router/internal/proxy/proxy.go:199`: the end of `stream`, the `[DONE]` check and the 4xx rule.

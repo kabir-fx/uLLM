@@ -11,10 +11,11 @@ the runner draws a new one when the sequence is added again (decision 0038).
 import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any, cast
 
 import mlx.core as mx
 
-from ullm.runner.base import SamplingParams
+from ullm.runner.base import Mask, SamplingParams
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,6 +23,14 @@ class SampleRow:
     params: SamplingParams
     seed: int  # the request's seed, or one the runner drew for it
     position: int  # the index the sampled token takes in its sequence
+    allowed: mx.array | None = None  # [vocab] bool from ``unpack``; None allows every token
+
+
+def unpack(mask: Mask, vocab_size: int) -> mx.array:
+    """A C3 mask as ``[vocab_size]`` bool: bit i % 8 of byte i // 8 is token i."""
+    # mx.array reads any buffer; its stub lists only DLPack objects, as of MLX 0.32.4.
+    packed = mx.array(cast(Any, memoryview(mask)))[:, None]
+    return ((packed >> mx.arange(8, dtype=mx.uint8)) & 1).reshape(-1)[:vocab_size] == 1
 
 
 def sample(logits: mx.array, rows: Sequence[SampleRow]) -> mx.array:
@@ -33,6 +42,9 @@ def sample(logits: mx.array, rows: Sequence[SampleRow]) -> mx.array:
 
 def _one(logits: mx.array, row: SampleRow) -> mx.array:
     params = row.params
+    if row.allowed is not None:
+        # Before everything else, so greedy, top-p and top-k see only allowed tokens (0048).
+        logits = mx.where(row.allowed, logits, -mx.inf)
     if params.temperature == 0:
         # The argmax of log-probabilities in the model's dtype, as mlx-lm's greedy sampler
         # takes it: in bf16 the subtraction can tie two close logits (decision 0008).

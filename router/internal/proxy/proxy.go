@@ -1,6 +1,6 @@
 // Package proxy forwards OpenAI requests to a replica and streams the reply back (R1,
 // decision 0044). A request is retried on another replica only while the client has
-// seen nothing: after a refused dial or a 503.
+// seen nothing: after a 503, or a failure before the reply's headers other than their timeout.
 package proxy
 
 import (
@@ -76,7 +76,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			h.metrics.NoReplica()
 			w.Header().Set("Retry-After", "1")
-			writeError(w, 503, "server_error", "no_replica", "no healthy replica")
+			writeError(w, 503, "server_error", "no_replica", "no healthy replica could take the request")
 			return
 		}
 		h.metrics.Decided(metrics.RoundRobin)
@@ -89,16 +89,21 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithCancel(r.Context())
 		resp, err := h.send(ctx, rep, r, body)
 		switch {
-		case err != nil && isDial(err):
-			h.metrics.UpstreamError(rep)
-		case err != nil:
-			if r.Context().Err() == nil {
-				h.metrics.UpstreamError(rep)
-				writeError(w, 502, "server_error", "upstream_error", "the replica failed before replying")
-			}
+		case err != nil && r.Context().Err() != nil: // the client left
 			cancel()
 			done()
 			return
+		case err != nil && isHeaderTimeout(err):
+			// Alive but slow: another replica would likely be as slow, and each try costs FirstByte.
+			h.metrics.UpstreamError(rep)
+			writeError(w, 502, "server_error", "upstream_error", "the replica sent no reply in time")
+			cancel()
+			done()
+			return
+		case err != nil:
+			// Nothing reached the client, and a replica whose connection fails aborts the
+			// request (decision 0011), so sending it again does not run it twice.
+			h.metrics.UpstreamError(rep)
 		case resp.StatusCode == http.StatusServiceUnavailable:
 			busy = drained(resp)
 		default:
@@ -179,6 +184,11 @@ func drained(resp *http.Response) *http.Response {
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 	resp.Body = io.NopCloser(bytes.NewReader(body))
 	return resp
+}
+
+func isHeaderTimeout(err error) bool {
+	var ne net.Error
+	return errors.As(err, &ne) && ne.Timeout() && !isDial(err)
 }
 
 func isDial(err error) bool {

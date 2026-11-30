@@ -28,7 +28,7 @@ client ──▶ ullm-router :8000 ──▶ replica :8001 ┐
 
 1. `internal/routing`: the `Pool` of replicas. Each replica has a health flag and an in-flight count. `Pool.Pick` gives the next healthy replica, round-robin.
 2. `internal/health`: one loop for each replica. Three misses in a row set it down. One pass sets it up again.
-3. `internal/proxy`: reads the body, sends it, and retries only on a refused connection or a 503. Then it copies the reply and flushes each chunk.
+3. `internal/proxy`: reads the body, sends it, and retries on a 503 or on a failure before the reply headers. Then it copies the reply and flushes each chunk.
 4. `internal/metrics`: the router's counters, written in the Prometheus text format by hand. The gauges come from the `Pool`.
 5. `cmd/ullm-router`: the flags, the host check, and the wiring.
 6. `router/chaos_test.go`: three `ullm serve --fake` processes, a kill in the middle of a run, and a restart.
@@ -63,7 +63,7 @@ This slice opens M5-T2, which adds the breaker and least load inside `Pool.Pick`
 ## What you approve
 
 1. A small proxy of its own beat `httputil.ReverseProxy`. ReverseProxy cannot retry on a 503 or write an error event after a failure.
-2. Only a refused connection or a 503 gets a retry. A reset after the connection opened gets 502. The engine can have started that request, so a retry can run it two times.
+2. A failure before the reply headers gets a retry on another replica, except a header timeout. You chose this rule after the chaos test. The first rule gave 502 to requests that a killed replica held without headers. The engine stops a request when its connection closes, so a retry does not run it two times. A header timeout gets 502, because the replica is alive but slow.
 3. A reply without streaming that takes more than 30 s fails with 502. R1 asks for 30 s to the first byte. The engine sends the headers of such a reply only at the end.
 4. The router writes the metrics text by hand, with no Go dependency. `client_golang` is large for six series of counters and gauges.
 5. The router adds the response header `X-Ullm-Replica`, so the chaos test knows which replica served each reply.
@@ -96,8 +96,8 @@ Open questions:
 - One writer for each piece of state keeps the Go code free of locks. The health loop writes the health flag, and the proxy only reads it.
 - A health check and a real request fail in different ways. A replica can answer `/health` and still fail requests. That is why M5-T2 adds the breaker.
 
-Test yourself: why does the router not retry a request after a connection reset?
+Test yourself: why does the router not retry a request after a header timeout?
 
-<details><summary>Answer</summary>The connection was open, so the engine can have started the request. A retry would run it two times, and the client cannot tell.</details>
+<details><summary>Answer</summary>The replica is alive but slow. Another replica is likely as slow, and each try can cost 30 s before the client gets an answer.</details>
 
 ## Result

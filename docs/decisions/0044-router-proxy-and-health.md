@@ -1,6 +1,6 @@
 # 0044: Router proxy, health checks and metrics, chaos-tested against fake replicas
 
-**Status:** accepted (the author chose to move the breaker-state panel to M5-T2 and approved the rest) · **Task:** M5-T1 (R1, R2, R8, O3)
+**Status:** accepted (the author chose to move the breaker-state panel to M5-T2 and approved the rest; after the chaos test, the retry rule of item 4) · **Task:** M5-T1 (R1, R2, R8, O3)
 
 ## Context
 
@@ -21,8 +21,8 @@
    - `internal/proxy`: `New(pool, metrics, Timeouts) http.Handler` for `POST /v1/chat/completions` and `GET /v1/models`.
    - `internal/metrics`: counters, and the text exposition by hand. Gauges are read from the `Pool` at scrape time, so no state has two owners.
    - `cmd/ullm-router`: flags, the host check, the mux, the health loop.
-3. **Request path.** Read the body, at most `MaxBody` bytes (8 MiB), else 400 in the engine's error shape. Measured: the engine's own cap for Qwen3-0.6B bf16 is 5,963,776 bytes (`max_body_bytes` at a context of 40,960), so the engine's cap stays the one that decides, and the router's only bounds its memory. Pick a replica. Send. On a dial error, or a 503 while another healthy untried replica exists, count a retry and pick again. Otherwise the reply is committed: status and headers go to the client, then each read of the body is written and flushed. With no healthy replica, the router answers 503 `no_replica` with `Retry-After`. When every replica answered 503, the last 503 goes to the client as it came.
-4. **Only a dial error or a 503 retries** (R1, strictly). A reset or a header timeout after the connection opened may mean the engine started the request, so the router answers 502 `upstream_error` and does not retry.
+3. **Request path.** Read the body, at most `MaxBody` bytes (8 MiB), else 400 in the engine's error shape. Measured: the engine's own cap for Qwen3-0.6B bf16 is 5,963,776 bytes (`max_body_bytes` at a context of 40,960), so the engine's cap stays the one that decides, and the router's only bounds its memory. Pick a replica. Send. On a failure that item 4 retries, or a 503, pick again among the healthy replicas not tried, and count a retry when one is left. Otherwise the reply is committed: status and headers go to the client, then each read of the body is written and flushed. With no healthy untried replica left and no 503 to send, the router answers 503 `no_replica` with `Retry-After`. When every replica answered 503, the last 503 goes to the client as it came.
+4. **Every failure before the reply's headers retries, except their timeout** (the author's choice, after the chaos test). The first chaos run killed a replica holding 4 requests that had connected but had no headers, and the stricter rule first approved here (a dial error or a 503 only) gave them 502, against 6.7's "requests not yet streaming succeed elsewhere". A retry after a reset or an early EOF does not run a request twice: the engine aborts a request whose connection closes (decision 0011), and a dead engine finishes nothing. A header timeout means the replica is alive but slow, so the router answers 502 `upstream_error` and does not retry: each try would cost up to 30 s. A client that left is not retried.
 5. **Timeouts:** `net.Dialer{Timeout: 1s}`, `Transport.ResponseHeaderTimeout: 30s`, and a gap timer of 30 s reset on every body read, which cancels the upstream request when it fires. No total timeout. The engine sends a streamed reply's headers at once. A non-streamed reply's headers come with the whole answer, so a non-streamed answer over 30 s fails with 502.
 6. **Mid-stream failure.** When a committed SSE reply fails or the gap timer fires, the router writes `data: {"error": {"message": ..., "type": "server_error", "param": null, "code": "upstream_error"}}` and ends the reply, as the engine does for a failed request: no `[DONE]`. A JSON reply that fails mid-body is cut, since its status is already sent. Either way `upstream_errors_total` counts it.
 7. **Client leaves:** the upstream request carries the client's request context, so its connection closes and the engine aborts the request (decision 0011).
@@ -52,13 +52,13 @@
 - **A breaker-state panel now on a constant 0 ("closed")**: meets M5-T1's words. Lost: the panel would show a breaker that does not exist, against 0029's rule.
 - **The breaker in M5-T1:** meets the words, and M5-T2 becomes least load only. Lost: it widens the task by R3.
 - **`prometheus/client_golang`:** histograms and a tested exposition. Lost: a large first dependency for six series of counters and gauges. M5-T5 or a router histogram can add it, with its own justification.
-- **Retry on any error before the first byte:** more requests survive a crash. Lost: an engine that already started the request runs it twice, against R1's rule.
+- **Retry only on a dial error or a 503** (R1's parenthesis read strictly, first approved): fewer sends. Lost: a request a crashed replica had accepted, with no headers yet, fails with 502, against 6.7's chaos proof (item 4).
 - **The chaos test in Python:** `ci-core` already has uv. Lost: the router would run as a binary the test drives from outside, and the Go job would not test the Go code's own failure path.
 
 ## Consequences
 
 - A non-streamed reply that takes over 30 s fails with 502 (item 5). Clients that want long answers stream.
-- Between a crash and the third miss, requests that pick the dead replica pay one refused dial and a retry, about a millisecond on 127.0.0.1.
+- Between a crash and the third miss, requests that pick the dead replica pay one refused dial and a retry, about a millisecond on 127.0.0.1. Requests the replica held without headers are sent again.
 - The router holds each request body in memory until its reply is committed, up to `MaxBody`.
 - Prometheus shows 3 down targets when the engine runs alone, and 1 when no router runs.
 - The breaker-state panel moves to M5-T2, and the roadmap's M5-T1 and M5-T2 lines change with this record.

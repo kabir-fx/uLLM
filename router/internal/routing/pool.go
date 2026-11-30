@@ -33,7 +33,7 @@ func (s State) String() string { return [...]string{"closed", "half-open", "open
 type Outcome int
 
 const (
-	NoVerdict Outcome = iota // the client left, or the replica was busy
+	NoVerdict Outcome = iota // the reply says nothing of the engine thread (decision 0046 item 4)
 	Succeeded
 	Failed
 )

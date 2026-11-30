@@ -142,3 +142,16 @@ func TestModelsIsNotRoutedByPrefix(t *testing.T) {
 		t.Fatal("GET /v1/models was routed by prefix")
 	}
 }
+
+func messages(n int) []byte {
+	return []byte(`{"messages":[` + strings.TrimSuffix(strings.Repeat(`{"role":"user","content":"x"},`, n), ",") + `]}`)
+}
+
+func TestARequestWithMoreMessagesThanTheCapHasNoKeys(t *testing.T) {
+	if keys := prefixKeys(testSeed, messages(4096)); len(keys) != 4096 {
+		t.Fatalf("%d keys for 4096 messages", len(keys))
+	}
+	if keys := prefixKeys(testSeed, messages(4097)); keys != nil {
+		t.Fatalf("%d keys for 4097 messages, over the cap", len(keys))
+	}
+}

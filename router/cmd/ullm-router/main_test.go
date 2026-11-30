@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kabir-fx/uLLM/router/internal/metrics"
 	"github.com/kabir-fx/uLLM/router/internal/proxy"
@@ -126,13 +127,13 @@ func TestReplicaAddressesMustBeLocal(t *testing.T) {
 	}
 }
 
-func TestTheDefaultReplicasAreTheThreeOfThePortTable(t *testing.T) {
+func TestTheDefaultsAreThePortTableAndR2sInterval(t *testing.T) {
 	cfg, err := parse(nil, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"127.0.0.1:8001", "127.0.0.1:8002", "127.0.0.1:8003"}
-	if strings.Join(cfg.replicas, " ") != strings.Join(want, " ") || cfg.port != 8000 {
+	if strings.Join(cfg.replicas, " ") != strings.Join(want, " ") || cfg.port != 8000 || cfg.interval != 2*time.Second {
 		t.Fatalf("%+v", cfg)
 	}
 }

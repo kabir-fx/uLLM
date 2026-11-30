@@ -290,6 +290,14 @@ func TestChaosAReplicaKilledMidRun(t *testing.T) {
 	if n := series(t, m, fmt.Sprintf(`ullm_router_upstream_errors_total{replica=%q}`, victim.Addr)); n < cut {
 		t.Errorf("upstream errors on the victim %d, fewer than the %d replies cut", n, cut)
 	}
+	// O2: the router's counts equal what the clients saw.
+	committed := 0
+	for _, r := range pool.Replicas() {
+		committed += series(t, m, fmt.Sprintf(`ullm_router_requests_total{replica=%q}`, r.Addr))
+	}
+	if committed != len(replies) {
+		t.Errorf("requests_total sums to %d, the clients got %d replies", committed, len(replies))
+	}
 	t.Logf("%d replies cut, %d retries", cut, series(t, m, "ullm_router_retries_total")-retriesBefore)
 
 	// Started again on its port, the victim is back within two checks and serves again.

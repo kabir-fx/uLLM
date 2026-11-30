@@ -89,7 +89,7 @@ ci-terminal: ## CI terminal job: Chromium's system libraries, then check-ts
 	$(MAKE) check-ts
 
 ci-mlx: equivalence ## CI mlx job: equivalence, then the other tests marked mlx; a missing model fails instead of skipping
-	ULLM_REQUIRE_MODEL=1 $(UV) pytest -m mlx --ignore=tests/equivalence
+	ULLM_REQUIRE_MODEL=1 $(UV) pytest -m mlx --ignore=tests/equivalence --durations=10
 
 EVAL_GATE_MODEL ?= qwen3-0.6b-bf16
 EVAL_GATE_OUT ?= $(shell mktemp -d)

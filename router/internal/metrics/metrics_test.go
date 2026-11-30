@@ -11,15 +11,17 @@ import (
 func TestRenderWritesEveryCounterAndGauge(t *testing.T) {
 	pool := routing.NewPool([]string{"127.0.0.1:8001", "127.0.0.1:8002"})
 	a, b := pool.Replicas()[0], pool.Replicas()[1]
+	b.SetHealthy(true)
+	lease, _ := pool.Pick(nil)
+	defer lease.Done(routing.Succeeded)
+	b.SetHealthy(false)
 	a.SetHealthy(true)
-	done := b.Begin()
-	defer done()
 
 	m := New(pool)
 	m.Committed(a)
 	m.Committed(a)
 	m.Committed(b)
-	m.Decided(RoundRobin)
+	m.Decided(LeastLoad)
 	m.Retried()
 	m.UpstreamError(b)
 	m.NoReplica()
@@ -32,7 +34,7 @@ ullm_router_requests_total{replica="127.0.0.1:8001"} 2
 ullm_router_requests_total{replica="127.0.0.1:8002"} 1
 # HELP ullm_router_routing_decisions_total Replicas picked, by the rule that picked them.
 # TYPE ullm_router_routing_decisions_total counter
-ullm_router_routing_decisions_total{kind="round-robin"} 1
+ullm_router_routing_decisions_total{kind="least-load"} 1
 # HELP ullm_router_retries_total Requests sent again to another replica before the first byte.
 # TYPE ullm_router_retries_total counter
 ullm_router_retries_total 1

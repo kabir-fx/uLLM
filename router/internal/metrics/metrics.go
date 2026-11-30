@@ -16,11 +16,11 @@ const ContentType = "text/plain; version=0.0.4; charset=utf-8"
 type Kind int
 
 const (
-	RoundRobin Kind = iota
+	LeastLoad Kind = iota
 	kinds
 )
 
-var kindNames = [kinds]string{RoundRobin: "round-robin"}
+var kindNames = [kinds]string{LeastLoad: "least-load"}
 
 type perReplica struct {
 	requests, upstreamErrors atomic.Uint64

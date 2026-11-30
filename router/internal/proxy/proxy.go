@@ -74,7 +74,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var busy *http.Response // the last 503, sent to the client when no replica is left
 	var busyFrom *routing.Replica
 	for {
-		rep, ok := h.pool.Pick(tried)
+		lease, ok := h.pool.Pick(tried)
 		if !ok {
 			if busy != nil {
 				h.stream(w, r, busyFrom, busy, func() {})
@@ -85,23 +85,24 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 503, "server_error", "no_replica", "no healthy replica could take the request")
 			return
 		}
-		h.metrics.Decided(metrics.RoundRobin)
+		h.metrics.Decided(metrics.LeastLoad)
 		if len(tried) > 0 {
 			h.metrics.Retried()
 		}
-		tried = append(tried, rep)
-		if resp, retry := h.attempt(w, r, rep, body); !retry {
+		tried = append(tried, lease.Replica)
+		if resp, retry := h.attempt(w, r, lease, body); !retry {
 			return
 		} else if resp != nil {
-			busy, busyFrom = resp, rep
+			busy, busyFrom = resp, lease.Replica
 		}
 	}
 }
 
 // attempt sends the request to rep and, unless it may go to another replica, answers the
 // client. A 503 to retry comes back read whole, so it can still be sent if no replica is left.
-func (h *handler) attempt(w http.ResponseWriter, r *http.Request, rep *routing.Replica, body []byte) (busy *http.Response, retry bool) {
-	defer rep.Begin()()
+func (h *handler) attempt(w http.ResponseWriter, r *http.Request, lease routing.Lease, body []byte) (busy *http.Response, retry bool) {
+	defer lease.Done(routing.NoVerdict)
+	rep := lease.Replica
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	resp, err := h.send(ctx, rep, r, body)

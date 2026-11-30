@@ -154,7 +154,7 @@ func TestForwardsTheRequestAndTheReply(t *testing.T) {
 	if rt.value(t, fmt.Sprintf(`ullm_router_requests_total{replica="%s"}`, up.addr)) != 1 {
 		t.Fatal("requests_total not counted")
 	}
-	if rt.value(t, `ullm_router_routing_decisions_total{kind="round-robin"}`) != 1 {
+	if rt.value(t, `ullm_router_routing_decisions_total{kind="least-load"}`) != 1 {
 		t.Fatal("routing decision not counted")
 	}
 }

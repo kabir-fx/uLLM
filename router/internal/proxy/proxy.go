@@ -74,7 +74,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var busy *http.Response // the last 503, sent to the client when no replica is left
 	var busyFrom *routing.Replica
 	for {
-		lease, ok := h.pool.Pick(tried)
+		lease, ok := h.pool.Pick(tried, nil)
 		if !ok {
 			if busy != nil {
 				_ = h.stream(w, r, busyFrom, busy, func() {})

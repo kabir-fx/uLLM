@@ -13,10 +13,10 @@ func TestRenderWritesEveryCounterAndGauge(t *testing.T) {
 	pool := routing.NewPool([]string{"127.0.0.1:8001", "127.0.0.1:8002"}, routing.Breaker{Failures: 1, Cooldown: time.Hour})
 	a, b := pool.Replicas()[0], pool.Replicas()[1]
 	a.SetHealthy(true)
-	failed, _ := pool.Pick(nil)
+	failed, _ := pool.Pick(nil, nil)
 	failed.Done(routing.Failed) // opens a's breaker
 	b.SetHealthy(true)
-	open, _ := pool.Pick(nil)
+	open, _ := pool.Pick(nil, nil)
 	defer open.Done(routing.Succeeded)
 	b.SetHealthy(false)
 

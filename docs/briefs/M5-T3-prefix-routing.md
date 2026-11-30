@@ -30,7 +30,7 @@ proxy ── prefixKeys(body) ── [h0..hn] ──▶ Pool.Pick(tried, keys)
 1. `internal/proxy` (`prefixKeys`): it makes one key per message. Each key is a hash of the key before it and the message. So the key of message 5 names messages 1 to 5. The first key also covers the tools, the template options and the cache salt.
 2. `internal/routing` (`Pool.Pick`): it finds the longest prefix of the request in its table. It takes that replica if the replica is healthy, not tried, admitted by its breaker, and not overloaded.
 3. `internal/routing`: "overloaded" means at least `PrefixSlack` (4) more open requests than the least-loaded replica.
-4. `internal/routing`: after each choice, the pool records every key of the request against the chosen replica. The table keeps 65,536 keys and drops the oldest first.
+4. `internal/routing`: after each choice, the pool records every key of the request against the chosen replica. The table keeps 65,536 keys and drops the least recently recorded first.
 5. `internal/metrics`: `routing_decisions_total{kind="prefix"}` counts the picks that the prefix rule made.
 
 The agent read the request schema in `server/schemas.py` and `render` in `runner/mlx_runner.py`. They show which fields change the prompt. The agent also read the Go 1.25.5 source. `json.Marshal` compacts raw JSON, so a change in whitespace does not change a key.

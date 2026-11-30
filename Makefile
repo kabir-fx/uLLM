@@ -125,16 +125,18 @@ evals: ## Q5 evals for one model (decision 0036): EVAL_MODEL=<key>, EVAL_OUT=<ne
 	$(UV) python -m evals.run --model $(EVAL_MODEL) --out $(EVAL_OUT)
 
 .PHONY: evals-quant
-evals-quant: ## M4-T2: the evals for bf16, 8-bit and 4-bit into evals/results/m4/t2-*, on AC power from a clean tree (decision 0040)
+EVAL_QUANT_DIR := evals/results/m6
+evals-quant: ## M6-T2: the evals for bf16, 8-bit and 4-bit into evals/results/m6/t2-*, on AC power from a clean tree (decisions 0040, 0047)
 	@for q in bf16 8bit 4bit; do \
-		test ! -e evals/results/m4/t2-qwen3-0.6b-$$q || { echo "evals/results/m4/t2-qwen3-0.6b-$$q exists"; exit 2; }; \
+		test ! -e $(EVAL_QUANT_DIR)/t2-qwen3-0.6b-$$q || { echo "$(EVAL_QUANT_DIR)/t2-qwen3-0.6b-$$q exists"; exit 2; }; \
 	done
 	# Outside the tree until all three end: an earlier run's untracked results would mark the next one dirty.
 	tmp=$$(mktemp -d) && \
 	for q in bf16 8bit 4bit; do \
 		$(UV) python -m evals.run --model qwen3-0.6b-$$q --out $$tmp/t2-qwen3-0.6b-$$q || exit 1; \
 	done && \
-	mv $$tmp/t2-qwen3-0.6b-* evals/results/m4/
+	mkdir -p $(EVAL_QUANT_DIR) && \
+	mv $$tmp/t2-qwen3-0.6b-* $(EVAL_QUANT_DIR)/
 	$(UV) python -m evals.table
 
 .PHONY: kv-grid-runs

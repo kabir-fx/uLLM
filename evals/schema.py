@@ -1,8 +1,9 @@
-"""The shape of an eval run's results (Q5, decision 0036): ``result.json`` holds one
-``EvalResult``, and ``items.jsonl`` holds one ``ItemResult`` per GSM8K item."""
+"""The shape of an eval run's results (Q5 and Q6, decisions 0036 and 0047): ``result.json``
+holds one ``EvalResult``, ``items.jsonl`` one ``ItemResult`` per GSM8K item, and
+``tool_items.jsonl`` one ``ToolItemResult`` per BFCL item."""
 
 from collections.abc import Sequence
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict
 
@@ -63,6 +64,54 @@ class ExactMatch(Frozen):
         )
 
 
+ToolOutcome = Literal[
+    "valid",  # every call parsed and matched its tool's schema
+    "off_schema",  # every call parsed, and one broke its tool's schema
+    "no_call",  # no call and no block
+    # A block the server returned as content, named as ullm.server.tools names it:
+    "invalid_json",
+    "unknown_tool",
+    "missing_argument",
+    "unclosed",
+]
+
+
+class Call(Frozen):
+    name: str
+    arguments: str  # the JSON text the server returned
+
+
+class ToolItemResult(Frozen):
+    id: str  # BFCL's
+    outcome: ToolOutcome
+    calls: tuple[Call, ...]
+    errors: tuple[str, ...]  # why each call off its schema broke it
+    finish_reason: Literal["stop", "length", "tool_calls"]
+    completion_tokens: int
+    content: str | None
+
+
+class ToolCallValidity(Frozen):
+    items: int
+    valid: int
+    score: float
+    outcomes: dict[ToolOutcome, int]  # every outcome, zeros included
+    output_tokens: int
+    wall_s: float  # first send to last reply, one request at a time
+
+    @classmethod
+    def of(cls, items: Sequence[ToolItemResult], wall_s: float) -> "ToolCallValidity":
+        outcomes = {o: sum(i.outcome == o for i in items) for o in get_args(ToolOutcome)}
+        return cls(
+            items=len(items),
+            valid=outcomes["valid"],
+            score=outcomes["valid"] / len(items),
+            outcomes=outcomes,
+            output_tokens=sum(i.completion_tokens for i in items),
+            wall_s=wall_s,
+        )
+
+
 class EvalResult(Frozen):
     model: str  # a key of ullm.models.MODELS
     repo: str
@@ -74,7 +123,7 @@ class EvalResult(Frozen):
     chat_template_kwargs: dict[str, bool]
     perplexity: Perplexity
     exact_match: ExactMatch
-    tool_calls: None = None  # tool-call validity (Q6) arrives with M6-T2
+    tool_calls: ToolCallValidity | None = None  # None in the runs made before M6-T2
 
 
 class GateSetup(Frozen):

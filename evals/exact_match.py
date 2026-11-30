@@ -2,21 +2,18 @@
 greedy, thinking off, so a second run on the same machine gives the same replies."""
 
 import asyncio
-import time
 from collections.abc import Sequence
 from pathlib import Path
 
 import httpx2
-from bench.conditions import footprint
-from bench.target import Target, ready
 from evals.data import Item
 from evals.schema import ExactMatch, ItemResult
 from evals.score import answer
+from evals.serve import session
 
 PROMPT_SUFFIX = "\nPlease reason step by step, and put your final answer within \\boxed{}."
 MAX_TOKENS = 512
 CHAT_TEMPLATE_KWARGS = {"enable_thinking": False}
-READY_TIMEOUT_S = 300.0
 
 
 async def ask(client: httpx2.AsyncClient, served: str, item: Item) -> ItemResult:
@@ -55,20 +52,10 @@ async def ask_all(
 async def _run(
     launch: str, port: int, items: Sequence[Item], log: Path
 ) -> tuple[ExactMatch, list[ItemResult]]:
-    with log.open("ab") as out:
-        target = Target(launch, out)
-        try:
-            async with httpx2.AsyncClient(
-                base_url=f"http://127.0.0.1:{port}", timeout=None
-            ) as client:
-                served = await ready(client, target, READY_TIMEOUT_S, None)
-                start = time.perf_counter()
-                results = await ask_all(client, served, items)
-                wall_s = time.perf_counter() - start
-            memory = footprint(target.proc.pid)
-        finally:
-            target.stop()
-    return ExactMatch.of(results, wall_s, None if memory is None else memory[1]), results
+    results, wall_s, peak = await session(
+        launch, port, log, lambda client, served: ask_all(client, served, items)
+    )
+    return ExactMatch.of(results, wall_s, peak), results
 
 
 def run(

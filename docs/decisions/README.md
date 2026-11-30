@@ -44,6 +44,7 @@ One short file per design decision, numbered in order (roadmap 3.3). A decision 
 | [0043](0043-ci-eval-gate.md) | CI eval gate (Q7): the first 20 GSM8K items bf16 solved in M4-T2, through `ullm serve`; the baseline is bf16 on the hosted runner (18 of 20), threshold 16; its own `evals` job; a manual run names the model | M4-T3 |
 | [0044](0044-tool-calling.md) | Tool calling (A2): the server parses `<tool_call>` blocks from the reply text with `ToolCallParser`, the same for any split and for both reply modes; the engine does not change; broken blocks are content, counted in `ullm_tool_calls_total{outcome}`; `required`, named tools and `strict` wait for A3 | M6-T1 |
 | [0045](0045-router-proxy-and-health.md) | Router proxy (R1, R2, R8): its own streaming proxy, a retry on a 503 or on any failure before the headers except their timeout, an SSE error event after the first byte, `: keepalive` on idle engine streams, health every 2 s with 3 misses down, `ullm_router_*` metrics by hand, a Go chaos test on `ullm serve --fake`; the breaker-state panel moves to M5-T2 | M5-T1 |
+| [0047](0047-tool-call-eval.md) | Tool-call validity (Q6): BFCL v4 `simple_python` and `multiple` (600 items), converted with BFCL's `convert_to_tool` for OpenAI endpoints, without its language hint, one at a time through `ullm serve`; a reply is valid when every call matches its JSON Schema and no block came back as content; new runs of the whole quantization table in `evals/results/m6/` | M6-T2 |
 
 ## Template
 

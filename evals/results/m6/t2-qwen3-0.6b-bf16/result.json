@@ -1,0 +1,52 @@
+{
+  "model": "qwen3-0.6b-bf16",
+  "repo": "mlx-community/Qwen3-0.6B-bf16",
+  "revision": "42096995f6402fde107068cf530136fe64b604f8",
+  "dtype": "bf16",
+  "datasets": {
+    "gsm8k/test-200.jsonl": "bd70035c7acaf107b4e0d077c605a23c3d3a0acb4342e5bc60099e6ad9ff4284",
+    "wikitext-2/wiki.test.raw": "173c87a53759e0201f33e0ccf978e510c2042d7f2cb78229d9a50d79b9e7dd08",
+    "bfcl/BFCL_v4_simple_python.json": "82dd63ba502eb2520c6b5d1d9a5c4b590e03ff261565175561f6228a367d1991",
+    "bfcl/BFCL_v4_multiple.json": "aef168155ebd74b7ac2401198b201343bc7d16d7a3d7e0d4e6d8ee82c6969b2a"
+  },
+  "prompt_suffix": "\nPlease reason step by step, and put your final answer within \\boxed{}.",
+  "max_tokens": 512,
+  "chat_template_kwargs": {
+    "enable_thinking": false
+  },
+  "perplexity": {
+    "window": 1024,
+    "windows": 292,
+    "tokens": 298716,
+    "mean_nll": 3.140713930130005,
+    "perplexity": 23.12036729477062,
+    "standard_error": 0.1441543829195752
+  },
+  "exact_match": {
+    "items": 200,
+    "correct": 129,
+    "score": 0.645,
+    "no_answer": 6,
+    "truncated": 7,
+    "output_tokens": 51056,
+    "wall_s": 837.332502792,
+    "output_tok_s": 60.97458277298321,
+    "server_peak_footprint_bytes": 3769748456
+  },
+  "tool_calls": {
+    "items": 600,
+    "valid": 564,
+    "score": 0.94,
+    "outcomes": {
+      "valid": 564,
+      "off_schema": 3,
+      "no_call": 31,
+      "invalid_json": 0,
+      "unknown_tool": 0,
+      "missing_argument": 2,
+      "unclosed": 0
+    },
+    "output_tokens": 22853,
+    "wall_s": 432.07052858300085
+  }
+}

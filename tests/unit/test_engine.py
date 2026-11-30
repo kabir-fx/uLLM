@@ -9,6 +9,7 @@ from queue import SimpleQueue
 from typing import Any
 
 import pytest
+from tests.constraints import FailsOnCall, Script
 from tests.recording import RecordingRunner, tokens_by_rid
 
 from ullm.core.engine import (
@@ -66,6 +67,7 @@ def _submit(**changes: Any) -> Submit:
         ({"cache_salt": b"a"}, "cache_salt"),
         ({"cache_salt": "x" * 257}, "cache_salt"),
         ({"cache_salt": "\ud800"}, "cache_salt"),
+        ({"constraint": "json"}, "constraint"),
     ],
     ids=repr,
 )
@@ -895,3 +897,83 @@ def test_a_head_counts_hits_on_running_blocks_only_under_its_own_salt(
     ]
     joined = order.index(("ReqAdmitted", "r1-1")) < order.index(("ReqFinished", "r1-0"))
     assert joined is joins_while_running
+
+
+# --- constraints (decision 0048) ---------------------------------------------------
+
+SCRIPT = (7, 3, 9, 3)
+
+
+def test_a_constrained_request_samples_only_what_its_constraint_allows() -> None:
+    script = Script(INFO.vocab_size, SCRIPT, end=0)
+    ran = _run(
+        [
+            _submit(rid="r1-0", max_tokens=20, constraint=script),
+            _submit(rid="r1-1", max_tokens=20, sampling=_seeded(1)),
+        ]
+    )
+    unconstrained = _run(
+        [
+            _submit(rid="r1-0", max_tokens=20),
+            _submit(rid="r1-1", max_tokens=20, sampling=_seeded(1)),
+        ]
+    )
+    assert _ends_once(ran.outputs["r1-0"]) == Finished(
+        text="", reason="stop", prompt_tokens=2, completion_tokens=5, cached_tokens=0
+    )
+    assert ran.text("r1-0") == " t7 t3 t9 t3"
+    assert script.accepted == list(SCRIPT)  # the end token finishes it and is not accepted
+    assert ran.text("r1-1") == unconstrained.text("r1-1")
+    assert ran.report().problems == []
+
+
+def test_a_preempted_constrained_request_goes_on_with_its_constraint() -> None:
+    long = tuple(1 + i % 45 for i in range(90))
+    scripts = [Script(POOL_INFO.vocab_size, long, end=0) for _ in range(4)]
+    ran = _run(
+        [
+            _submit(rid=f"r1-{i}", prompt=(i + 1, 2), max_tokens=100, constraint=scripts[i])
+            for i in range(4)
+        ],
+        runner=FakeRunner(POOL_INFO, FAST, sleep=lambda s: None),
+        config=EngineConfig(max_num_seqs=4, kv_pool_bytes=256),
+    )
+    preempted = {e.rid for e in ran.events if isinstance(e, ev.ReqPreempted)}
+    assert preempted
+    for i in range(4):
+        assert isinstance(_ends_once(ran.outputs[f"r1-{i}"]), Finished)
+        assert ran.text(f"r1-{i}") == "".join(f" t{t}" for t in long)
+        assert scripts[i].accepted == list(long)
+    assert ran.report().problems == []
+
+
+@pytest.mark.parametrize("n", [2, 5], ids=["accept", "allowed"])
+def test_a_failed_constraint_ends_only_its_request_with_an_error(n: int) -> None:
+    ran = _run(
+        [
+            _submit(
+                rid="r1-0", max_tokens=20, constraint=FailsOnCall(INFO.vocab_size, SCRIPT, 0, n)
+            ),
+            _submit(rid="r1-1", max_tokens=6),
+        ]
+    )
+    assert _ends_once(ran.outputs["r1-0"]) == Failed("error")
+    assert isinstance(_ends_once(ran.outputs["r1-1"]), Finished)
+    aborted = [e for e in ran.events if isinstance(e, ev.ReqAborted)]
+    assert [(e.rid, e.reason) for e in aborted] == [("r1-0", "error")]
+    assert ran.runner.adds == ran.runner.releases == 2
+    assert ran.runner.live == set()
+    assert ran.report().problems == []
+
+
+def test_a_constraint_that_fails_at_once_ends_its_request_before_the_runner_sees_it() -> None:
+    ran = _run(
+        [
+            _submit(rid="r1-0", constraint=FailsOnCall(INFO.vocab_size, SCRIPT, 0, 1)),
+            _submit(rid="r1-1"),
+        ]
+    )
+    assert _ends_once(ran.outputs["r1-0"]) == Failed("error")
+    assert isinstance(_ends_once(ran.outputs["r1-1"]), Finished)
+    assert ran.runner.adds == ran.runner.releases == 1
+    assert ran.report().problems == []

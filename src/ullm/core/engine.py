@@ -17,6 +17,8 @@ from ullm.core.request import AbortReason, Emit, Request, RequestState
 from ullm.core.scheduler import Scheduled, Scheduler
 from ullm.core.stop import FinishReason, StopCheck
 from ullm.runner.base import (
+    Constraint,
+    ConstraintFailed,
     DecodePlan,
     Detokenizer,
     PrefillPlan,
@@ -60,6 +62,8 @@ class Submit:
     trace: str | None = None  # W3C traceparent, carried across the thread boundary (C4)
     tenant: str | None = None  # DEC-9 hook; set from M8
     cache_salt: str | None = None  # the prefix-cache namespace; None is the shared one (0039)
+    # Handed over, not shared: only the engine thread calls it after the put (0048).
+    constraint: Constraint | None = None
 
     def __post_init__(self) -> None:
         if type(self.rid) is not str or not self.rid:
@@ -83,6 +87,8 @@ class Submit:
             raise ValueError(
                 f"cache_salt must be None or a str of 1 to {MAX_CACHE_SALT} chars that encodes"
             )
+        if self.constraint is not None and not isinstance(self.constraint, Constraint):
+            raise ValueError(f"constraint must be a Constraint or None, got {self.constraint!r}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,7 +239,7 @@ class Engine:
             idle = False
             match ticket:
                 case Submit():
-                    self._arrive(ticket)
+                    self._arrive(ticket, out)
                 case Abort(rid=rid):
                     if rid in self._live:  # else it ended before the abort arrived
                         self._end(self._live[rid], "client_disconnect", out)
@@ -242,7 +248,7 @@ class Engine:
                         self._end(req, "shutdown", out)
                     return False
 
-    def _arrive(self, ticket: Submit) -> None:
+    def _arrive(self, ticket: Submit, out: list[tuple[str, Output]]) -> None:
         if ticket.rid in self._live:
             raise ValueError(f"{ticket.rid} is already live; the client names requests uniquely")
         if len(ticket.prompt) + ticket.max_tokens > self._info.max_model_len:
@@ -257,6 +263,11 @@ class Engine:
         self._next_seq += 1
         self._live[req.rid] = req
         self._scheduler.add(req)
+        try:
+            req.constrain()
+        except ConstraintFailed:
+            _log.exception("the constraint of %s failed", req.rid)
+            self._end(req, "error", out)
 
     def _step(self, out: list[tuple[str, Output]]) -> None:
         scheduled = self._scheduler.schedule(self._now())
@@ -279,7 +290,12 @@ class Engine:
         t = self._now()
         self._emit(self._step_event(scheduled, result.total_ms, t))
         for req, token in zip(scheduled.rows, result.tokens, strict=True):
-            chunk = req.append(token, t)
+            try:
+                chunk = req.append(token, t)
+            except ConstraintFailed:
+                _log.exception("the constraint of %s failed", req.rid)
+                self._end(req, "error", out)
+                continue
             if chunk.finish_reason is None:
                 if chunk.text:
                     out.append((req.rid, Delta(chunk.text)))

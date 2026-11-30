@@ -83,6 +83,7 @@ class ConstraintFailed(Exception):
     """The grammar cannot go on: the request ends with an error (0048)."""
 
 
+@runtime_checkable
 class Constraint(Protocol):
     """One request's grammar state. The engine thread owns it from submit on (rule 2)."""
 

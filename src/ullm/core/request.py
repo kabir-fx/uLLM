@@ -9,7 +9,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, Final, Literal
 
 from ullm.core.stop import Chunk, StopCheck
-from ullm.runner.base import BlockId, PrefillPlan, SamplingParams, SeqId
+from ullm.runner.base import BlockId, Mask, PrefillPlan, SamplingParams, SeqId
 from ullm.telemetry import events as ev
 
 if TYPE_CHECKING:
@@ -57,6 +57,7 @@ class Request:
         self._admitted = t
         self._first = t
         self._queued = t  # when it last joined the waiting queue
+        self._mask: Mask | None = None  # the constraint's allowed tokens for the next sample
         emit(
             ev.ReqArrived(
                 t=t,
@@ -96,6 +97,10 @@ class Request:
         return self._ticket.cache_salt
 
     @property
+    def mask(self) -> Mask | None:
+        return self._mask
+
+    @property
     def state(self) -> RequestState:
         return self._state
 
@@ -126,6 +131,11 @@ class Request:
         """An upper bound on the slots this request's KV row can hold (decision 0020)."""
         return len(self.prompt) + self._ticket.max_tokens
 
+    def constrain(self) -> None:
+        """The first mask, at arrival. Raises ``ConstraintFailed``."""
+        if self._ticket.constraint is not None:
+            self._mask = self._ticket.constraint.allowed()
+
     def admit(self, t: float, cached: int) -> None:
         """``cached`` context tokens are already in shared blocks: the prefill starts after
         them. The reply's usage keeps the first admission's hits, which describe its prompt."""
@@ -151,6 +161,10 @@ class Request:
         if chunk.finish_reason is not None:
             self._move(_S.FINISHED)
             self._emit(self._finished(chunk.finish_reason, t))
+        elif self._ticket.constraint is not None:
+            # The constraint accepts exactly _output, so a preempted request's mask stays right.
+            self._ticket.constraint.accept(token)
+            self._mask = self._ticket.constraint.allowed()
         return chunk
 
     def preempt(self, t: float, blocks_freed: int) -> None:
@@ -177,6 +191,7 @@ class Request:
             token_ids=self.context[self._prefilled :],
             start=self._prefilled,
             blocks=blocks,
+            mask=self._mask,
         )
 
     def decode_input(self) -> int:

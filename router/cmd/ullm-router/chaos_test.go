@@ -271,10 +271,14 @@ func TestChaosAReplicaKilledMidRun(t *testing.T) {
 		case r.status != 200 || r.replica == "":
 			t.Errorf("not committed: %s", label)
 		case r.replica == victim.Addr && r.end.After(killed) && r.start.Before(killed):
-			if r.outcome != errorEvent {
+			// One that read [DONE] just before the kill and saw EOF just after it ended whole.
+			switch r.outcome {
+			case errorEvent:
+				cut++
+			case done:
+			default:
 				t.Errorf("streaming on the victim at the kill, so it must end with the error event: %s", label)
 			}
-			cut++
 		case r.replica == victim.Addr && r.start.After(down):
 			t.Errorf("sent to the victim after it was marked down: %s", label)
 		case r.outcome != done:

@@ -1,6 +1,6 @@
 # M5-T1: Router proxy, health checks and metrics
 
-**State:** NOT DONE at `ba8e167`. Choose how the engine keepalive treats a hung engine, then the build continues.
+**State:** DONE at `fe0a20c`. VERIFIED at `5c8da2a` and READY at `fe0a20c`, with 7 agent runs.
 **Decision record:** [0045](../decisions/0045-router-proxy-and-health.md) (the full design, for agents) · **Spec:** roadmap M5-T1 (R1, R2, R8, O3)
 
 ## The goal
@@ -101,23 +101,30 @@ Test yourself: why does the router not retry a request after a header timeout?
 <details><summary>Answer</summary>The replica is alive but slow. Another replica is likely as slow, and each try can cost 30 s before the client gets an answer.</details>
 
 ## Result
-NOT DONE at `ba8e167`. `make ci` passed at `5c8da2a` and at `ba8e167`.
+
+DONE at `fe0a20c`. `make ci` passed at `fe0a20c`, and the chaos test cut 4 replies with 3 retries.
 
 - The verifier said VERIFIED at `5c8da2a`. All 12 claims passed on the real router, the fake replicas, Prometheus and Grafana.
-- The first review said NOT READY at `5c8da2a`, with two Required findings. The first: a reply that waits in a replica queue for 30 s got `upstream_error`. The second: the 0045 row in the decisions index named the wrong retry rule.
-- The agent fixed both, and six smaller findings, with a failing test before each fix.
-- For the first finding, you chose a `: keepalive` comment from `ullm serve` every 10 s. This changes C1, so Lane A must look at the pull request.
-- The re-check said NOT READY at `ba8e167`. The keepalive comes from the event loop, so a hung engine thread now holds a stream open forever. Before the fix, the 30 s gap cut such a stream. This needs your decision.
+- The first review said NOT READY at `5c8da2a`, with two Required findings and six smaller ones. The agent fixed each with a failing test first.
+- A reply waiting in a replica queue was cut at 30 s. You chose a `: keepalive` comment from `ullm serve` every 10 s.
+- The first re-check found that a keepalive on a timer kept a stuck engine's reply open forever. You chose keepalives only until the first output.
+- The second re-check found that a tool call held back for over 30 s was then cut. Now a keepalive goes out when engine output arrives and nothing was sent for 10 s.
+- The third re-check said READY at `fe0a20c`, through the real router. A 40 s tool call completed, and a stuck engine was cut at 30 s.
+
+The keepalive changes C1, so the pull request must ask Lane A to look.
 
 Changes against the plan:
 
 - You changed the retry rule after the first chaos run.
-- The chaos test is at `router/cmd/ullm-router/chaos_test.go`.
+- The engine keepalive (decision 0045, item 15) was not in the plan.
+- Main's tool calling took decision 0044, so the router's record is 0045.
 
-Not proven: the 30 s timeouts at their real values. Tests prove them with short values.
+Not proven: the 30 s timeouts at their real values in tests. Tests use short values. The third re-check ran the real 30 s gap by hand.
+
+Two bench tests fail now and then under `make ci`, also on the code before this change. They are `test_bench_open_loop` and `test_bench_session`.
 
 Read these yourself:
 
-- `src/ullm/server/app.py:342`: when the keepalive is sent.
-- `router/internal/proxy/proxy.go:100`: the retry rule.
-- `router/cmd/ullm-router/chaos_test.go:273`: how each reply is put in a class at the kill.
+- `src/ullm/server/app.py:400`: when a keepalive is sent, before and after the first output.
+- `router/internal/proxy/proxy.go:103`: the retry rule in `attempt`.
+- `router/cmd/ullm-router/chaos_test.go:247`: when the kill lands, and how each reply is put in a class.

@@ -1,14 +1,17 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/kabir-fx/uLLM/router/internal/health"
 	"github.com/kabir-fx/uLLM/router/internal/metrics"
 	"github.com/kabir-fx/uLLM/router/internal/proxy"
 	"github.com/kabir-fx/uLLM/router/internal/routing"
@@ -166,5 +169,85 @@ func TestHostNamesMatchWithoutCaseAsTheEngines(t *testing.T) {
 	}
 	if got := do(h, http.MethodGet, "Host.Docker.Internal:8000", "/metrics").Code; got != 200 {
 		t.Errorf("GET /metrics as Host.Docker.Internal: %d, want 200", got)
+	}
+}
+
+// R3: health checks pass, real requests fail. The breaker takes the replica out after its
+// failures in a row, lets one trial through per cooldown, and brings it back once one succeeds.
+func TestAReplicaThatPassesHealthButFailsRequestsLosesItsTraffic(t *testing.T) {
+	var serving atomic.Bool
+	var badHits atomic.Int64
+	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/health" {
+			return
+		}
+		badHits.Add(1)
+		if !serving.Load() {
+			http.Error(w, "Internal Server Error", 500)
+		}
+	}))
+	defer bad.Close()
+	good := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	defer good.Close()
+
+	b := routing.Breaker{Failures: routing.DefaultBreaker.Failures, Cooldown: 300 * time.Millisecond}
+	pool := routing.NewPool([]string{strings.TrimPrefix(bad.URL, "http://"), strings.TrimPrefix(good.URL, "http://")}, b)
+	ctx, stop := context.WithCancel(context.Background())
+	checked := make(chan struct{})
+	go func() { health.Run(ctx, pool, 50*time.Millisecond, &http.Client{}); close(checked) }()
+	defer func() { stop(); <-checked }()
+	router := httptest.NewServer(newHandler(pool, metrics.New(pool), proxy.DefaultTimeouts))
+	defer router.Close()
+	for !pool.Replicas()[0].Healthy() || !pool.Replicas()[1].Healthy() {
+		time.Sleep(5 * time.Millisecond)
+	}
+
+	ask := func(n int) (failed int) {
+		for range n {
+			resp, err := http.Post(router.URL+"/v1/chat/completions", "application/json", strings.NewReader("{}"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = io.Copy(io.Discard, resp.Body)
+			resp.Body.Close()
+			if resp.StatusCode == 500 {
+				failed++
+			}
+		}
+		return failed
+	}
+	breaker := func() string {
+		resp, err := http.Get(router.URL + "/health")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		var h struct {
+			Replicas []struct {
+				Breaker string `json:"breaker"`
+			} `json:"replicas"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&h); err != nil {
+			t.Fatal(err)
+		}
+		return h.Replicas[0].Breaker
+	}
+	check := func(stage string, failed, wantFailed int, wantHits int64, wantBreaker string) {
+		t.Helper()
+		if failed != wantFailed || badHits.Load() != wantHits || breaker() != wantBreaker {
+			t.Fatalf("%s: %d replies of 500, %d requests to the bad replica, breaker %s; want %d, %d, %s",
+				stage, failed, badHits.Load(), breaker(), wantFailed, wantHits, wantBreaker)
+		}
+	}
+
+	failures := b.Failures
+	check("closed", ask(4*failures), failures, int64(failures), "open")
+	time.Sleep(b.Cooldown)
+	check("after a cooldown", ask(4), 1, int64(failures+1), "open")
+	serving.Store(true)
+	time.Sleep(b.Cooldown)
+	check("serving again", ask(4), 0, int64(failures+3), "closed")
+	if !pool.Replicas()[0].Healthy() {
+		t.Fatal("the health checks took the replica down, so the breaker was not tested alone")
 	}
 }

@@ -153,9 +153,9 @@ func (p *Pool) Replicas() []*Replica { return p.replicas }
 
 // Pick leases a healthy replica not in tried whose breaker admits it, or returns false when
 // none is left. prefix holds the request's prefix keys, shortest first (decision 0048): the
-// owner of the longest one in the table takes the request unless it is overloaded. Otherwise
-// the replica with the fewest open requests takes it, ties taking turns: each call starts
-// one candidate later. Every key is then recorded against the chosen replica. The counts are
+// owner of the longest one in the table takes the request if it is healthy, not tried, not
+// overloaded, and its breaker admits it. Otherwise the replica with the fewest open requests
+// takes it, ties taking turns: each call starts one candidate later. Every key is then recorded against the chosen replica. The counts are
 // an estimate: two concurrent picks may both see the same minimum.
 func (p *Pool) Pick(tried []*Replica, prefix []uint64) (Lease, bool) {
 	type candidate struct {

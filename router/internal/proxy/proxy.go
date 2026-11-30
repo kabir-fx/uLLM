@@ -53,7 +53,7 @@ func New(pool *routing.Pool, m *metrics.Router, t Timeouts) http.Handler {
 		DialContext:           (&net.Dialer{Timeout: t.Connect}).DialContext,
 		ResponseHeaderTimeout: t.FirstByte,
 		DisableCompression:    true,
-		MaxIdleConnsPerHost:   64,
+		MaxIdleConnsPerHost:   64, // the engine's default max_in_flight; Go's default of 2 redials under load
 	}
 	return &handler{pool: pool, metrics: m, client: &http.Client{Transport: transport}, gap: t.Gap}
 }
@@ -85,36 +85,39 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			h.metrics.Retried()
 		}
 		tried = append(tried, rep)
-		done := rep.Begin()
-
-		ctx, cancel := context.WithCancel(r.Context())
-		resp, err := h.send(ctx, rep, r, body)
-		switch {
-		case err != nil && r.Context().Err() != nil: // the client left
-			cancel()
-			done()
+		if resp, retry := h.attempt(w, r, rep, body); !retry {
 			return
-		case err != nil && isHeaderTimeout(err):
-			// Alive but slow: another replica would likely be as slow, and each try costs FirstByte.
-			h.metrics.UpstreamError(rep)
-			writeError(w, 502, "server_error", "upstream_error", "the replica sent no reply in time")
-			cancel()
-			done()
-			return
-		case err != nil:
-			// Nothing reached the client, and a replica whose connection fails aborts the
-			// request (decision 0011), so sending it again does not run it twice.
-			h.metrics.UpstreamError(rep)
-		case resp.StatusCode == http.StatusServiceUnavailable:
-			busy, busyFrom = drained(resp), rep
-		default:
-			h.stream(w, r, rep, resp, cancel)
-			cancel()
-			done()
-			return
+		} else if resp != nil {
+			busy, busyFrom = resp, rep
 		}
-		cancel()
-		done()
+	}
+}
+
+// attempt sends the request to rep and, unless it may go to another replica, answers the
+// client. A 503 to retry comes back read whole, so it can still be sent if no replica is left.
+func (h *handler) attempt(w http.ResponseWriter, r *http.Request, rep *routing.Replica, body []byte) (busy *http.Response, retry bool) {
+	defer rep.Begin()()
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	resp, err := h.send(ctx, rep, r, body)
+	switch {
+	case err != nil && r.Context().Err() != nil: // the client left
+		return nil, false
+	case err != nil && isHeaderTimeout(err):
+		// Alive but slow: another replica would likely be as slow, and each try costs FirstByte.
+		h.metrics.UpstreamError(rep)
+		writeError(w, 502, "server_error", "upstream_error", "the replica sent no reply in time")
+		return nil, false
+	case err != nil:
+		// Nothing reached the client, and a replica whose connection fails aborts the
+		// request (decision 0011), so sending it again does not run it twice.
+		h.metrics.UpstreamError(rep)
+		return nil, true
+	case resp.StatusCode == http.StatusServiceUnavailable:
+		return drained(resp), true
+	default:
+		h.stream(w, r, rep, resp, cancel)
+		return nil, false
 	}
 }
 
@@ -130,8 +133,9 @@ func (h *handler) send(ctx context.Context, rep *routing.Replica, in *http.Reque
 	return h.client.Do(out)
 }
 
-// stream commits the reply, after which no retry is possible, and copies it, flushing each read. A read that fails, or that waits longer
-// than the gap, ends an SSE reply with an error event, as the engine ends a failed one.
+// stream commits the reply, after which no retry is possible, and copies it, flushing each
+// read. A read that fails, or that waits longer than the gap, ends an SSE reply with an
+// error event, as the engine ends a failed one.
 func (h *handler) stream(w http.ResponseWriter, r *http.Request, rep *routing.Replica, resp *http.Response, cancel context.CancelFunc) {
 	defer resp.Body.Close()
 	for name, values := range resp.Header {

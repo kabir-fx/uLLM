@@ -26,6 +26,7 @@ export function describe(type: EventType): string {
     case "step":
     case "kv.snapshot":
     case "router.decision":
+    case "router.replica":
       return type;
     default: {
       const unhandled: never = type;

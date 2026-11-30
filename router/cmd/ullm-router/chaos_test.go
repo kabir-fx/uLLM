@@ -252,7 +252,7 @@ func TestChaosAReplicaKilledMidRun(t *testing.T) {
 	engines[1].kill()
 
 	// Fresh requests while the router still holds the victim healthy: its cut replies left it
-	// the least loaded, so least load sends some of them to it, and each must be retried elsewhere.
+	// the least loaded, so those its breaker admits go to it, and each must be retried elsewhere.
 	var burst sync.WaitGroup
 	for range 2 * len(addrs) {
 		burst.Go(func() { record(ask(router.URL, streams)) })

@@ -30,7 +30,7 @@ make evals-quant ──► evals/results/m6/t2-qwen3-0.6b-{bf16,8bit,4bit}/ ─�
 ```
 
 1. `evals/datasets/bfcl/`: the `simple_python` (400 items) and `multiple` (200 items) files of BFCL v4, byte for byte, with the license.
-2. `evals/data.py`, `bfcl`: loads the items and converts each tool as BFCL does for OpenAI endpoints. A dot in a name becomes `_`, and `dict` becomes `object`.
+2. `evals/data.py`, `bfcl`: loads the items and converts each tool with BFCL's `convert_to_tool` for OpenAI endpoints. A dot in a name becomes `_`, and `dict` becomes `object`. BFCL also adds a "Python 3 syntax" hint to each description. The eval does not add it.
 3. `evals/tool_calls.py`: asks the server each item with its tools, greedy, thinking off. It puts each reply in one outcome.
 4. `evals/run.py`: runs the tool-call part after GSM8K and writes its results.
 5. `evals/table.py`: adds the tool-call rows and reads the new runs.

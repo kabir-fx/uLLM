@@ -60,9 +60,14 @@ func New(pool *routing.Pool, m *metrics.Router, t Timeouts) http.Handler {
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBody))
-	if err != nil {
+	var tooLarge *http.MaxBytesError
+	switch {
+	case errors.As(err, &tooLarge):
 		writeError(w, 400, "invalid_request_error", "invalid_value",
 			fmt.Sprintf("the request body is over %d bytes", MaxBody))
+		return
+	case err != nil:
+		writeError(w, 400, "invalid_request_error", "invalid_value", "the request body could not be read")
 		return
 	}
 	var tried []*routing.Replica

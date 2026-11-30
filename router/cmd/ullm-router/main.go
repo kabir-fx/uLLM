@@ -75,6 +75,16 @@ func parse(args []string, stderr io.Writer) (config, error) {
 	if len(replicas) == 0 {
 		replicas = addrs{"127.0.0.1:8001", "127.0.0.1:8002", "127.0.0.1:8003"}
 	}
+	// Every address is local, so the port alone names a process. A replica on the router's
+	// own port would forward each request to itself.
+	ports := map[string]bool{strconv.Itoa(*port): true}
+	for _, r := range replicas {
+		_, p, _ := net.SplitHostPort(r)
+		if ports[p] {
+			return config{}, fmt.Errorf("--replica %s: port %s is the router's or another replica's", r, p)
+		}
+		ports[p] = true
+	}
 	return config{port: *port, replicas: replicas, interval: *interval}, nil
 }
 

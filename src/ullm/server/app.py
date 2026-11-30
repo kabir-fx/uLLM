@@ -75,8 +75,8 @@ class ServeConfig:
     engine: EngineConfig = field(default_factory=EngineConfig)
     record: Path | None = None  # write the run's telemetry to this .jsonl.gz
     telemetry_keepalive_s: float = 10.0
-    # Until the first output only. Under the router's 30 s chunk gap, so a reply waiting in
-    # the queue is not cut (0045).
+    # Under the router's 30 s chunk gap, so a reply waiting in the queue or holding back a tool
+    # call is not cut (0045).
     reply_keepalive_s: float = 10.0
 
 
@@ -386,19 +386,25 @@ class _Reply(Response):
             }
         )
 
-        async def event(data: str) -> None:
-            body = f"data: {data}\n\n".encode()
+        quiet_since = anyio.current_time()
+
+        async def write(body: bytes) -> None:
+            nonlocal quiet_since
             await send({"type": "http.response.body", "body": body, "more_body": True})
+            quiet_since = anyio.current_time()
+
+        async def event(data: str) -> None:
+            await write(f"data: {data}\n\n".encode())
 
         await event(self._chunk(Delta(role="assistant")).model_dump_json(exclude_none=True))
-        started = False  # after the engine's first output, silence is a stuck engine (0045)
+        # Keepalives cover a queue wait and a tool call held back, never a stuck engine, which
+        # the router's chunk gap must cut (decision 0045).
+        started = False
         while True:
             with anyio.move_on_after(math.inf if started else self._keepalive_s) as wait:
                 out = await anext(self._stream, None)
             if wait.cancelled_caught:
-                await send(
-                    {"type": "http.response.body", "body": b": keepalive\n\n", "more_body": True}
-                )
+                await write(_KEEPALIVE)
                 continue
             started = True
             if out is None:
@@ -407,6 +413,8 @@ class _Reply(Response):
                 case EngineDelta(text=piece):
                     for read in self._text(piece):
                         await event(self._chunk(_delta(read)).model_dump_json(exclude_none=True))
+                    if anyio.current_time() - quiet_since >= self._keepalive_s:
+                        await write(_KEEPALIVE)
                 case Finished(text=piece, reason=reason) as done:
                     reads = self._text(piece, last=True)
                     # Trailing content rides on the finish event, as it did before A2.
@@ -440,6 +448,9 @@ class _Reply(Response):
             model=self._model,
             choices=[ChunkChoice(delta=delta, finish_reason=finish_reason)],
         )
+
+
+_KEEPALIVE = b": keepalive\n\n"
 
 
 def _delta(read: str | ToolCallDelta) -> Delta:

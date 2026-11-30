@@ -130,6 +130,17 @@ def test_a_candidate_fetches_the_padded_batch_that_e7_fetches(
                     assert mx.array_equal(stored, held[i, :, start : start + full, :]), i
 
 
+def test_a2_holds_the_pool_it_is_given() -> None:
+    import mlx.core as mx
+    from scripts import kv_layouts
+
+    source = [(mx.zeros((1, 2, 16, 4)), mx.zeros((1, 2, 16, 4)))]
+    (layer,) = kv_layouts.build("a2", source, [16, 1], pool_blocks=3)
+    assert layer.pool_k.shape[0] == layer.pool_v.shape[0] == 3 * kv_layouts.BLOCK
+    with pytest.raises(ValueError, match="the pool is full"):
+        layer.update_and_fetch(mx.zeros((2, 2, 1, 4)), mx.zeros((2, 2, 1, 4)))
+
+
 def test_b_copies_each_filled_block_inside_the_step_that_fills_it(
     mlx_loaded: "tuple[MLXRunner, MLXTokenizer]",
 ) -> None:

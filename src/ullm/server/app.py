@@ -68,6 +68,8 @@ class ServeConfig:
     engine: EngineConfig = field(default_factory=EngineConfig)
     record: Path | None = None  # write the run's telemetry to this .jsonl.gz
     telemetry_keepalive_s: float = 10.0
+    # Under the router's 30 s chunk gap, so a reply waiting in the queue is not cut (0044).
+    reply_keepalive_s: float = 10.0
 
 
 def create_app(
@@ -203,7 +205,13 @@ def create_app(
         except Unavailable as e:
             raise _unavailable(e.why) from None
 
-        return _Reply(stream, req.model, streamed=req.stream, include_usage=req.include_usage)
+        return _Reply(
+            stream,
+            req.model,
+            streamed=req.stream,
+            include_usage=req.include_usage,
+            keepalive_s=config.reply_keepalive_s,
+        )
 
     return app
 
@@ -261,10 +269,17 @@ class _Reply(Response):
     make one (decision 0011)."""
 
     def __init__(
-        self, stream: RequestStream, model: str, *, streamed: bool, include_usage: bool
+        self,
+        stream: RequestStream,
+        model: str,
+        *,
+        streamed: bool,
+        include_usage: bool,
+        keepalive_s: float,
     ) -> None:
         super().__init__()
         self._stream = stream
+        self._keepalive_s = keepalive_s
         self._write = self._write_events if streamed else self._write_json
         self._id = f"chatcmpl-{stream.rid}"
         self._created = int(time.time())
@@ -324,7 +339,16 @@ class _Reply(Response):
             await send({"type": "http.response.body", "body": body, "more_body": True})
 
         await event(self._chunk(Delta(role="assistant")).model_dump_json(exclude_none=True))
-        async for out in self._stream:
+        while True:
+            with anyio.move_on_after(self._keepalive_s) as wait:
+                out = await anext(self._stream, None)
+            if wait.cancelled_caught:
+                await send(
+                    {"type": "http.response.body", "body": b": keepalive\n\n", "more_body": True}
+                )
+                continue
+            if out is None:
+                break
             match out:
                 case EngineDelta(text=piece):
                     chunk = self._chunk(Delta(content=piece))

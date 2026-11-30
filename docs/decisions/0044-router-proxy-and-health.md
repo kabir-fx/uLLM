@@ -46,6 +46,8 @@
     - started again on its port, it is healthy within 2 intervals and serves again.
     `make chaos` runs it. `make ci-router` runs it, and the `router (Go)` job gets `setup-uv` with Python, as `ci-core` has.
 
+15. **Keepalive on streamed replies** (the author's choice, after review). A request waiting in a replica's queue sends its role chunk at once and then nothing until it is admitted. With the default `max_num_seqs` of 16 and `max_in_flight` of 64, up to 48 can wait, and the 30 s gap cut such a reply from a healthy replica as `upstream_error`. A review reproduction with one fake replica at `--max-num-seqs 1` and a 1 s gap showed it. `ullm serve` now writes `: keepalive\n\n` after `ServeConfig.reply_keepalive_s` (10 s) with nothing to send, as `/telemetry/stream` does (decision 0023). An SSE comment carries no event, so OpenAI clients skip it, and the router's gap stays a real check of a silent replica. This changes C1, so the pull request asks Lane A to look (roadmap 3.5).
+
 ## Alternatives considered
 
 - **`httputil.ReverseProxy`** with `ModifyResponse` and `ErrorHandler`: less code to copy a body. Lost: retry needs a re-entrant proxy call, and a mid-stream failure cannot write an error event (item 1).
@@ -53,6 +55,8 @@
 - **The breaker in M5-T1:** meets the words, and M5-T2 becomes least load only. Lost: it widens the task by R3.
 - **`prometheus/client_golang`:** histograms and a tested exposition. Lost: a large first dependency for six series of counters and gauges. M5-T5 or a router histogram can add it, with its own justification.
 - **Retry only on a dial error or a 503** (R1's parenthesis read strictly, first approved): fewer sends. Lost: a request a crashed replica had accepted, with no headers yet, fails with 502, against 6.7's chaos proof (item 4).
+- **No gap timer before the first content event** (for item 15): no engine change. Lost: the router must parse SSE to tell content from the role chunk, and a replica that hangs before admission is never timed out.
+- **No gap timer on SSE replies:** simplest. Lost: a replica that hangs mid-stream holds its client forever, against R1.
 - **The chaos test in Python:** `ci-core` already has uv. Lost: the router would run as a binary the test drives from outside, and the Go job would not test the Go code's own failure path.
 
 ## Consequences

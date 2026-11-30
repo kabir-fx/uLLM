@@ -41,7 +41,7 @@ func start(t *testing.T, answer func(k int, w http.ResponseWriter, r *http.Reque
 		rep.answer(k, w, r)
 	}))
 	t.Cleanup(srv.Close)
-	rep.pool = routing.NewPool([]string{strings.TrimPrefix(srv.URL, "http://")})
+	rep.pool = routing.NewPool([]string{strings.TrimPrefix(srv.URL, "http://")}, routing.DefaultBreaker)
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { Run(ctx, rep.pool, interval, srv.Client()); close(stopped) }()

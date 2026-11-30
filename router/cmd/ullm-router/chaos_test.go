@@ -207,7 +207,9 @@ func TestChaosAReplicaKilledMidRun(t *testing.T) {
 		t.FailNow()
 	}
 
-	pool := routing.NewPool(addrs)
+	// The kill can open the victim's breaker. A cooldown of one check keeps the test from
+	// depending on how long the restart takes.
+	pool := routing.NewPool(addrs, routing.Breaker{Failures: routing.DefaultBreaker.Failures, Cooldown: interval})
 	m := metrics.New(pool)
 	ctx, stopHealth := context.WithCancel(context.Background())
 	healthDone := make(chan struct{})
@@ -249,8 +251,8 @@ func TestChaosAReplicaKilledMidRun(t *testing.T) {
 	killed := time.Now()
 	engines[1].kill()
 
-	// Fresh requests while the router still holds the victim healthy: round-robin sends
-	// some of them to it, and each must be retried elsewhere.
+	// Fresh requests while the router still holds the victim healthy: its cut replies left it
+	// the least loaded, so those its breaker admits go to it, and each must be retried elsewhere.
 	var burst sync.WaitGroup
 	for range 2 * len(addrs) {
 		burst.Go(func() { record(ask(router.URL, streams)) })

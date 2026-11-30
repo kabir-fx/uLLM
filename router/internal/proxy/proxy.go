@@ -74,10 +74,10 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var busy *http.Response // the last 503, sent to the client when no replica is left
 	var busyFrom *routing.Replica
 	for {
-		rep, ok := h.pool.Pick(tried)
+		lease, ok := h.pool.Pick(tried)
 		if !ok {
 			if busy != nil {
-				h.stream(w, r, busyFrom, busy, func() {})
+				_ = h.stream(w, r, busyFrom, busy, func() {})
 				return
 			}
 			h.metrics.NoReplica()
@@ -85,23 +85,31 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 503, "server_error", "no_replica", "no healthy replica could take the request")
 			return
 		}
-		h.metrics.Decided(metrics.RoundRobin)
+		h.metrics.Decided(metrics.LeastLoad)
 		if len(tried) > 0 {
 			h.metrics.Retried()
 		}
-		tried = append(tried, rep)
-		if resp, retry := h.attempt(w, r, rep, body); !retry {
+		tried = append(tried, lease.Replica)
+		if resp, retry := h.attempt(w, r, lease, body); !retry {
 			return
 		} else if resp != nil {
-			busy, busyFrom = resp, rep
+			busy, busyFrom = resp, lease.Replica
 		}
 	}
 }
 
-// attempt sends the request to rep and, unless it may go to another replica, answers the
-// client. A 503 to retry comes back read whole, so it can still be sent if no replica is left.
-func (h *handler) attempt(w http.ResponseWriter, r *http.Request, rep *routing.Replica, body []byte) (busy *http.Response, retry bool) {
-	defer rep.Begin()()
+// attempt sends the request to the lease's replica and, unless it may go to another one,
+// answers the client. A 503 to retry comes back read whole, so it can still be sent if no
+// replica is left. The lease ends with what the attempt says of the replica (decision 0046).
+func (h *handler) attempt(w http.ResponseWriter, r *http.Request, lease routing.Lease, body []byte) (busy *http.Response, retry bool) {
+	outcome := routing.NoVerdict
+	defer func() {
+		if r.URL.Path != "/v1/chat/completions" { // the engine answers the rest without its engine thread
+			outcome = routing.NoVerdict
+		}
+		lease.Done(outcome)
+	}()
+	rep := lease.Replica
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	resp, err := h.send(ctx, rep, r, body)
@@ -110,18 +118,33 @@ func (h *handler) attempt(w http.ResponseWriter, r *http.Request, rep *routing.R
 		return nil, false
 	case err != nil && isHeaderTimeout(err):
 		// Alive but slow: another replica would likely be as slow, and each try costs FirstByte.
+		outcome = routing.Failed
 		h.metrics.UpstreamError(rep)
 		writeError(w, 502, "server_error", "upstream_error", "the replica sent no reply in time")
 		return nil, false
 	case err != nil:
 		// Nothing reached the client, and a replica whose connection fails aborts the
 		// request (decision 0011), so sending it again does not run it twice.
+		outcome = routing.Failed
 		h.metrics.UpstreamError(rep)
 		return nil, true
 	case resp.StatusCode == http.StatusServiceUnavailable:
-		return drained(resp), true
+		gap := time.AfterFunc(h.gap, cancel)
+		body, err := drain(resp)
+		gap.Stop()
+		switch {
+		case err != nil && r.Context().Err() != nil:
+			return nil, false
+		case err != nil:
+			outcome = routing.Failed
+			h.metrics.UpstreamError(rep)
+			return nil, true
+		case errorCode(body) != "queue_full": // a full replica is working; any other 503 is the engine failing (C1)
+			outcome = routing.Failed
+		}
+		return resp, true
 	default:
-		h.stream(w, r, rep, resp, cancel)
+		outcome = h.stream(w, r, rep, resp, cancel)
 		return nil, false
 	}
 }
@@ -140,8 +163,9 @@ func (h *handler) send(ctx context.Context, rep *routing.Replica, in *http.Reque
 
 // stream commits the reply, after which no retry is possible, and copies it, flushing each
 // read. A read that fails, or that waits longer than the gap, ends an SSE reply with an
-// error event, as the engine ends a failed one.
-func (h *handler) stream(w http.ResponseWriter, r *http.Request, rep *routing.Replica, resp *http.Response, cancel context.CancelFunc) {
+// error event, as the engine ends a failed one. A reply of 500 or more, or an SSE reply
+// that ends without [DONE] (C1), is the replica's failure; only one under 400 is its success.
+func (h *handler) stream(w http.ResponseWriter, r *http.Request, rep *routing.Replica, resp *http.Response, cancel context.CancelFunc) routing.Outcome {
 	defer resp.Body.Close()
 	for name, values := range resp.Header {
 		w.Header()[name] = values
@@ -156,31 +180,38 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request, rep *routing.Re
 
 	gap := time.AfterFunc(h.gap, cancel)
 	defer gap.Stop()
+	sse := strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream")
 	buf := make([]byte, 32<<10)
-	tail := "\n\n" // the last two bytes sent: an event boundary until the replica sends any
+	tail := "\n\n" // the last bytes sent: an event boundary until the replica sends any
 	for {
 		n, err := resp.Body.Read(buf)
 		gap.Stop() // the gap times the replica, not a slow client
 		if n > 0 {
 			if _, werr := w.Write(buf[:n]); werr != nil {
-				return // the client left; its context cancels the upstream request
+				return routing.NoVerdict // the client left; its context cancels the upstream request
 			}
-			tail += string(buf[max(0, n-2):n])
-			tail = tail[len(tail)-2:]
+			tail += string(buf[max(0, n-len(sseDone)):n])
+			tail = tail[max(0, len(tail)-len(sseDone)):]
 			if flusher != nil {
 				flusher.Flush()
 			}
 		}
 		if err == io.EOF {
-			return
+			switch {
+			case resp.StatusCode >= 500 || sse && !strings.HasSuffix(tail, sseDone):
+				return routing.Failed
+			case resp.StatusCode >= 400: // the engine refuses a bad request before its engine thread sees it
+				return routing.NoVerdict
+			}
+			return routing.Succeeded
 		}
 		if err != nil {
 			if r.Context().Err() != nil {
-				return
+				return routing.NoVerdict
 			}
 			h.metrics.UpstreamError(rep)
-			if strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
-				if tail != "\n\n" {
+			if sse {
+				if !strings.HasSuffix(tail, "\n\n") {
 					fmt.Fprint(w, "\n\n") // ends the half-written event, so the error event stands alone
 				}
 				fmt.Fprintf(w, "data: %s\n\n", errorBody("server_error", "upstream_error", "the replica failed mid-reply"))
@@ -188,18 +219,32 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request, rep *routing.Re
 					flusher.Flush()
 				}
 			}
-			return
+			return routing.Failed
 		}
 		gap.Reset(h.gap)
 	}
 }
 
-// drained reads a small reply whole, so its connection can be reused and the reply sent later.
-func drained(resp *http.Response) *http.Response {
+// sseDone ends every complete SSE reply (C1).
+const sseDone = "data: [DONE]\n\n"
+
+// drain reads a small reply whole, so its connection can be reused and the reply sent later.
+func drain(resp *http.Response) ([]byte, error) {
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 	resp.Body = io.NopCloser(bytes.NewReader(body))
-	return resp
+	return body, err
+}
+
+// errorCode is the code of a C1 error body, or "" for any other body.
+func errorCode(body []byte) string {
+	var e struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	_ = json.Unmarshal(body, &e)
+	return e.Error.Code
 }
 
 func isHeaderTimeout(err error) bool {

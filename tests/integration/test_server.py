@@ -209,7 +209,7 @@ def test_a_stream_gets_keepalive_comments_only_until_the_engines_first_output() 
         lines = [line for line in response.iter_lines() if line]
     assert all(line.startswith("data: ") or line == ": keepalive" for line in lines)
     first_content = next(i for i, line in enumerate(lines) if '"content"' in line)
-    assert ": keepalive" in lines[:first_content]
+    assert lines[:first_content].count(": keepalive") >= 2  # the 50 ms prefill holds about 5
     assert ": keepalive" not in lines[first_content:]
     data = sse_events(iter(lines))
     assert data[-1] == "[DONE]"

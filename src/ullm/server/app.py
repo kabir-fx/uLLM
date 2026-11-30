@@ -4,6 +4,7 @@
 import asyncio
 import json
 import logging
+import math
 import re
 import time
 from collections.abc import AsyncIterator, Callable, Sequence
@@ -74,7 +75,8 @@ class ServeConfig:
     engine: EngineConfig = field(default_factory=EngineConfig)
     record: Path | None = None  # write the run's telemetry to this .jsonl.gz
     telemetry_keepalive_s: float = 10.0
-    # Under the router's 30 s chunk gap, so a reply waiting in the queue is not cut (0045).
+    # Until the first output only. Under the router's 30 s chunk gap, so a reply waiting in
+    # the queue is not cut (0045).
     reply_keepalive_s: float = 10.0
 
 
@@ -389,14 +391,16 @@ class _Reply(Response):
             await send({"type": "http.response.body", "body": body, "more_body": True})
 
         await event(self._chunk(Delta(role="assistant")).model_dump_json(exclude_none=True))
+        started = False  # after the engine's first output, silence is a stuck engine (0045)
         while True:
-            with anyio.move_on_after(self._keepalive_s) as wait:
+            with anyio.move_on_after(math.inf if started else self._keepalive_s) as wait:
                 out = await anext(self._stream, None)
             if wait.cancelled_caught:
                 await send(
                     {"type": "http.response.body", "body": b": keepalive\n\n", "more_body": True}
                 )
                 continue
+            started = True
             if out is None:
                 break
             match out:

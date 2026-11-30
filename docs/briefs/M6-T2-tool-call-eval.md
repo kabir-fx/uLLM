@@ -99,7 +99,7 @@ Changes against the plan:
 - The first run had Safari open, and the second run used battery power. You ran a third time on AC power. All three runs gave the same scores.
 - The server footprint doubled against M4-T2. The prefix cache keeps the KV of each prompt. You chose to keep the default and add a note to the table.
 - bf16 gives 61.0 output tok/s against 68.5 in M4-T2. The agent did not measure the cause.
-- Main's router took decision 0045, and M5-T2's open pull request holds 0046, so this record is 0047.
+- Main's router took decisions 0045 and 0046, so this record is 0047.
 
 Each model's 200 GSM8K replies equal the M4-T2 replies, byte for byte.
 

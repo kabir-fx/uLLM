@@ -103,7 +103,12 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // replica is left. The lease ends with what the attempt says of the replica (decision 0046).
 func (h *handler) attempt(w http.ResponseWriter, r *http.Request, lease routing.Lease, body []byte) (busy *http.Response, retry bool) {
 	outcome := routing.NoVerdict
-	defer func() { lease.Done(outcome) }()
+	defer func() {
+		if r.URL.Path != "/v1/chat/completions" { // the engine answers the rest without its engine thread
+			outcome = routing.NoVerdict
+		}
+		lease.Done(outcome)
+	}()
 	rep := lease.Replica
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
@@ -159,7 +164,7 @@ func (h *handler) send(ctx context.Context, rep *routing.Replica, in *http.Reque
 // stream commits the reply, after which no retry is possible, and copies it, flushing each
 // read. A read that fails, or that waits longer than the gap, ends an SSE reply with an
 // error event, as the engine ends a failed one. A reply of 500 or more, or an SSE reply
-// that ends without [DONE] (C1), is the replica's failure.
+// that ends without [DONE] (C1), is the replica's failure; only one under 400 is its success.
 func (h *handler) stream(w http.ResponseWriter, r *http.Request, rep *routing.Replica, resp *http.Response, cancel context.CancelFunc) routing.Outcome {
 	defer resp.Body.Close()
 	for name, values := range resp.Header {
@@ -192,8 +197,11 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request, rep *routing.Re
 			}
 		}
 		if err == io.EOF {
-			if resp.StatusCode >= 500 || sse && !strings.HasSuffix(tail, sseDone) {
+			switch {
+			case resp.StatusCode >= 500 || sse && !strings.HasSuffix(tail, sseDone):
 				return routing.Failed
+			case resp.StatusCode >= 400: // the engine refuses a bad request before its engine thread sees it
+				return routing.NoVerdict
 			}
 			return routing.Succeeded
 		}

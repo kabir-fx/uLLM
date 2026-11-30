@@ -265,21 +265,40 @@ func TestNoHealthyReplicaIs503(t *testing.T) {
 	}
 }
 
-func TestAResetAfterTheConnectionOpenedIs502AndNotRetried(t *testing.T) {
+func TestAResetBeforeTheHeadersIsRetriedOnAnotherReplica(t *testing.T) {
 	reset := serve(t, func(w http.ResponseWriter, r *http.Request) {
 		conn, _, _ := w.(http.Hijacker).Hijack()
 		conn.(*net.TCPConn).SetLinger(0)
 		conn.Close()
 	})
+	live := serve(t, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "ok") })
+	rt := route(t, reset, live)
+	resp := post(t, rt.url, "{}")
+	if read(t, resp) != "ok" || resp.Header.Get("X-Ullm-Replica") != live.addr {
+		t.Fatalf("status %d from %q", resp.StatusCode, resp.Header.Get("X-Ullm-Replica"))
+	}
+	if rt.value(t, "ullm_router_retries_total") != 1 ||
+		rt.value(t, fmt.Sprintf(`ullm_router_upstream_errors_total{replica="%s"}`, reset.addr)) != 1 {
+		t.Fatal("the reset is not counted as a retry and an upstream error")
+	}
+}
+
+func TestAHeaderTimeoutIs502AndNotRetried(t *testing.T) {
+	slow := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-r.Context().Done():
+		case <-time.After(5 * time.Second):
+		}
+	})
 	other := serve(t, func(w http.ResponseWriter, r *http.Request) {})
-	rt := route(t, reset, other)
+	rt := route(t, slow, other)
 	resp := post(t, rt.url, "{}")
 	e := decodeError(t, read(t, resp))
 	if resp.StatusCode != 502 || e.Error.Code != "upstream_error" || e.Error.Type != "server_error" {
 		t.Fatalf("status %d, %+v", resp.StatusCode, e)
 	}
 	if other.hits.Load() != 0 {
-		t.Fatal("retried after the engine could have started the request")
+		t.Fatal("retried a replica that is alive but slow")
 	}
 }
 

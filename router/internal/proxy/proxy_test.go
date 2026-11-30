@@ -61,11 +61,16 @@ type router struct {
 // route starts the proxy in front of the upstreams, all healthy, picked in this order.
 func route(t *testing.T, ups ...*upstream) *router {
 	t.Helper()
+	return routeWith(t, routing.DefaultBreaker, ups...)
+}
+
+func routeWith(t *testing.T, b routing.Breaker, ups ...*upstream) *router {
+	t.Helper()
 	var addrs []string
 	for _, u := range ups {
 		addrs = append(addrs, u.addr)
 	}
-	pool := routing.NewPool(addrs, routing.DefaultBreaker)
+	pool := routing.NewPool(addrs, b)
 	for _, r := range pool.Replicas() {
 		r.SetHealthy(true)
 	}
@@ -559,5 +564,161 @@ func TestHopByHopHeadersAreNotForwarded(t *testing.T) {
 	defer resp.Body.Close()
 	if resp.Header.Get("Proxy-Authenticate") != "" || resp.Header.Get("X-Kept") != "1" {
 		t.Fatalf("reply headers %v", resp.Header)
+	}
+}
+
+// onTrial routes to up with its breaker half-open, so the next request is its trial and the
+// breaker's state after it names the attempt's outcome.
+func onTrial(t *testing.T, up *upstream) *router {
+	t.Helper()
+	rt := routeWith(t, routing.Breaker{Failures: 1, Cooldown: time.Nanosecond}, up)
+	l, _ := rt.pool.Pick(nil)
+	l.Done(routing.Failed)
+	time.Sleep(time.Millisecond)
+	return rt
+}
+
+var outcomeOf = map[routing.State]string{routing.Closed: "Succeeded", routing.Open: "Failed", routing.HalfOpen: "NoVerdict"}
+
+// outcome waits for the attempt to end and names its outcome.
+func (r *router) outcome(t *testing.T) string {
+	t.Helper()
+	rep := r.pool.Replicas()[0]
+	deadline := time.Now().Add(2 * time.Second)
+	for rep.InFlight() != 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the attempt did not end")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	return outcomeOf[rep.Breaker()]
+}
+
+func sse(events ...string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
+		for _, e := range events {
+			fmt.Fprintf(w, "data: %s\n\n", e)
+		}
+	}
+}
+
+func status(code int, body string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(code)
+		fmt.Fprint(w, body)
+	}
+}
+
+func hangUp(w http.ResponseWriter, r *http.Request) {
+	conn, _, _ := w.(http.Hijacker).Hijack()
+	conn.(*net.TCPConn).SetLinger(0)
+	conn.Close()
+}
+
+func TestEachAttemptReportsItsOutcome(t *testing.T) {
+	engineFailed := `{"error":{"message":"the engine failed this request","type":"server_error","param":null,"code":"engine_unavailable"}}`
+	queueFull := `{"error":{"message":"too many open requests","type":"server_error","param":null,"code":"queue_full"}}`
+	for _, c := range []struct {
+		name string
+		h    http.HandlerFunc
+		want string
+	}{
+		{"a JSON reply", status(200, `{"ok":true}`), "Succeeded"},
+		{"a stream that ends with [DONE]", sse("one", "[DONE]"), "Succeeded"},
+		{"a client error", status(400, `{"error":{"code":"invalid_value"}}`), "Succeeded"},
+		{"a 500", status(500, "Internal Server Error"), "Failed"},
+		{"a 503 engine_unavailable", status(503, engineFailed), "Failed"},
+		{"a 503 that is not C1's error", status(503, "busy"), "Failed"},
+		{"a 503 queue_full", status(503, queueFull), "NoVerdict"},
+		{"a stream that ends with the engine's error event", sse("one", engineFailed), "Failed"},
+		{"a stream that ends with no event", sse(), "Failed"},
+		{"a stream cut mid-reply", func(w http.ResponseWriter, r *http.Request) {
+			sse("one")(w, r)
+			w.(http.Flusher).Flush()
+			hangUp(w, r)
+		}, "Failed"},
+		{"a JSON reply cut short", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Length", "100")
+			fmt.Fprint(w, `{"ok"`)
+			w.(http.Flusher).Flush()
+			hangUp(w, r)
+		}, "Failed"},
+		{"a reset before the headers", hangUp, "Failed"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			rt := onTrial(t, serve(t, c.h))
+			_, _ = io.ReadAll(post(t, rt.url, "{}").Body) // a reply cut short is the client's error too
+			if got := rt.outcome(t); got != c.want {
+				t.Fatalf("outcome %s, want %s", got, c.want)
+			}
+		})
+	}
+}
+
+func TestARefusedDialIsAFailure(t *testing.T) {
+	rt := onTrial(t, refused(t))
+	read(t, post(t, rt.url, "{}"))
+	if got := rt.outcome(t); got != "Failed" {
+		t.Fatalf("outcome %s", got)
+	}
+}
+
+func TestAHeaderTimeoutIsAFailure(t *testing.T) {
+	rt := onTrial(t, serve(t, func(w http.ResponseWriter, r *http.Request) { hold(r) }))
+	read(t, post(t, rt.url, "{}"))
+	if got := rt.outcome(t); got != "Failed" {
+		t.Fatalf("outcome %s", got)
+	}
+}
+
+func TestAGapTimeoutIsAFailure(t *testing.T) {
+	rt := onTrial(t, serve(t, func(w http.ResponseWriter, r *http.Request) {
+		sse("one")(w, r)
+		w.(http.Flusher).Flush()
+		hold(r)
+	}))
+	read(t, post(t, rt.url, "{}"))
+	if got := rt.outcome(t); got != "Failed" {
+		t.Fatalf("outcome %s", got)
+	}
+}
+
+func TestAClientThatLeavesGivesNoVerdict(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		midBody bool
+	}{{"before the headers", false}, {"mid-reply", true}} {
+		t.Run(c.name, func(t *testing.T) {
+			rt := onTrial(t, serve(t, func(w http.ResponseWriter, r *http.Request) {
+				if c.midBody {
+					sse("one")(w, r)
+					w.(http.Flusher).Flush()
+				}
+				hold(r)
+			}))
+			client := http.Client{Timeout: short.Gap / 2}
+			if resp, err := client.Post(rt.url+"/v1/chat/completions", "application/json", strings.NewReader("{}")); err == nil {
+				_, err = io.ReadAll(resp.Body)
+				resp.Body.Close()
+				if err == nil {
+					t.Fatal("the client did not time out")
+				}
+			}
+			if got := rt.outcome(t); got != "NoVerdict" {
+				t.Fatalf("outcome %s", got)
+			}
+		})
+	}
+}
+
+// hold keeps the reply open until the router drops it, or 5 s ends the test. Go's server
+// watches the connection only once the request body is read.
+func hold(r *http.Request) {
+	_, _ = io.Copy(io.Discard, r.Body)
+	select {
+	case <-r.Context().Done():
+	case <-time.After(5 * time.Second):
 	}
 }

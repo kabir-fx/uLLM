@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/maphash"
 	"io"
 	"net"
 	"net/http"
@@ -46,6 +47,7 @@ type handler struct {
 	metrics *metrics.Router
 	client  *http.Client
 	gap     time.Duration
+	seed    maphash.Seed
 }
 
 func New(pool *routing.Pool, m *metrics.Router, t Timeouts) http.Handler {
@@ -55,7 +57,7 @@ func New(pool *routing.Pool, m *metrics.Router, t Timeouts) http.Handler {
 		DisableCompression:    true,
 		MaxIdleConnsPerHost:   64, // the engine's default max_in_flight; Go's default of 2 redials under load
 	}
-	return &handler{pool: pool, metrics: m, client: &http.Client{Transport: transport}, gap: t.Gap}
+	return &handler{pool: pool, metrics: m, client: &http.Client{Transport: transport}, gap: t.Gap, seed: maphash.MakeSeed()}
 }
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -70,11 +72,15 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "invalid_request_error", "invalid_value", "the request body could not be read")
 		return
 	}
+	var prefix []uint64
+	if r.URL.Path == "/v1/chat/completions" {
+		prefix = prefixKeys(h.seed, body)
+	}
 	var tried []*routing.Replica
 	var busy *http.Response // the last 503, sent to the client when no replica is left
 	var busyFrom *routing.Replica
 	for {
-		lease, ok := h.pool.Pick(tried, nil)
+		lease, ok := h.pool.Pick(tried, prefix)
 		if !ok {
 			if busy != nil {
 				_ = h.stream(w, r, busyFrom, busy, func() {})
@@ -85,7 +91,11 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 503, "server_error", "no_replica", "no healthy replica could take the request")
 			return
 		}
-		h.metrics.Decided(metrics.LeastLoad)
+		if lease.ByPrefix {
+			h.metrics.Decided(metrics.Prefix)
+		} else {
+			h.metrics.Decided(metrics.LeastLoad)
+		}
 		if len(tried) > 0 {
 			h.metrics.Retried()
 		}

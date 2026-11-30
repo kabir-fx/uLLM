@@ -25,6 +25,8 @@ func TestRenderWritesEveryCounterAndGauge(t *testing.T) {
 	m.Committed(a)
 	m.Committed(b)
 	m.Decided(LeastLoad)
+	m.Decided(Prefix)
+	m.Decided(Prefix)
 	m.Retried()
 	m.UpstreamError(b)
 	m.NoReplica()
@@ -38,6 +40,7 @@ ullm_router_requests_total{replica="127.0.0.1:8002"} 1
 # HELP ullm_router_routing_decisions_total Replicas picked, by the rule that picked them.
 # TYPE ullm_router_routing_decisions_total counter
 ullm_router_routing_decisions_total{kind="least-load"} 1
+ullm_router_routing_decisions_total{kind="prefix"} 2
 # HELP ullm_router_retries_total Requests sent again to another replica before the first byte.
 # TYPE ullm_router_retries_total counter
 ullm_router_retries_total 1

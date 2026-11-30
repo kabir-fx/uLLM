@@ -110,8 +110,8 @@ type Lease struct {
 
 // Done ends the attempt with its outcome. Call it exactly once per lease.
 func (l Lease) Done(o Outcome) {
-	l.Replica.inFlight.Add(-1)
 	l.Replica.report(l.trial, o, l.pool.breaker, l.pool.now())
+	l.Replica.inFlight.Add(-1)
 }
 
 // Pool is the fixed set of replicas. A replica starts down until a health check passes.

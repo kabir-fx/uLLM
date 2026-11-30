@@ -1,4 +1,4 @@
-"""C3 v4: every runner keeps the protocol's invariants (decisions 0008, 0037 and 0038).
+"""C3 v5: every runner keeps the protocol's invariants (decisions 0008, 0037 and 0038).
 
 The same checks run on ``FakeRunner`` everywhere and on ``MLXRunner`` where
 MLX and the model are present, so the core can be tested on the fake and trust
@@ -12,7 +12,7 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from tests.plans import Plans
+from tests.plans import Plans, only
 
 from ullm.runner.base import DecodePlan, PrefillPlan, Runner, RunnerInfo, SamplingParams
 from ullm.runner.fake_runner import FakeRunner, Latency
@@ -381,3 +381,78 @@ def test_release_takes_the_freed_blocks_as_a_tuple_of_ints(runner: Runner, bad: 
     with pytest.raises(ValueError, match=r"tuple|int"):
         runner.release(1, bad)
     runner.release(1, ())
+
+
+# Invariant 6: a sampled row with a mask takes a token the mask allows (decision 0048)
+
+SAMPLED = SamplingParams(temperature=1.0, top_p=1.0, top_k=0, seed=7)
+
+
+@pytest.mark.parametrize("sampling", [GREEDY, SAMPLED], ids=["greedy", "sampled"])
+def test_a_one_token_mask_forces_that_token(
+    runner: Runner, plans: Plans, sampling: SamplingParams
+) -> None:
+    vocab = _vocab(runner)
+    runner.add(1, sampling)
+    runner.add(2, sampling)
+    (free,) = runner.execute(plans.prefill(seq=1, token_ids=(5, 6), start=0)).tokens
+    forced = (free + 1) % vocab
+    (token,) = runner.execute(
+        plans.prefill(seq=2, token_ids=(5, 6), start=0, mask=only(vocab, forced))
+    ).tokens
+    assert token == forced
+    forced_again = (free + 2) % vocab
+    step = runner.execute(
+        plans.decode(seqs=(1, 2), token_ids=(free, forced), masks=(None, only(vocab, forced_again)))
+    )
+    assert step.tokens[1] == forced_again
+
+
+@pytest.mark.parametrize("sampling", [GREEDY, SAMPLED], ids=["greedy", "sampled"])
+def test_a_mask_leaves_the_rows_without_one_as_they_were(
+    runner: Runner, plans: Plans, sampling: SamplingParams
+) -> None:
+    def decoded(masks: tuple[bytes | None, ...]) -> int:
+        for seq in (1, 2):
+            runner.add(seq, sampling)
+            runner.execute(plans.prefill(seq=seq, token_ids=(5, 6, 7), start=0))
+        tokens = runner.execute(plans.decode(seqs=(1, 2), token_ids=(8, 9), masks=masks)).tokens
+        for seq in (1, 2):
+            runner.release(seq, plans.release(seq))
+        return tokens[0]
+
+    assert decoded(()) == decoded((None, only(_vocab(runner), 3)))
+
+
+def test_a_mask_that_allows_several_tokens_picks_one_of_them(runner: Runner, plans: Plans) -> None:
+    vocab = _vocab(runner)
+    allowed = {3, vocab // 2, vocab - 1}
+    for seq in range(1, 6):
+        runner.add(seq, SamplingParams(temperature=1.0, top_p=1.0, top_k=0, seed=seq))
+        (token,) = runner.execute(
+            plans.prefill(seq=seq, token_ids=(5, seq), start=0, mask=only(vocab, *allowed))
+        ).tokens
+        assert token in allowed
+
+
+def test_a_mask_must_be_the_vocabularys_size(runner: Runner, plans: Plans) -> None:
+    vocab = _vocab(runner)
+    runner.add(1, GREEDY)
+    short = only(vocab, 3)[:-4]
+    with pytest.raises(ValueError, match="mask"):
+        runner.execute(plans.prefill(seq=1, token_ids=(5,), start=0, mask=short))
+    plans.undo()
+    (token,) = runner.execute(plans.prefill(seq=1, token_ids=(5,), start=0)).tokens
+    with pytest.raises(ValueError, match="mask"):
+        runner.execute(
+            plans.decode(seqs=(1,), token_ids=(token,), masks=(only(vocab, 3) + bytes(4),))
+        )
+
+
+def test_a_mask_must_allow_a_token_in_the_vocabulary(runner: Runner, plans: Plans) -> None:
+    vocab = _vocab(runner)
+    runner.add(1, GREEDY)
+    with pytest.raises(ValueError, match="allows no token"):
+        runner.execute(plans.prefill(seq=1, token_ids=(5,), start=0, mask=only(vocab)))
+    plans.undo()
+    runner.execute(plans.prefill(seq=1, token_ids=(5,), start=0, mask=only(vocab, 4)))

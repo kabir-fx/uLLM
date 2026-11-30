@@ -1,9 +1,10 @@
 """A runner with no model and no MLX, for core tests and ``ullm sim`` (E1, decision 0008).
 
 Each token is a hash of the sequence's seed, its id and its position, so output
-never depends on what else is in the batch. Each step sleeps for a modelled
-time and reports that time, so telemetry shows the latency model rather than
-the host's noise.
+never depends on what else is in the batch. A masked row takes that token if the
+mask allows it, else the next allowed id upward, wrapping (decision 0048). Each
+step sleeps for a modelled time and reports that time, so telemetry shows the
+latency model rather than the host's noise.
 """
 
 import hashlib
@@ -15,6 +16,7 @@ from dataclasses import dataclass
 from ullm.runner.base import (
     BlockId,
     DecodePlan,
+    Mask,
     PrefillPlan,
     RunnerInfo,
     SamplingParams,
@@ -22,6 +24,7 @@ from ullm.runner.base import (
     StepPlan,
     StepResult,
     TemplateMessage,
+    mask_allows,
 )
 from ullm.runner.ledger import SeqLedger
 
@@ -73,13 +76,23 @@ class FakeRunner:
         with self._ledger.step(plan):
             match plan:
                 case PrefillPlan(seq=seq, token_ids=token_ids, start=start, sample=sample):
-                    rows = [(seq, start + len(token_ids))] if sample else []
-                case DecodePlan(seqs=seqs):
-                    rows = [(seq, self._ledger.held(seq) + 1) for seq in seqs]
+                    rows = [(seq, start + len(token_ids), plan.mask)] if sample else []
+                case DecodePlan(seqs=seqs, masks=masks):
+                    rows = [
+                        (seq, self._ledger.held(seq) + 1, masks[i] if masks else None)
+                        for i, seq in enumerate(seqs)
+                    ]
             ms = self._latency.of(plan)
             self._sleep(ms / 1000)
-            tokens = tuple(self._token(seq, position) for seq, position in rows)
+            tokens = tuple(self._masked(self._token(s, p), m) for s, p, m in rows)
         return StepResult(tokens=tokens, forward_ms=ms, total_ms=ms)
+
+    def _masked(self, token: int, mask: Mask | None) -> int:
+        if mask is None:
+            return token
+        vocab = self._info.vocab_size
+        # The ledger checked that some id below vocab_size is allowed.
+        return next(t for t in ((token + i) % vocab for i in range(vocab)) if mask_allows(mask, t))
 
     def _token(self, seq: SeqId, position: int) -> int:
         """The token sampled at ``position``, the index it takes in the sequence. Never EOS."""

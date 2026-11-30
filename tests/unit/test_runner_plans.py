@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from ullm.runner.base import DecodePlan, PrefillPlan, Runner
+from ullm.runner.base import DecodePlan, PrefillPlan, Runner, mask_allows, mask_bytes
 
 
 def test_prefill_needs_tokens_and_a_valid_start() -> None:
@@ -97,3 +97,31 @@ def test_plans_take_block_tables_only_as_tuples(make: Any) -> None:
         DecodePlan(seqs=(1,), token_ids=(5,), blocks=(make((0,)),))
     with pytest.raises(ValueError, match="tuple"):
         DecodePlan(seqs=(1,), token_ids=(5,), blocks=make(((0,),)))
+
+
+def test_a_mask_is_one_bit_per_token_in_whole_32_bit_words() -> None:
+    assert mask_bytes(1) == 4
+    assert mask_bytes(32) == 4
+    assert mask_bytes(33) == 8
+    assert mask_bytes(151_936) == 18_992
+    mask = bytes([0b0000_0100, 0, 0, 0b1000_0000])
+    assert [t for t in range(32) if mask_allows(mask, t)] == [2, 31]
+
+
+def test_a_prefill_mask_is_bytes_and_only_on_a_sampled_prefill() -> None:
+    PrefillPlan(seq=1, token_ids=(5,), start=0, blocks=(0,), mask=b"\x01\0\0\0")
+    with pytest.raises(ValueError, match="mask must be bytes"):
+        PrefillPlan(seq=1, token_ids=(5,), start=0, blocks=(0,), mask=bytearray(4))  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="sample"):
+        PrefillPlan(seq=1, token_ids=(5,), start=0, blocks=(0,), sample=False, mask=bytes(4))
+
+
+def test_decode_masks_are_none_or_one_per_sequence() -> None:
+    DecodePlan(seqs=(1, 2), token_ids=(5, 6), blocks=((0,), (1,)))
+    DecodePlan(seqs=(1, 2), token_ids=(5, 6), blocks=((0,), (1,)), masks=(None, bytes(4)))
+    with pytest.raises(ValueError, match="one mask per sequence"):
+        DecodePlan(seqs=(1, 2), token_ids=(5, 6), blocks=((0,), (1,)), masks=(None,))
+    with pytest.raises(ValueError, match="tuple"):
+        DecodePlan(seqs=(1,), token_ids=(5,), blocks=((0,),), masks=[None])  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="mask must be bytes"):
+        DecodePlan(seqs=(1,), token_ids=(5,), blocks=((0,),), masks=("x",))  # type: ignore[arg-type]

@@ -60,7 +60,7 @@
    ```
 
    `router.decision` is sent as it is: `kind` is `prefix` or `least_load`; `round_robin` stays unsent until M5-T6. `rid` is the router's `q<N>`; it does not name the engine's request.
-8. **Proxy and pool.** `Lease` gains `Matched int`, the number of the matched key plus one when `ByPrefix`. `proxy.New` takes the `*Fan` (nil allowed) and calls `Decided` after each `Pick`, with one `q<N>` per incoming request.
+8. **Proxy and pool.** `Lease` gains `Matched int`, the number of the matched key plus one when `ByPrefix`. `proxy.New` takes a `proxy.Recorder` (`Decided(telemetry.Decision)`), the `*Fan` in the router and a recording fake in the proxy's tests, and calls it after each `Pick`, with one `q<N>` per incoming request; `GET /v1/models` is a pick too. The hub's clock is a field, so the contract test's frames are reproducible.
 9. **Router HTTP.** `GET /telemetry/stream` behind `localOnly`. CORS for the two terminal origins on every route, with a preflight for `POST /v1/chat/completions`, so the terminal's playground works through the router as it does against one engine. `ullm_router_telemetry_dropped_total` counts decisions and events the fan-in dropped.
 10. **Terminal.** `TelemetryStore` stays as it is. A new `FleetStore` (`terminal/src/fleet.ts`) takes every frame:
     - frames tagged other than `router` go to a `TelemetryStore` per tag, made on its first frame;

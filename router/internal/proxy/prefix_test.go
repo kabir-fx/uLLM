@@ -148,10 +148,10 @@ func messages(n int) []byte {
 }
 
 func TestARequestWithMoreMessagesThanTheCapHasNoKeys(t *testing.T) {
-	if keys := prefixKeys(testSeed, messages(4096)); len(keys) != 4096 {
-		t.Fatalf("%d keys for 4096 messages", len(keys))
+	if keys := prefixKeys(testSeed, messages(MaxPrefixKeys)); len(keys) != MaxPrefixKeys {
+		t.Fatalf("%d keys for %d messages", len(keys), MaxPrefixKeys)
 	}
-	if keys := prefixKeys(testSeed, messages(4097)); keys != nil {
-		t.Fatalf("%d keys for 4097 messages, over the cap", len(keys))
+	if keys := prefixKeys(testSeed, messages(MaxPrefixKeys+1)); keys != nil {
+		t.Fatalf("%d keys for %d messages, over the cap", len(keys), MaxPrefixKeys+1)
 	}
 }

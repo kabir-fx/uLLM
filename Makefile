@@ -14,7 +14,7 @@ help: ## List targets
 
 # --- Fast checks: no model, no GPU, runs anywhere ---------------------------
 
-.PHONY: check check-py check-ts check-go
+.PHONY: check check-py check-ts check-go chaos
 check: check-py check-ts check-go ## Lint, types, unit and property tests (no model needed)
 	@echo "make check: all passed"
 
@@ -65,7 +65,10 @@ demo-gif: terminal-hosted ## The README's GIF: 10 s of the hosted replay in Chro
 		docs/assets/demo.gif
 
 check-go: ## Go vet and tests for the router module
-	cd router && go vet ./... && go test ./...
+	cd router && go vet ./... && go vet -tags chaos ./... && go test ./...
+
+chaos: ## Kill one of three `ullm serve --fake` replicas behind the router mid-run (decision 0044)
+	cd router && go test -race -tags chaos -run Chaos -count=1 -v ./cmd/ullm-router/
 
 # --- Full check: one target per CI job; ci.yml calls these -------------------
 
@@ -79,9 +82,10 @@ ci-core: ## CI core job: lint, format, types, every test that needs no model
 	$(UV) mypy
 	HYPOTHESIS_PROFILE=ci $(UV) pytest -m "not mlx"
 
-ci-router: ## CI router job: gofmt, go vet, tests with the race detector
+ci-router: ## CI router job: gofmt, go vet, tests with the race detector, the chaos test
 	test -z "$$(gofmt -l router)" || { gofmt -l router; exit 1; }
-	cd router && go vet ./... && go test -race ./...
+	cd router && go vet ./... && go vet -tags chaos ./... && go test -race ./...
+	$(MAKE) chaos
 
 ci-terminal: ## CI terminal job: Chromium's system libraries, then check-ts
 	pnpm -C terminal install --frozen-lockfile --silent

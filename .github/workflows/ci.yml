@@ -1,7 +1,7 @@
 # CI for uLLM (catalog F2). One job per part, all required on main:
 #   core      Linux, no MLX: lint, format, types, every test that needs no model
 #   mlx       macOS arm64: MLX device probe, the model, tests marked `mlx` (goldens)
-#   router    Go vet, gofmt, tests with the race detector
+#   router    Go vet, gofmt, tests with the race detector, the chaos test on fake replicas
 #   terminal  generated contract types are fresh; strict typecheck; unit tests; builds; browser smoke test
 #   evals     macOS arm64: 20 GSM8K items through ullm serve against the runner's baseline (Q7)
 # Each job runs its `make ci-<job>` target, so `make ci` runs the same commands
@@ -122,6 +122,11 @@ jobs:
         with:
           go-version-file: router/go.mod
           cache: false # no dependencies yet, so no go.sum to key a cache on
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked # the chaos test runs `ullm serve --fake` replicas
       - run: make ci-router
 
   terminal:

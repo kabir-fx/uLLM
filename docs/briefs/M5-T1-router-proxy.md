@@ -31,7 +31,7 @@ client ──▶ ullm-router :8000 ──▶ replica :8001 ┐
 3. `internal/proxy`: reads the body, sends it, and retries on a 503 or on a failure before the reply headers. Then it copies the reply and flushes each chunk.
 4. `internal/metrics`: the router's counters, written in the Prometheus text format by hand. The gauges come from the `Pool`.
 5. `cmd/ullm-router`: the flags, the host check, and the wiring.
-6. `router/chaos_test.go`: three `ullm serve --fake` processes, a kill in the middle of a run, and a restart.
+6. `router/cmd/ullm-router/chaos_test.go`: three `ullm serve --fake` processes, a kill in the middle of a run, and a restart.
 
 The agent measured the engine's body cap for Qwen3-0.6B: 5,963,776 bytes. The router's cap of 8 MiB is above it, so the engine still decides.
 

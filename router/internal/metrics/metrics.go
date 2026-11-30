@@ -32,6 +32,7 @@ type Router struct {
 	replicas           map[*routing.Replica]*perReplica
 	decisions          [kinds]atomic.Uint64
 	retries, noReplica atomic.Uint64
+	telemetryDropped   atomic.Uint64
 }
 
 func New(pool *routing.Pool) *Router {
@@ -47,6 +48,11 @@ func (m *Router) UpstreamError(r *routing.Replica) { m.replicas[r].upstreamError
 func (m *Router) Decided(k Kind)                   { m.decisions[k].Add(1) }
 func (m *Router) Retried()                         { m.retries.Add(1) }
 func (m *Router) NoReplica()                       { m.noReplica.Add(1) }
+
+// TelemetryDropped counts events the fan-in dropped (decision 0050).
+func (m *Router) TelemetryDropped(n uint64) { m.telemetryDropped.Add(n) }
+
+func (m *Router) TelemetryDroppedTotal() uint64 { return m.telemetryDropped.Load() }
 
 // Render writes every series. Replica addresses are checked at startup, so they need no escaping.
 func (m *Router) Render(w io.Writer) {

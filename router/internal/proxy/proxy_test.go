@@ -722,3 +722,40 @@ func hold(r *http.Request) {
 	case <-time.After(5 * time.Second):
 	}
 }
+
+// partial503 sends a 503's headers and half its body, then holds the reply open.
+func partial503(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Length", "200")
+	w.WriteHeader(503)
+	fmt.Fprint(w, `{"error":{"code":"queue_full"`)
+	w.(http.Flusher).Flush()
+	hold(r)
+}
+
+func TestAClientThatLeavesDuringA503BodyGivesNoVerdict(t *testing.T) {
+	rt := onTrial(t, serve(t, partial503))
+	client := http.Client{Timeout: short.Gap / 2}
+	if _, err := client.Post(rt.url+"/v1/chat/completions", "application/json", strings.NewReader("{}")); err == nil {
+		t.Fatal("the client did not time out")
+	}
+	if got := rt.outcome(t); got != "NoVerdict" {
+		t.Fatalf("outcome %s", got)
+	}
+}
+
+func TestA503BodyThatStallsIsCutByTheGapAndIsAFailure(t *testing.T) {
+	rt := onTrial(t, serve(t, partial503))
+	start := time.Now()
+	resp := post(t, rt.url, "{}")
+	e := decodeError(t, read(t, resp))
+	if resp.StatusCode != 503 || e.Error.Code != "no_replica" {
+		t.Fatalf("status %d, %+v: a cut 503 must not reach the client", resp.StatusCode, e)
+	}
+	if took := time.Since(start); took > 2*time.Second {
+		t.Fatalf("took %v with a gap timeout of %v", took, short.Gap)
+	}
+	if got := rt.outcome(t); got != "Failed" {
+		t.Fatalf("outcome %s", got)
+	}
+}

@@ -13,7 +13,7 @@ from typing import NamedTuple
 
 from bench.readme import splice
 from bench.schema import RunEnv
-from evals.schema import EvalResult, ToolCallValidity
+from evals.schema import EvalResult, ToolCallValidity, ToolOutcome
 
 RUNS = tuple(Path("evals/results/m6") / f"t2-qwen3-0.6b-{d}" for d in ("bf16", "8bit", "4bit"))
 BEGIN = "<!-- evals.table: generated from evals/results/m6/t2-* by `make readme` -->"
@@ -84,7 +84,12 @@ def table(runs: Sequence[Run]) -> str:
     def share(score: float, n: int) -> str:
         return f"{score:.1%} ± {100 * math.sqrt(score * (1 - score) / n):.1f}"
 
-    malformed = ("invalid_json", "unknown_tool", "missing_argument", "unclosed")
+    malformed: tuple[ToolOutcome, ...] = (
+        "invalid_json",
+        "unknown_tool",
+        "missing_argument",
+        "unclosed",
+    )
 
     ppl = [r.result.perplexity for r in ordered]
     em = [r.result.exact_match for r in ordered]

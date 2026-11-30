@@ -13,6 +13,10 @@ if TYPE_CHECKING:
     from ullm.runner.mlx_runner import MLXRunner, MLXTokenizer
 
 pytestmark = pytest.mark.mlx
+# a2's pool for these cells (the largest, 3 rows of 64 tokens and 18 steps, takes 19 blocks).
+# The spike's 2,304 blocks are 4.2 GB on Qwen3-0.6B; with the model that is past the CI
+# runner's 5.0 GB GPU working set, and each a2 step there took 3 to 7 s.
+POOL = 32
 
 
 def test_each_candidate_and_cell_is_timed_and_reported(
@@ -25,7 +29,7 @@ def test_each_candidate_and_cell_is_timed_and_reported(
     tokens = kv_layouts.long_prompt(tokenizer, 64 + 1)
     source = kv_layouts.prefill(runner.model, tokens)
     cells, joins = kv_layouts.measure(
-        kv_layouts.InProcess(runner.model, tokens, source),
+        kv_layouts.InProcess(runner.model, tokens, source, pool_blocks=POOL),
         rows=(1, 2, 3),
         contexts=(40, 64),
         warmup=1,
@@ -81,7 +85,7 @@ def test_candidates_that_disagree_at_one_row_are_refused(
     monkeypatch.setattr(kv_layouts, "decode", second_is_off_by_one)
     with pytest.raises(RuntimeError, match="different tokens"):
         kv_layouts.measure(
-            kv_layouts.InProcess(runner.model, tokens, source),
+            kv_layouts.InProcess(runner.model, tokens, source, pool_blocks=POOL),
             rows=(1,),
             contexts=(32,),
             warmup=1,
@@ -104,8 +108,8 @@ def test_a_candidate_fetches_the_padded_batch_that_e7_fetches(
         for _ in range(2)
     ]
     lengths = [37, 20, 16, 1]
-    e7 = kv_layouts.build("e7", source, lengths)
-    other = kv_layouts.build(kind, source, lengths)
+    e7 = kv_layouts.build("e7", source, lengths, pool_blocks=POOL)
+    other = kv_layouts.build(kind, source, lengths, pool_blocks=POOL)
     for step in range(20):
         new_k = mx.random.normal((len(lengths), heads, 1, dim))
         new_v = mx.random.normal((len(lengths), heads, 1, dim))
@@ -150,7 +154,7 @@ def test_b_copies_each_filled_block_inside_the_step_that_fills_it(
     tokens = kv_layouts.long_prompt(tokenizer, 41)
     source = kv_layouts.prefill(runner.model, tokens)
     lengths = [40, 33]
-    caches = kv_layouts.build("b", source, lengths)
+    caches = kv_layouts.build("b", source, lengths, pool_blocks=POOL)
     for steps in range(1, 18):
         kv_layouts.decode(runner.model, caches, [tokens[n] for n in lengths], 0, 1)
         for cache in caches:
@@ -197,14 +201,18 @@ def test_each_round_starts_with_the_next_candidate(
     real_build, order = kv_layouts.build, []
 
     def recorded(
-        kind: "kv_layouts.Candidate", source: "kv_layouts.LayerKVs", lengths: list[int]
+        kind: "kv_layouts.Candidate",
+        source: "kv_layouts.LayerKVs",
+        lengths: list[int],
+        *,
+        pool_blocks: int,
     ) -> list[object]:
         order.append(kind)
-        return real_build(kind, source, lengths)
+        return real_build(kind, source, lengths, pool_blocks=pool_blocks)
 
     monkeypatch.setattr(kv_layouts, "build", recorded)
     kv_layouts.measure(
-        kv_layouts.InProcess(runner.model, tokens, source),
+        kv_layouts.InProcess(runner.model, tokens, source, pool_blocks=POOL),
         rows=(1,),
         contexts=(32,),
         warmup=1,
@@ -226,7 +234,8 @@ def test_a_sample_from_a_fresh_process_matches_one_in_this_process(
 
     runner, tokenizer = mlx_loaded
     tokens = kv_layouts.long_prompt(tokenizer, 41)
-    here = kv_layouts.InProcess(runner.model, tokens, kv_layouts.prefill(runner.model, tokens))
+    source = kv_layouts.prefill(runner.model, tokens)
+    here = kv_layouts.InProcess(runner.model, tokens, source, pool_blocks=POOL)
     isolated = kv_layouts.Isolated()
     for kind in ("e7", "b"):
         want = here.decode(2, 40, kind, 1, 3)

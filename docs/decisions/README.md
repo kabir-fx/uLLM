@@ -43,6 +43,7 @@ One short file per design decision, numbered in order (roadmap 3.3). A decision 
 | [0042](0042-cache-benchmarks.md) | M3 benchmarks (B2, B3): `b-session.json`; in-order plans for C; uLLM with the cache off as baseline, mlx-lm attempts apart; `bench.stall` and `bench.memory`; swap may grow 1 MB, amending 0016; `make bench-m3`, `make bench-m3-rest`; the gather tax at workload shapes | M3-T9 |
 | [0043](0043-ci-eval-gate.md) | CI eval gate (Q7): the first 20 GSM8K items bf16 solved in M4-T2, through `ullm serve`; the baseline is bf16 on the hosted runner (18 of 20), threshold 16; its own `evals` job; a manual run names the model | M4-T3 |
 | [0044](0044-tool-calling.md) | Tool calling (A2): the server parses `<tool_call>` blocks from the reply text with `ToolCallParser`, the same for any split and for both reply modes; the engine does not change; broken blocks are content, counted in `ullm_tool_calls_total{outcome}`; `required`, named tools and `strict` wait for A3 | M6-T1 |
+| [0045](0045-tool-call-eval.md) | Tool-call validity (Q6): BFCL v4 `simple_python` and `multiple` (600 items), converted as BFCL converts them for OpenAI endpoints, one at a time through `ullm serve`; a reply is valid when every call matches its JSON Schema and no block came back as content; new runs of the whole quantization table in `evals/results/m6/` | M6-T2 |
 
 ## Template
 

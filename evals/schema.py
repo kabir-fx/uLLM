@@ -123,7 +123,7 @@ class EvalResult(Frozen):
     chat_template_kwargs: dict[str, bool]
     perplexity: Perplexity
     exact_match: ExactMatch
-    tool_calls: None = None  # tool-call validity (Q6) arrives with M6-T2
+    tool_calls: ToolCallValidity | None = None  # None in the runs made before M6-T2
 
 
 class GateSetup(Frozen):

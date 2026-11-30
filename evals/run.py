@@ -1,6 +1,7 @@
-"""One eval run for one pinned model (Q5, decision 0036): perplexity on WikiText-2, then exact
-match on GSM8K through ``ullm serve``. Writes ``result.json``, ``items.jsonl``, ``env.json``
-and ``server.log`` into a new results directory.
+"""One eval run for one pinned model (Q5 and Q6, decisions 0036 and 0045): perplexity on
+WikiText-2, then exact match on GSM8K and tool-call validity on BFCL through ``ullm serve``.
+Writes ``result.json``, ``items.jsonl``, ``tool_items.jsonl``, ``env.json`` and
+``server.log`` into a new results directory.
 
     uv run python -m evals.run --model qwen3-0.6b-bf16 --out evals/results/m4/qwen3-0.6b-bf16
 
@@ -16,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from bench.conditions import environment
-from evals import data, exact_match, perplexity
+from evals import data, exact_match, perplexity, tool_calls
 from evals.schema import EvalResult
 
 from ullm.models import DEFAULT_MODEL, MODELS
@@ -57,12 +58,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     del model
 
     out.mkdir(parents=True, exist_ok=True)
+
+    def launch(port: int) -> str:
+        return (
+            f"{sys.executable} -m ullm.cli serve --model {spec.key} --port {port}"
+            " --max-num-seqs 1 --telemetry off"
+        )
+
     port = free_port()
-    launch = (
-        f"{sys.executable} -m ullm.cli serve --model {spec.key} --port {port}"
-        " --max-num-seqs 1 --telemetry off"
-    )
-    summary, items = exact_match.run(launch, port, data.gsm8k(), out / "server.log")
+    summary, items = exact_match.run(launch(port), port, data.gsm8k(), out / "server.log")
+    port = free_port()
+    validity, tool_items = tool_calls.run(launch(port), port, data.bfcl(), out / "server.log")
 
     result = EvalResult(
         model=spec.key,
@@ -75,8 +81,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         chat_template_kwargs=exact_match.CHAT_TEMPLATE_KWARGS,
         perplexity=ppl,
         exact_match=summary,
+        tool_calls=validity,
     )
     (out / "items.jsonl").write_text("".join(i.model_dump_json() + "\n" for i in items))
+    (out / "tool_items.jsonl").write_text("".join(i.model_dump_json() + "\n" for i in tool_items))
     (out / "result.json").write_text(result.model_dump_json(indent=2) + "\n")
     ended = datetime.now(UTC).isoformat(timespec="seconds")
     (out / "env.json").write_text(
@@ -85,6 +93,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(
         f"{spec.key}: perplexity {ppl.perplexity:.3f} ± {ppl.standard_error:.3f},"
         f" exact match {summary.correct}/{summary.items},"
+        f" tool calls valid {validity.valid}/{validity.items},"
         f" {summary.output_tok_s:.1f} output tok/s"
     )
     return 0

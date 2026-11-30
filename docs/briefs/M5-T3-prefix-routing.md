@@ -1,6 +1,6 @@
 # M5-T3: Router prefix-aware routing
 
-**State:** approved, with both open questions settled as recommended: an absolute `PrefixSlack` of 4, and decision 0048. Building.
+**State:** DONE at `99bebeb`. VERIFIED at `f394fa2` and READY at `f394fa2`, both covering the fixes through `99bebeb`, with 3 agent runs. Next: `/ship`.
 **Decision record:** [0048](../decisions/0048-router-prefix-aware-routing.md) (the full design, for agents) · **Spec:** roadmap M5-T3 (R5)
 
 ## The goal
@@ -104,3 +104,42 @@ Affinity and balance pull against each other. The overload check gives up a cach
 Turn 2 goes to B by least load, because A's breaker refuses it. The pool then records all of turn 2's keys against B. So turn 3 goes to B, which now holds the whole conversation.
 
 </details>
+
+## Result
+
+DONE at `99bebeb`. `make ci` passed at `99bebeb`. The chaos test passed, and the eval gate scored 20 of 20.
+
+- The verifier said VERIFIED at `f394fa2` for all 7 claims. It ran the built router in front of `ullm serve --fake` replicas:
+  - Turn 2 went to turn 1's replica for 8 of 8 conversations, with 2 and with 3 replicas. `/metrics` showed `kind="prefix"` 8 and `kind="least-load"` 8.
+  - A build whose proxy passes no keys sent turn 2 elsewhere 8 times out of 8.
+  - 14 streams of one conversation spread 4, 4 and 6 once the owner was 4 requests above the least loaded.
+  - When turn 1's replica was killed, turn 2 was answered elsewhere and turn 3 followed it.
+- The review said NOT READY at `f394fa2`:
+  - One 8 MiB body of empty messages gave 2.8M keys, and recording them held the pool's lock for 220 ms. That stalled every other pick. Now a request over `MaxPrefixKeys` (4,096) messages gets no keys and goes by least load. With the fix, the stall was 32 µs.
+  - 0046 did not name its amendment by 0048. It does now.
+  - Whitespace inside the prompt options had no test. It has one now, and that test fails when the options are hashed raw.
+- READY covers the fix commits through `99bebeb` by `verdicts.md`: each fix's reproduction fails before it and passes after. I judged the key cap not to change the design. It adds one constant and one bound on input, but no interface or algorithm. A scoped re-check is yours to ask for.
+
+Changes against the plan:
+
+- `MaxPrefixKeys = 4096` is added (0048 item 1).
+- The table's lookup does not refresh a key. Every leased pick records all its keys, the match among them. So a refresh in the lookup could not be seen (0048 item 4).
+- `make chaos` gives each request its own prompt. With one shared prompt, the requests after the restart stayed on one replica. So the check that the restarted replica serves again failed. No assertion changed.
+- 0048's Consequences gained three review notes:
+  - The overload baseline can be a replica whose breaker is open.
+  - Go matches JSON field names without regard to case.
+  - `X-Ullm-Replica` shows which replica owns a guessed prefix.
+
+Not proven:
+
+- Behaviour with the real MLX engine. Only fake replicas were used. The cache-hit benefit is M5-T6's to measure.
+- Eviction past 65,536 keys through the router. The unit test covers eviction at a smaller capacity.
+- Requests that arrive at the same instant against the overload bound. The verifier's arrived 150 ms apart.
+
+Passes to later slices: M5-T6 measures `PrefixSlack` and the hit rate against round-robin. M5-T4 shows the decisions in the terminal. M8 adds the tenant to the key.
+
+Read these yourself:
+
+- `router/internal/routing/pool.go:179`: the owner check. The baseline is `open[0]`, the least-loaded candidate whether or not its breaker admits.
+- `router/internal/routing/pool.go:212`: `record`, which moves existing keys and evicts the back of the list, under `p.mu`.
+- `router/internal/proxy/prefix.go:25`: `prefixKeys`, which fields go into the first key and what gives no keys.

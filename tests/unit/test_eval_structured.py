@@ -117,3 +117,15 @@ def test_tpot_is_the_gap_between_first_and_last_chunk_over_the_tokens_after_the_
 def test_a_fence_around_valid_json_is_counted_apart(content: str, fenced: bool) -> None:
     assert label(PERSON, "stop", content)[0] == "not_json"
     assert valid_in_fence(PERSON, content) is fenced
+
+
+def test_a_refused_schema_counts_as_refused_and_adds_no_tokens_or_latency() -> None:
+    refused = _Streamed()
+    refused.refused = True
+    ok = _Streamed()
+    ok.chunk_ms, ok.completion_tokens, ok.content, ok.finish_reason = [10.0, 30.0], 2, "{}", "stop"
+    item = SchemaItem("x", {"type": "object"})
+    side = _side([(item, refused), (item, ok)], wall_s=1.0)
+    assert (side.outcomes["refused"], side.outcomes["valid"]) == (1, 1)
+    assert (side.requests, side.output_tokens) == (2, 2)
+    assert (side.ttft.p99_ms, side.tpot.p99_ms) == (10.0, 20.0)

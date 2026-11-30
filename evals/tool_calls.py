@@ -2,14 +2,17 @@
 time, greedy, thinking off, with the GSM8K run's cap. A reply is valid when it has a call, no
 block the server returned as content, and every call's arguments match its tool's schema."""
 
+import asyncio
 import json
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 import httpx2
 from evals.data import ToolItem
 from evals.exact_match import CHAT_TEMPLATE_KWARGS, MAX_TOKENS
-from evals.schema import Call, ToolItemResult, ToolOutcome
+from evals.schema import Call, ToolCallValidity, ToolItemResult, ToolOutcome
+from evals.serve import session
 from jsonschema import Draft202012Validator
 
 from ullm.server.tools import Malformed, ToolCallParser
@@ -75,3 +78,20 @@ async def ask_all(
     client: httpx2.AsyncClient, served: str, items: Sequence[ToolItem]
 ) -> list[ToolItemResult]:
     return [await ask(client, served, item) for item in items]
+
+
+async def _run(
+    launch: str, port: int, items: Sequence[ToolItem], log: Path
+) -> tuple[ToolCallValidity, list[ToolItemResult]]:
+    results, wall_s, _ = await session(
+        launch, port, log, lambda client, served: ask_all(client, served, items)
+    )
+    return ToolCallValidity.of(results, wall_s), results
+
+
+def run(
+    launch: str, port: int, items: Sequence[ToolItem], log: Path
+) -> tuple[ToolCallValidity, list[ToolItemResult]]:
+    """Start the server from ``launch``, ask it every item in order, and stop it. Any failed
+    request stops the run: a score over fewer items would mislead."""
+    return asyncio.run(_run(launch, port, items, log))

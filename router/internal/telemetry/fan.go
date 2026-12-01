@@ -19,10 +19,12 @@ const (
 	frameInterval = time.Second / 15 // C2's flush rate
 	decisionQueue = 1024
 	retryAfter    = time.Second
-	// upstreamGap ends a replica's stream that sends nothing, not even its 10 s keepalive.
-	upstreamGap = 30 * time.Second
-	maxLine     = 4 << 20
+	maxLine       = 4 << 20 // also the most a frame's data lines may hold together
 )
+
+// upstreamGap ends a replica's stream that sends nothing, not even its 10 s keepalive.
+// Tests shorten it before Start.
+var upstreamGap = 30 * time.Second
 
 // Fan is the router's telemetry fan-in.
 type Fan struct {
@@ -56,7 +58,7 @@ func Start(ctx context.Context, pool *routing.Pool, client *http.Client, m *metr
 	h.lost = &f.lost
 	frames := make(chan upstreamFrame)
 	for _, r := range pool.Replicas() {
-		go follow(ctx, client, r.Addr, frames)
+		go follow(ctx, client, r.Addr, upstreamGap, frames)
 	}
 	go f.run(ctx, h, frames)
 	return f
@@ -154,9 +156,9 @@ func (f *Fan) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // follow reads one replica's stream for as long as ctx lasts, connecting again a second
 // after each end.
-func follow(ctx context.Context, client *http.Client, addr string, frames chan<- upstreamFrame) {
+func follow(ctx context.Context, client *http.Client, addr string, gapAfter time.Duration, frames chan<- upstreamFrame) {
 	for {
-		_ = read(ctx, client, addr, frames)
+		_ = read(ctx, client, addr, gapAfter, frames)
 		select {
 		case <-ctx.Done():
 			return
@@ -165,7 +167,7 @@ func follow(ctx context.Context, client *http.Client, addr string, frames chan<-
 	}
 }
 
-func read(ctx context.Context, client *http.Client, addr string, frames chan<- upstreamFrame) error {
+func read(ctx context.Context, client *http.Client, addr string, gapAfter time.Duration, frames chan<- upstreamFrame) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+addr+"/telemetry/stream", nil)
@@ -181,17 +183,22 @@ func read(ctx context.Context, client *http.Client, addr string, frames chan<- u
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s: HTTP %d", addr, resp.StatusCode)
 	}
-	gap := time.AfterFunc(upstreamGap, cancel)
+	gap := time.AfterFunc(gapAfter, cancel)
 	defer gap.Stop()
 	lines := bufio.NewScanner(resp.Body)
 	lines.Buffer(make([]byte, 64<<10), maxLine)
 	var data []string
+	size := 0
 	for lines.Scan() {
-		gap.Reset(upstreamGap)
+		gap.Reset(gapAfter)
 		line := lines.Text()
 		if line != "" {
 			if v, ok := strings.CutPrefix(line, "data:"); ok {
-				data = append(data, strings.TrimPrefix(v, " "))
+				v = strings.TrimPrefix(v, " ")
+				if size += len(v); size > maxLine {
+					return fmt.Errorf("%s: a frame over %d bytes", addr, maxLine)
+				}
+				data = append(data, v)
 			}
 			continue
 		}
@@ -199,7 +206,7 @@ func read(ctx context.Context, client *http.Client, addr string, frames chan<- u
 			continue
 		}
 		f, err := parse(strings.Join(data, "\n"))
-		data = nil
+		data, size = nil, 0
 		if err != nil {
 			return err
 		}
@@ -220,6 +227,9 @@ func parse(data string) (frame, error) {
 	}
 	if f.V != 1 {
 		return frame{}, fmt.Errorf("telemetry version %d", f.V)
+	}
+	if f.Events == nil {
+		return frame{}, errors.New("a frame without an events list")
 	}
 	for _, e := range f.Events {
 		if eventType(e) == "" {

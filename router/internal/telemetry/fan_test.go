@@ -146,9 +146,13 @@ func TestAReplicaThatRestartsIsReadAgain(t *testing.T) {
 
 func TestABadFrameEndsTheConnection(t *testing.T) {
 	for name, line := range map[string]string{
-		"version 2":     `data: {"v":2,"replica":"r1","seq":0,"t":0,"dropped":0,"events":[]}` + "\n\n",
-		"not JSON":      "data: {\n\n",
-		"untyped event": `data: {"v":1,"replica":"r1","seq":0,"t":0,"dropped":0,"events":[{}]}` + "\n\n",
+		"version 2":        `data: {"v":2,"replica":"r1","seq":0,"t":0,"dropped":0,"events":[]}` + "\n\n",
+		"not JSON":         "data: {\n\n",
+		"untyped event":    `data: {"v":1,"replica":"r1","seq":0,"t":0,"dropped":0,"events":[{}]}` + "\n\n",
+		"no events":        `data: {"v":1,"replica":"r1","seq":0,"t":0,"dropped":0}` + "\n\n",
+		"null events":      `data: {"v":1,"replica":"r1","seq":0,"t":0,"dropped":0,"events":null}` + "\n\n",
+		"line over 4 MiB":  "data: " + strings.Repeat("x", 5<<20) + "\n\n",
+		"frame over 4 MiB": strings.Repeat("data: "+strings.Repeat("x", 1<<20)+"\n", 5),
 	} {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
@@ -205,4 +209,52 @@ func TestAQuietStreamSendsAKeepalive(t *testing.T) {
 	if err != nil || line != ": keepalive\n" {
 		t.Fatalf("read %q, %v; want a keepalive comment", line, err)
 	}
+}
+
+// keptAlive serves a hello, then a keepalive comment every 10 ms until the client leaves.
+func keptAlive(t *testing.T) *replica {
+	t.Helper()
+	rep := &replica{}
+	rep.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rep.conns.Add(1)
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, sse(upFrame(0, ev("hello"))))
+		for {
+			w.(http.Flusher).Flush()
+			select {
+			case <-r.Context().Done():
+				return
+			case <-time.After(10 * time.Millisecond):
+				fmt.Fprint(w, ": keepalive\n\n")
+			}
+		}
+	}))
+	t.Cleanup(rep.Close)
+	return rep
+}
+
+func TestAStreamThatSendsKeepalivesStaysOpenPastTheGap(t *testing.T) {
+	defer func(was time.Duration) { upstreamGap = was }(upstreamGap)
+	upstreamGap = 100 * time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	a := keptAlive(t)
+	_, body, _ := stream(t, ctx, a)
+	until(t, body, func(w wire) bool { return w.Replica == addr(a.Server) })
+	time.Sleep(retryAfter + 4*upstreamGap)
+	if n := a.conns.Load(); n != 1 {
+		t.Fatalf("%d connections; a stream with keepalives was cut", n)
+	}
+}
+
+func TestASilentStreamIsCutAfterTheGap(t *testing.T) {
+	defer func(was time.Duration) { upstreamGap = was }(upstreamGap)
+	upstreamGap = 100 * time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	a := newReplica(t, func(n int) []string { return []string{sse(upFrame(0, ev("hello", "n", fmt.Sprint(n))))} }, always)
+	_, body, _ := stream(t, ctx, a)
+	until(t, body, func(w wire) bool {
+		return w.Replica == addr(a.Server) && len(w.Events) == 1 && string(w.Events[0]) == `{"type":"hello","n":1}`
+	})
 }

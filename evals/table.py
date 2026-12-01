@@ -145,9 +145,9 @@ def structured_table(runs: Sequence[StructuredRun], throughput: ThroughputRun) -
             [_share(r.free.score, r.free.items) for r in results],
         ),
         row(
-            "Free: valid inside a ```json fence / not JSON / cut off",
+            "Free: not JSON (of them, valid inside a ```json fence) / cut off",
             [
-                f"{r.free.valid_in_fence} / {r.free.outcomes['not_json']}"
+                f"{r.free.outcomes['not_json']} ({r.free.valid_in_fence})"
                 f" / {r.free.outcomes['truncated']}"
                 for r in results
             ],

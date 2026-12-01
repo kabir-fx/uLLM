@@ -297,7 +297,9 @@ def test_the_structured_table_has_one_column_per_quantization() -> None:
         == "| Refused / cut off / invalid, constrained | 4 / 0 / 1 | 4 / 0 / 1 | 4 / 0 / 1 |"
     )
     assert rows[2] == "| The same schemas, free (`text`) | 1.0% ± 0.7 | 1.0% ± 0.7 | 1.0% ± 0.7 |"
-    assert rows[3].startswith("| Free: valid inside a ```json fence / not JSON / cut off | 150 / ")
+    assert rows[3].startswith(
+        "| Free: not JSON (of them, valid inside a ```json fence) / cut off | 197 (150) / 0 |"
+    )
     assert rows[4].startswith("| BFCL valid, `tool_choice: required`, 600 items | 91.7% ± 1.1 |")
     assert "output 250.0 tok/s constrained, 300.0 free" in text
     assert "TPOT p50 28.0 and 25.0 ms, p99 56.0 and 50.0 ms" in text

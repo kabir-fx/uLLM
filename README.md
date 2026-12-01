@@ -98,7 +98,7 @@ Perplexity ± its standard error (delta method, as mlx-lm's `eval_ppl`), over 29
 | JSONSchemaBench valid, 200 schemas, constrained | 85.5% ± 2.5 | 85.5% ± 2.5 | 82.5% ± 2.7 |
 | Refused / cut off / invalid, constrained | 20 / 9 / 0 | 20 / 9 / 0 | 20 / 15 / 0 |
 | The same schemas, free (`text`) | 0.0% ± 0.0 | 0.0% ± 0.0 | 0.0% ± 0.0 |
-| Free: valid inside a ```json fence / not JSON / cut off | 138 / 181 / 19 | 134 / 181 / 19 | 130 / 181 / 19 |
+| Free: not JSON (of them, valid inside a ```json fence) / cut off | 181 (138) / 19 | 181 (134) / 19 | 181 (130) / 19 |
 | BFCL valid, `tool_choice: required`, 600 items | 99.8% ± 0.2 | 99.8% ± 0.2 | 99.8% ± 0.2 |
 
 Validity is the share of all 200 schemas whose reply parses and passes the schema's own JSON Schema draft, ± its binomial standard error in points; a schema the server refuses (llguidance cannot compile it) counts as not valid. The first 100 test schemas of JSONSchemaBench's Glaiveai2K and Github_medium, the benchmark's own instruction with no worked examples, greedy, thinking off, 512 tokens at most, one request at a time (decision 0048). A fenced reply does not count as valid: a client parsing it as JSON fails. Cost of the constraint, bf16, the same schemas from 8 clients to `--max-num-seqs 8`: output 179.1 tok/s constrained, 173.8 free; TPOT p50 32.5 and 42.8 ms, p99 86.8 and 64.3 ms (the free replies are a different length and content, so this is not a paired comparison). Apple M4, 16 GB, macOS 27.2.1; mlx 0.32.4, mlx-lm 0.32.2; commit `df3e258`; on AC power, Low Power Mode off (decision 0040).

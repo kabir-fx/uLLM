@@ -1,4 +1,5 @@
-"""C3 v5: every runner keeps the protocol's invariants (decisions 0008, 0037 and 0038).
+"""C3 v5: every runner keeps the protocol's invariants (decisions 0008, 0037,
+0038 and 0048).
 
 The same checks run on ``FakeRunner`` everywhere and on ``MLXRunner`` where
 MLX and the model are present, so the core can be tested on the fake and trust

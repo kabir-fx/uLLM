@@ -65,7 +65,7 @@ def _read(lines: Iterable[str], forbidden: Sequence[str]) -> list[tuple[int, _Li
     return sorted(read, key=lambda item: item[1].offset_ms)
 
 
-def _prompt_tokens(tokenizer: Tokenizer, number: int, fields: dict[str, JsonValue]) -> int:
+def count_prompt(tokenizer: Tokenizer, number: int, fields: dict[str, JsonValue]) -> int:
     """The prompt's length as ``ullm serve`` renders it."""
     try:
         request = ChatCompletionRequest.model_validate(
@@ -89,7 +89,7 @@ def convert(
     requests: list[TraceRequest] = []
     for number, line in read:
         fields = {k: line.body[k] for k in KEPT if k in line.body}
-        prompt_tokens = _prompt_tokens(tokenizer, number, fields)
+        prompt_tokens = count_prompt(tokenizer, number, fields)
         raw = fields["messages"]
         messages = raw if isinstance(raw, list) else []  # the server's model checked it
         extends = [

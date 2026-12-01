@@ -3,12 +3,17 @@ session and its turns, and refuses what would change the prompt unseen or leak a
 
 import json
 from collections.abc import Mapping
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
-from bench.make_workload_d import TraceError, convert
-from bench.schema import Capture
+from bench.make_workload_d import TraceError, convert, count_prompt
+from bench.schema import Capture, TraceWorkload, load_any
 
 from ullm.runner.fake_runner import FakeTokenizer
+
+if TYPE_CHECKING:
+    from ullm.runner.mlx_runner import MLXRunner, MLXTokenizer
 
 CAPTURE = Capture(agent="opencode", model="m", commit="c", tasks=("t",), script="s")
 TOOLS = [{"type": "function", "function": {"name": "ls", "parameters": {"type": "object"}}}]
@@ -104,3 +109,15 @@ def test_a_body_holding_a_forbidden_string_is_refused_without_quoting_it() -> No
 def test_an_empty_trace_is_refused() -> None:
     with pytest.raises(TraceError, match="no requests"):
         _convert()
+
+
+@pytest.mark.mlx
+def test_every_committed_request_renders_to_its_stored_length(
+    mlx_loaded: "tuple[MLXRunner, MLXTokenizer]",
+) -> None:
+    _, tokenizer = mlx_loaded
+    workload = load_any(Path(__file__).resolve().parents[2] / "bench/workloads/d.json")
+    assert isinstance(workload, TraceWorkload)
+    assert workload.capture.agent == "opencode 1.19.6"
+    for r in workload.requests:
+        assert count_prompt(tokenizer, 0, r.prompt_fields()) == r.prompt_tokens, r.id

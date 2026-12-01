@@ -954,3 +954,29 @@ def test_every_report_names_an_open_sessions_rate(
         "# VALID: test-resident, open loop at 2 requests/s"
     )
     assert analysis.load_text(session.group) == "open loop at 2 requests/s"
+
+
+def _longer_prompts(engine: str) -> Callable[[SessionRecord], SessionRecord]:
+    def change(r: SessionRecord) -> SessionRecord:
+        if r.engine != engine or r.sent.usage is None:
+            return r
+        usage = r.sent.usage.model_copy(update={"prompt_tokens": r.sent.usage.prompt_tokens + 4})
+        return r.model_copy(update={"sent": r.sent.model_copy(update={"usage": usage})})
+
+    return change
+
+
+def test_only_an_engine_with_its_own_template_is_excused_from_the_prompt_check(
+    valid: Path, tmp_path: Path
+) -> None:
+    # Decision 0054: Ollama renders its own template, so its prompt counts differ by design.
+    copy = _rewritten(valid, tmp_path, _longer_prompts("other"))
+    assert _failed_apart_from_twin(copy) == ["Liveness"]
+    group = json.loads((copy / schema.GROUP).read_text())
+    group["engines"][0]["own_template"] = True
+    (copy / schema.GROUP).write_text(json.dumps(group))
+    session = analysis.load_session(copy)
+    [liveness] = [g for g in session.gates if g.name == "Liveness"]
+    assert liveness.passed
+    assert "0 prompt lengths differ" in liveness.detail
+    assert "other renders its own template: 7 prompt lengths differ, not gated" in liveness.detail

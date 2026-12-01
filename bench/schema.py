@@ -226,6 +226,9 @@ class EngineSpec(Frozen):
     extra_body: dict[str, JsonValue] = Field(default_factory=dict)
     footprint_gb: float = Field(gt=0, description="limit on this server's peak footprint")
     health: str = Field(default="/health", description="the path that answers 200 when ready")
+    own_template: bool = Field(
+        default=False, description="renders its own chat template: prompt lengths not gated"
+    )
 
     @model_validator(mode="after")
     def _no_common_field(self) -> Self:
@@ -288,6 +291,12 @@ class Group(Frozen):
     def _rate_iff_open(self) -> Self:
         if (self.pace == "open") != (self.rate_per_s is not None):
             raise ValueError("rate_per_s is set for an open pace, and only for it")
+        return self
+
+    @model_validator(mode="after")
+    def _baseline_renders_the_workload(self) -> Self:
+        if self.baseline.own_template:
+            raise ValueError("the baseline anchors every ratio: it may not render its own template")
         return self
 
     @model_validator(mode="after")

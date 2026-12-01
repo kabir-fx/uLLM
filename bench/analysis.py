@@ -383,13 +383,20 @@ def _conditions_gate(
 
 
 def _liveness_gate(
-    info: SessionInfo, records: Sequence[SessionRecord], prompt_tokens: Mapping[str, int]
+    info: SessionInfo,
+    group: Group,
+    records: Sequence[SessionRecord],
+    prompt_tokens: Mapping[str, int],
 ) -> Gate:
+    own = {
+        s.name for s in group.servers_in_order if s.own_template and s.name != group.baseline.name
+    }
+
+    def differs(r: SessionRecord) -> bool:
+        return r.sent.usage is not None and r.sent.usage.prompt_tokens != prompt_tokens[r.sent.id]
+
     failed = sum(r.sent.error is not None for r in records)
-    mismatched = sum(
-        r.sent.usage is not None and r.sent.usage.prompt_tokens != prompt_tokens[r.sent.id]
-        for r in records
-    )
+    mismatched = sum(differs(r) for r in records if r.engine not in own)
     passed = (
         info.ended == "completed"
         and info.blocks_run == info.blocks_planned
@@ -400,6 +407,9 @@ def _liveness_gate(
         f"{info.blocks_run} of {info.blocks_planned} blocks, ended {info.ended}; "
         f"{failed} of {len(records)} requests failed; {mismatched} prompt lengths differ"
     )
+    for name in sorted(own):
+        n = sum(differs(r) for r in records if r.engine == name)
+        detail += f"; {name} renders its own template: {n} prompt lengths differ, not gated"
     return Gate("Liveness", passed, detail)
 
 
@@ -532,7 +542,7 @@ def load_session(path: Path) -> Session:
             regimes[block] = classify(block_spans, samples, deciders)
     gates = [
         _conditions_gate(info, probes, samples),
-        _liveness_gate(info, records, prompt_tokens),
+        _liveness_gate(info, group, records, prompt_tokens),
         _memory_gate(group, probes),
     ]
     env = RunEnv.model_validate_json((path / schema.ENV).read_text())

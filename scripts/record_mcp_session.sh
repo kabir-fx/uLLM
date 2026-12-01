@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Record Claude Code using `ullm mcp` (decision 0052, A4's proof): two `ullm serve --fake`
 # replicas behind the router, a client sending chat requests, and one `claude -p` session
-# that may call only the ullm tools. Writes <out>/session.jsonl (the stream-json events
-# after the init event, which holds local paths) and <out>/transcript.md.
+# that may call only the ullm tools. Writes <out>/session.jsonl (the session's messages and
+# a short result: the raw stream also holds local paths and the account's rate limits) and
+# <out>/transcript.md.
 #
 #     scripts/record_mcp_session.sh <out>
 #
@@ -45,7 +46,7 @@ wait_for() { # wait_for <url> <text>
 
 (cd "$repo/router" && go build -o "$WORK/ullm-router" ./cmd/ullm-router)
 for port in 8001 8002; do
-  (cd "$repo" && uv run --locked ullm serve --fake --port $port) >"$WORK/serve-$port.log" 2>&1 &
+  uv run --locked --project "$repo" ullm serve --fake --port $port >"$WORK/serve-$port.log" 2>&1 &
   pids+=($!)
 done
 "$WORK/ullm-router" --replica 127.0.0.1:8001 --replica 127.0.0.1:8002 \
@@ -55,7 +56,7 @@ wait_for http://127.0.0.1:8001/health alive
 wait_for http://127.0.0.1:8002/health alive
 wait_for http://127.0.0.1:8000/health '"healthy":true'
 
-(cd "$repo" && uv run --locked python - <<'EOF') >"$WORK/load.log" 2>&1 &
+uv run --locked --project "$repo" python - >"$WORK/load.log" 2>&1 <<'EOF' &
 import time
 
 import httpx2
@@ -74,11 +75,10 @@ EOF
 
 (cd "$WORK/cwd" && claude -p "$PROMPT" --model $MODEL --mcp-config "$WORK/mcp.json" \
   --strict-mcp-config --setting-sources "" --tools "" --allowedTools "mcp__ullm__*" \
-  --no-session-persistence --output-format stream-json --verbose) >"$WORK/raw.jsonl"
+  --no-session-persistence --output-format stream-json --verbose </dev/null) >"$WORK/raw.jsonl"
 
-grep -v '"subtype":"init"' "$WORK/raw.jsonl" >"$out/session.jsonl"
-(cd "$repo" && uv run --locked python scripts/render_mcp_session.py "$out/session.jsonl" "$PROMPT") \
-  >"$out/transcript.md"
+uv run --locked --project "$repo" python "$repo/scripts/render_mcp_session.py" \
+  "$WORK/raw.jsonl" "$PROMPT" "$out"
 if grep -lF -e "$HOME" -e "$(whoami)" "$out"/*; then
   echo "refusing: the files above hold your home path or user name" >&2; exit 1
 fi

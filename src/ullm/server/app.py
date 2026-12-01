@@ -29,7 +29,7 @@ from ullm.core.engine import Delta as EngineDelta
 from ullm.core.engine import EngineConfig, Failed, Finished
 from ullm.core.request import Emit
 from ullm.runner.base import Constraint, Runner, SamplingParams, Tokenizer
-from ullm.server.grammar import GrammarError, Grammars, StructuredKind, StructuredOutcome
+from ullm.server.grammar import GrammarError, Grammars, Structured, StructuredOutcome
 from ullm.server.schemas import (
     ApiError,
     AssistantMessage,
@@ -209,8 +209,8 @@ def create_app(
             )
         except ValueError as e:  # the schema checks every other field's range
             raise ApiError(400, "invalid_value", str(e), param="temperature") from None
-        kind = req.structured_kind
-        constraint = None if kind is None else await _constraint(req, kind)
+        structured = req.structured
+        constraint = None if structured is None else await _constraint(structured)
         try:
             stream = running().submit(
                 prompt,
@@ -233,18 +233,18 @@ def create_app(
             parser=None if specs is None else ToolCallParser(specs),
             count=metrics.tool_call,
             keepalive_s=config.reply_keepalive_s,
-            ended=None if kind is None else partial(metrics.structured, kind),
+            ended=None if structured is None else partial(metrics.structured, structured.kind),
         )
 
-    async def _constraint(req: ChatCompletionRequest, kind: StructuredKind) -> Constraint:
+    async def _constraint(structured: Structured) -> Constraint:
+        kind = structured.kind
         param = "tool_choice" if kind.startswith("tool") else "response_format"
-        spec = req.grammar
-        if grammars is None or spec is None:
+        if grammars is None:
             metrics.structured(kind, "refused")
             raise ApiError(400, "unsupported_value", "structured output needs a model", param=param)
         try:
             # Off the event loop: a large schema compiles for tens of milliseconds (0048).
-            return await anyio.to_thread.run_sync(grammars.compile, spec)
+            return await anyio.to_thread.run_sync(grammars.compile, structured.spec)
         except GrammarError as e:
             metrics.structured(kind, "refused")
             raise ApiError(400, "invalid_value", str(e), param=param) from None

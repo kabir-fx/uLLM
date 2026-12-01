@@ -24,7 +24,7 @@ from pydantic_core import PydanticCustomError
 
 from ullm.core.engine import MAX_CACHE_SALT
 from ullm.runner.base import TemplateMessage, TemplateToolCall
-from ullm.server.grammar import GrammarSpec, JsonSchema, StructuredKind, ToolCalls
+from ullm.server.grammar import JsonSchema, Structured, ToolCalls
 from ullm.server.tools import ToolSpecs, json_object
 
 # --- errors --------------------------------------------------------------------
@@ -523,30 +523,18 @@ class ChatCompletionRequest(BaseModel):
         }
 
     @property
-    def grammar(self) -> GrammarSpec | None:
+    def structured(self) -> Structured | None:
         """What structured output enforces; None when nothing is (0048)."""
         match self.response_format:
             case JsonObjectFormat():
-                return JsonSchema({"type": "object"})
+                return Structured("json_object", JsonSchema({"type": "object"}))
             case JsonSchemaFormat(json_schema=spec):
-                return JsonSchema(spec.json_schema)
-        if self.tool_choice == "required" or isinstance(self.tool_choice, NamedToolChoice):
-            tools = {t.function.name: t.function.parameters for t in self.tools}
-            only = self.tool_choice.function.name if self.tool_choice != "required" else None
-            return ToolCalls(tools, only)
-        return None
-
-    @property
-    def structured_kind(self) -> StructuredKind | None:
-        match self.response_format:
-            case JsonObjectFormat():
-                return "json_object"
-            case JsonSchemaFormat():
-                return "json_schema"
+                return Structured("json_schema", JsonSchema(spec.json_schema))
+        tools = {t.function.name: t.function.parameters for t in self.tools}
         if self.tool_choice == "required":
-            return "tool_required"
+            return Structured("tool_required", ToolCalls(tools))
         if isinstance(self.tool_choice, NamedToolChoice):
-            return "tool_named"
+            return Structured("tool_named", ToolCalls(tools, self.tool_choice.function.name))
         return None
 
     @property

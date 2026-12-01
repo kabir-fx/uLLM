@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from ullm.server.grammar import JsonSchema, ToolCalls
+from ullm.server.grammar import JsonSchema, Structured, ToolCalls
 from ullm.server.schemas import MAX_STOP_CHARS, ApiError, ChatCompletionRequest, Usage
 
 MODEL = "mlx-community/Qwen3-0.6B-bf16"
@@ -407,12 +407,12 @@ def test_a_request_without_structured_output_has_no_grammar() -> None:
         _parsed(tools=[WEATHER]),
         _parsed(tools=[WEATHER], tool_choice="none"),
     ):
-        assert (req.grammar, req.structured_kind) == (None, None)
+        assert req.structured is None
 
 
 def test_json_object_is_the_schema_of_any_object() -> None:
     req = _parsed(response_format={"type": "json_object"})
-    assert (req.grammar, req.structured_kind) == (JsonSchema({"type": "object"}), "json_object")
+    assert req.structured == Structured("json_object", JsonSchema({"type": "object"}))
 
 
 def test_json_schema_carries_the_clients_schema() -> None:
@@ -422,28 +422,30 @@ def test_json_schema_carries_the_clients_schema() -> None:
             "json_schema": {"name": "person", "schema": PERSON, "strict": True},
         }
     )
-    assert (req.grammar, req.structured_kind) == (JsonSchema(PERSON), "json_schema")
+    assert req.structured == Structured("json_schema", JsonSchema(PERSON))
 
 
 def test_json_schema_without_a_schema_allows_any_json() -> None:
     req = _parsed(response_format={"type": "json_schema", "json_schema": {"name": "any"}})
-    assert req.grammar == JsonSchema({})
+    assert req.structured == Structured("json_schema", JsonSchema({}))
 
 
 def test_json_with_tools_offered_only_under_none() -> None:
     req = _parsed(response_format={"type": "json_object"}, tools=[WEATHER], tool_choice="none")
-    assert req.grammar == JsonSchema({"type": "object"})
+    assert req.structured == Structured("json_object", JsonSchema({"type": "object"}))
 
 
 def test_required_allows_calls_of_every_offered_tool() -> None:
     req = _parsed(tools=[WEATHER, TIME], tool_choice="required")
-    assert req.grammar == ToolCalls(
-        {
-            "get_weather": {"type": "object", "required": ["city"]},
-            "get_time": {"type": "object", "properties": {"zone": {}}},
-        }
+    assert req.structured == Structured(
+        "tool_required",
+        ToolCalls(
+            {
+                "get_weather": {"type": "object", "required": ["city"]},
+                "get_time": {"type": "object", "properties": {"zone": {}}},
+            }
+        ),
     )
-    assert req.structured_kind == "tool_required"
     assert req.tool_specs is not None
 
 
@@ -451,9 +453,10 @@ def test_a_named_tool_allows_that_tool_once() -> None:
     req = _parsed(
         tools=[WEATHER, TIME], tool_choice={"type": "function", "function": {"name": "get_time"}}
     )
-    assert isinstance(req.grammar, ToolCalls)
-    assert req.grammar.only == "get_time"
-    assert req.structured_kind == "tool_named"
+    assert req.structured is not None
+    assert req.structured.kind == "tool_named"
+    assert isinstance(req.structured.spec, ToolCalls)
+    assert req.structured.spec.only == "get_time"
     assert [t["function"]["name"] for t in req.template_tools] == ["get_weather", "get_time"]
 
 
@@ -462,7 +465,8 @@ def test_a_named_tool_allows_that_tool_once() -> None:
 )
 def test_strict_tools_are_accepted_where_their_schema_is_enforced(choice: Any) -> None:
     req = _parsed(tools=[_tool("f", strict=True)], tool_choice=choice)
-    assert isinstance(req.grammar, ToolCalls)
+    assert req.structured is not None
+    assert isinstance(req.structured.spec, ToolCalls)
     assert "strict" not in req.template_tools[0]["function"]
 
 

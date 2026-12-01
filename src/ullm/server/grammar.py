@@ -47,6 +47,14 @@ class ToolCalls:
 GrammarSpec = JsonSchema | ToolCalls
 
 
+@dataclass(frozen=True, slots=True)
+class Structured:
+    """What a request asked to enforce, and how the metric names it."""
+
+    kind: StructuredKind
+    spec: GrammarSpec
+
+
 class GrammarError(Exception):
     """llguidance cannot compile the grammar: the client's request is at fault."""
 

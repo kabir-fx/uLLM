@@ -54,6 +54,10 @@ class Scheduler:
         rid = {r.seq: r.rid for r in self._running}
         return tuple(rid[seq] for seq in owners), states
 
+    def set_max_num_seqs(self, n: int) -> None:
+        """Binds at the next admission: running rows stay (decision 0052)."""
+        self._max_num_seqs = n
+
     def add(self, req: Request) -> None:
         self._waiting.append(req)
 

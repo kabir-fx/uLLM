@@ -1,6 +1,6 @@
 """Workloads B, shared prefix, and C, mixed (B2), from UltraChat, sized with uLLM's tokenizer.
 
-    uv run python -m bench.make_workload_bc    # writes b.json, c.json and b-session.json
+    uv run python -m bench.make_workload_bc    # writes b.json, c.json, b-session.json, b-multi.json
 
 B: every request has one system prompt of about 3,000 tokens, built from UltraChat answers,
 then a short UltraChat question of its own. C: short UltraChat questions, with one prompt of
@@ -8,7 +8,8 @@ about 8,000 tokens at ``LONG_AT``, built from whole UltraChat turns. Both read t
 in file order, from the same pinned revision as workload A, and use no dialogue twice.
 Decision 0041 has the reasons. ``b-session.json`` is B for benchmark sessions: B's system
 prompt with ``COUNT_B_SESSION`` questions drawn after C's, so b.json and c.json stay as
-M3-T8 recorded them (decision 0042).
+M3-T8 recorded them (decision 0042). ``b-multi.json`` is B over ``PREFIXES`` system prompts
+built as B's, drawn after everything else, for the routing benchmark (decision 0053).
 """
 
 import random
@@ -31,6 +32,8 @@ SEED = 0
 COUNT_B = 64
 COUNT_C = 48
 COUNT_B_SESSION = 256  # 10 blocks of 24 at concurrency 8, as workload A gives (decision 0042)
+COUNT_B_MULTI = 256  # as COUNT_B_SESSION
+PREFIXES = 8  # system prompts in b-multi.json, each in COUNT_B_MULTI / PREFIXES requests
 LONG_AT = 16  # after two waves at concurrency 8, so rows are decoding when it arrives
 SYSTEM_PROMPT = (3000, 3500)  # B's system prompt rendered alone
 SHORT_PROMPT = (20, 300)  # a question rendered alone
@@ -145,10 +148,27 @@ def build() -> dict[str, Workload]:
         )
         for i in range(COUNT_B_SESSION)
     ]
+
+    # Drawn last, so the three files above stay as M3-T8 and M3-T9 recorded them. A shuffled
+    # order, not a cycle: 8 prompts in turn over 2 round-robin replicas would pin each prompt
+    # to one replica (decision 0053).
+    systems = [_system_prompt(tokenizer, source) for _ in range(PREFIXES)]
+    order = [s for s in systems for _ in range(COUNT_B_MULTI // PREFIXES)]
+    rng.shuffle(order)
+    b_multi = [
+        _request(
+            tokenizer,
+            f"bm-{i:03d}",
+            [{"role": "system", "content": system}, {"role": "user", "content": next(questions)}],
+            rng,
+        )
+        for i, system in enumerate(order)
+    ]
     return {
         "b": _workload("B", b),
         "c": _workload("C", c),
         "b-session": _workload("B", b_session),
+        "b-multi": _workload("B", b_multi),
     }
 
 

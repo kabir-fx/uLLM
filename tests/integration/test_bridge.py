@@ -279,7 +279,7 @@ def test_set_limits_refuses_bad_values_and_changes_nothing(changes: dict[str, in
 
     async def main() -> None:
         engine = _start(runner, [])
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"max_num_seqs|max_in_flight"):
             engine.set_limits(**changes)
         assert engine.limits() == EngineLimits(16, 64)
         await engine.close()

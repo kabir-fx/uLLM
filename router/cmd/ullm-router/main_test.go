@@ -18,13 +18,14 @@ import (
 	"github.com/kabir-fx/uLLM/router/internal/proxy"
 	"github.com/kabir-fx/uLLM/router/internal/routing"
 	"github.com/kabir-fx/uLLM/router/internal/telemetry"
+	"go.opentelemetry.io/otel/trace/noop"
 )
 
 func handlerFor(t *testing.T, addrs ...string) (http.Handler, *routing.Pool) {
 	t.Helper()
 	pool := routing.NewPool(addrs, routing.DefaultBreaker)
 	m := metrics.New(pool)
-	return newHandler(pool, m, proxy.DefaultTimeouts, telemetry.Start(t.Context(), pool, http.DefaultClient, m)), pool
+	return newHandler(pool, m, proxy.DefaultTimeouts, noop.NewTracerProvider().Tracer(""), telemetry.Start(t.Context(), pool, http.DefaultClient, m)), pool
 }
 
 func do(h http.Handler, method, host, path string) *httptest.ResponseRecorder {
@@ -201,7 +202,7 @@ func TestAReplicaThatPassesHealthButFailsRequestsLosesItsTraffic(t *testing.T) {
 	go func() { health.Run(ctx, pool, 50*time.Millisecond, &http.Client{}); close(checked) }()
 	defer func() { stop(); <-checked }()
 	m := metrics.New(pool)
-	router := httptest.NewServer(newHandler(pool, m, proxy.DefaultTimeouts, telemetry.Start(ctx, pool, http.DefaultClient, m)))
+	router := httptest.NewServer(newHandler(pool, m, proxy.DefaultTimeouts, noop.NewTracerProvider().Tracer(""), telemetry.Start(ctx, pool, http.DefaultClient, m)))
 	defer router.Close()
 	for !pool.Replicas()[0].Healthy() || !pool.Replicas()[1].Healthy() {
 		time.Sleep(5 * time.Millisecond)
@@ -309,5 +310,20 @@ func TestTheTerminalMayCallTheRouterFromItsOrigin(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Header().Get("Access-Control-Allow-Origin") != "http://127.0.0.1:5173" || rec.Header().Get("Vary") != "Origin" {
 		t.Errorf("GET from the terminal: %v", rec.Header())
+	}
+}
+
+func TestTheOtlpEndpointIsAnHTTPCollectorBaseURL(t *testing.T) {
+	cfg, err := parse([]string{"--otlp-endpoint", "http://127.0.0.1:4318"}, io.Discard)
+	if err != nil || cfg.otlp != "http://127.0.0.1:4318" {
+		t.Fatalf("%+v, %v", cfg, err)
+	}
+	if cfg, _ := parse(nil, io.Discard); cfg.otlp != "" {
+		t.Errorf("tracing is on by default: %q", cfg.otlp)
+	}
+	for _, bad := range []string{"127.0.0.1:4318", "ftp://127.0.0.1:4318", "http://", "http://127.0.0.1:4318/v1/traces", "http://127.0.0.1:4318?x=1"} {
+		if _, err := parse([]string{"--otlp-endpoint", bad}, io.Discard); err == nil {
+			t.Errorf("%q: accepted", bad)
+		}
 	}
 }

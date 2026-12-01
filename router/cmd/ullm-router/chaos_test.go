@@ -28,6 +28,7 @@ import (
 	"github.com/kabir-fx/uLLM/router/internal/proxy"
 	"github.com/kabir-fx/uLLM/router/internal/routing"
 	"github.com/kabir-fx/uLLM/router/internal/telemetry"
+	"go.opentelemetry.io/otel/trace/noop"
 )
 
 const (
@@ -222,7 +223,7 @@ func TestChaosAReplicaKilledMidRun(t *testing.T) {
 	healthDone := make(chan struct{})
 	go func() { health.Run(ctx, pool, interval, &http.Client{}); close(healthDone) }()
 	defer func() { stopHealth(); <-healthDone }()
-	router := httptest.NewServer(newHandler(pool, m, proxy.DefaultTimeouts, telemetry.Start(ctx, pool, &http.Client{}, m)))
+	router := httptest.NewServer(newHandler(pool, m, proxy.DefaultTimeouts, noop.NewTracerProvider().Tracer(""), telemetry.Start(ctx, pool, &http.Client{}, m)))
 	defer router.Close()
 	waitFor(t, 2*interval, "every replica healthy", func() bool {
 		for _, r := range pool.Replicas() {

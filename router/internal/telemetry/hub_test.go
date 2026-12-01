@@ -235,7 +235,7 @@ func TestADecisionReachesTheNextRouterFrame(t *testing.T) {
 	r := h.join()
 	_ = queued(t, r)
 	b := pool.Replicas()[1]
-	h.decided(stamped{Decision{Rid: "q7", Replica: b, ByPrefix: true, Matched: 3, Retry: true}, h.start.Add(1500 * time.Microsecond)})
+	h.decided(stamped{Decision{Rid: "q7", Replica: b, Rule: routing.ByPrefix, Matched: 3, Retry: true}, h.start.Add(1500 * time.Microsecond)})
 	h.decided(stamped{Decision{Rid: "q8", Replica: b}, h.start.Add(2 * time.Millisecond)})
 	h.tick()
 	frames := queued(t, r)

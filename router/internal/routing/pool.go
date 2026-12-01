@@ -102,13 +102,22 @@ func (r *Replica) report(trial bool, o Outcome, b Breaker, now time.Time) {
 	}
 }
 
+// Rule is the rule that chose a lease's replica.
+type Rule int
+
+const (
+	ByLeastLoad Rule = iota
+	ByPrefix
+	Rules // the number of rules
+)
+
 // Lease is one attempt on Replica, open from Pick until Done.
 type Lease struct {
-	Replica  *Replica
-	ByPrefix bool // the prefix rule chose Replica
-	Matched  int  // with ByPrefix, the messages of the request its owner holds; else 0
-	trial    bool
-	pool     *Pool
+	Replica *Replica
+	Rule    Rule
+	Matched int // with ByPrefix, the messages of the request its owner holds; else 0
+	trial   bool
+	pool    *Pool
 }
 
 // Done ends the attempt with its outcome. Call it exactly once per lease.
@@ -180,22 +189,22 @@ func (p *Pool) Pick(tried []*Replica, prefix []uint64) (Lease, bool) {
 	i := slices.IndexFunc(open, func(c candidate) bool { return c.r == owner })
 	if i >= 0 && open[i].load < open[0].load+PrefixSlack {
 		if trial, ok := owner.admit(p.breaker, now); ok {
-			return p.lease(owner, trial, matched, prefix), true
+			return p.lease(owner, trial, ByPrefix, matched, prefix), true
 		}
 	}
 	for _, c := range open {
 		if trial, ok := c.r.admit(p.breaker, now); ok {
-			return p.lease(c.r, trial, 0, prefix), true
+			return p.lease(c.r, trial, ByLeastLoad, 0, prefix), true
 		}
 	}
 	return Lease{}, false
 }
 
 // lease leases r. matched is the length of the prefix that chose r, 0 when least load did.
-func (p *Pool) lease(r *Replica, trial bool, matched int, prefix []uint64) Lease {
+func (p *Pool) lease(r *Replica, trial bool, rule Rule, matched int, prefix []uint64) Lease {
 	r.inFlight.Add(1)
 	p.record(prefix, r)
-	return Lease{Replica: r, ByPrefix: matched > 0, Matched: matched, trial: trial, pool: p}
+	return Lease{Replica: r, Rule: rule, Matched: matched, trial: trial, pool: p}
 }
 
 // owner is the replica recorded for the longest prefix in the table and that prefix's

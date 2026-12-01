@@ -121,7 +121,7 @@ func TestADecisionReachesTheStream(t *testing.T) {
 	defer cancel()
 	a := newReplica(t, func(int) []string { return nil }, always)
 	f, body, pool := stream(t, ctx, a)
-	f.Decided(Decision{Rid: "q0", Replica: pool.Replicas()[0], ByPrefix: true, Matched: 2})
+	f.Decided(Decision{Rid: "q0", Replica: pool.Replicas()[0], Rule: routing.ByPrefix, Matched: 2})
 	until(t, body, func(w wire) bool {
 		for _, e := range w.Events {
 			if strings.Contains(string(e), `"rid":"q0"`) {

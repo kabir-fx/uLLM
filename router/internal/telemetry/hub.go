@@ -16,13 +16,16 @@ const RouterTag = "router"
 
 const readerQueue = 64
 
+// kinds names each rule as C2's router.decision does.
+var kinds = [routing.Rules]string{routing.ByLeastLoad: "least_load", routing.ByPrefix: "prefix"}
+
 // Decision is one pick, as Decided records it.
 type Decision struct {
-	Rid      string // the router's id for the request, the same on every attempt
-	Replica  *routing.Replica
-	ByPrefix bool
-	Matched  int  // messages matched by the prefix rule; 0 for least load
-	Retry    bool // not the request's first attempt
+	Rid     string // the router's id for the request, the same on every attempt
+	Replica *routing.Replica
+	Rule    routing.Rule
+	Matched int  // messages matched by the prefix rule; 0 for least load
+	Retry   bool // not the request's first attempt
 }
 
 type stamped struct {
@@ -167,11 +170,7 @@ func (h *hub) upstream(tag string, f frame) {
 }
 
 func (h *hub) decided(d stamped) {
-	kind := "least_load"
-	if d.ByPrefix {
-		kind = "prefix"
-	}
-	e, _ := json.Marshal(decisionEvent{"router.decision", ms(d.at.Sub(h.start)), d.Rid, d.Replica.Addr, kind, d.Matched, d.Retry})
+	e, _ := json.Marshal(decisionEvent{"router.decision", ms(d.at.Sub(h.start)), d.Rid, d.Replica.Addr, kinds[d.Rule], d.Matched, d.Retry})
 	h.pending = append(h.pending, e)
 }
 

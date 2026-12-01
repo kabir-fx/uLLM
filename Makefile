@@ -258,6 +258,16 @@ bench-m3-rest: models ## M3-T9 after the committed B and C sessions: the mlx-lm 
 	{ test ! -e $$tmp/c-c8-mlx || $(UV) python -m bench.stall $$tmp/c-c8-mlx; } && \
 	mv $$tmp/* $(M3)/
 
+.PHONY: bench-d
+bench-d: models ## M6-T4: replay workload D with the prefix cache on and off into bench/results/m6/d, then turns.md (decision 0050), on an idle Mac on AC power from a clean tree
+	test ! -e bench/results/m6/d || { echo "bench/results/m6/d exists"; exit 2; }
+	# Outside the tree until it ends, so its untracked results do not mark the tree dirty.
+	tmp=$$(mktemp -d) && \
+	$(UV) python -m bench.session bench/groups/m6-d.json --workload bench/workloads/d.json \
+		--settle 600 --out $$tmp/d && \
+	$(UV) python -m bench.turns $$tmp/d && \
+	mv $$tmp/d bench/results/m6/d
+
 .PHONY: readme
 readme: ## Regenerate the README's benchmark and quantization tables from committed results (decisions 0030, 0040)
 	$(UV) python -m bench.readme

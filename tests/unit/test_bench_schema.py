@@ -217,3 +217,25 @@ def test_a_trace_out_of_arrival_order_is_refused() -> None:
                 ],
             }
         )
+
+
+def test_the_workload_d_group_replays_the_trace_with_the_cache_on_against_it_off() -> None:
+    root = Path(__file__).parents[2]
+    group = _m3("m6-d")
+    assert group.pace == "recorded"
+    assert group.servers == "per_chunk"  # every block starts with a cold cache
+    assert group.in_order is not None
+    assert group.in_order.warmup_workload == "bench/workloads/a.json"
+    assert group.baseline.name == "ullm-cache-off"
+    assert "--prefix-cache off" in group.baseline.launch
+    [on] = group.engines
+    assert on.name == "ullm-cache-on"
+    assert "--prefix-cache on" in on.launch
+    for ullm in (group.baseline, on):
+        assert "--max-num-seqs 16" in ullm.launch
+        assert ULLM_RECORD in ullm.launch
+    workload = load_any(root / "bench/workloads/d.json")
+    assert isinstance(workload, TraceWorkload)
+    warmup = load_workload(root / group.in_order.warmup_workload).requests
+    names = [s.name for s in group.servers_in_order]
+    in_order(workload.requests, warmup[: group.warmup_per_chunk], names, group.in_order.blocks)

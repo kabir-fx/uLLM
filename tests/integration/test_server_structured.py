@@ -302,3 +302,32 @@ def test_a_clients_x_guidance_changes_nothing(http: TestClient, guidance: dict[s
         "function": {"name": "f", "parameters": unimplemented | {"properties": {}}},
     }
     assert _error(http, tools=[tool], tool_choice="required")[:2] == (400, "invalid_value")
+
+
+def test_a_streamed_reply_is_counted_too() -> None:
+    with (
+        _client(GRAMMARS) as http,
+        http.stream(
+            "POST",
+            "/v1/chat/completions",
+            json=body(0, stream=True, response_format=_schema_format(FLAG)),
+        ) as response,
+    ):
+        assert [line for line in response.iter_lines() if line == "data: [DONE]"]
+        assert _structured(http)[("json_schema", "ok")] == 1
+    app = create_app(
+        FakeRunner(INFO, NO_LATENCY),
+        _ByteTokenizer(),
+        ServeConfig(served_model=SERVED),
+        grammars=_FailingGrammars(LLTokenizer(TokenizerWrapper(_Vocabulary()))),
+    )
+    with (
+        TestClient(app, base_url="http://127.0.0.1") as http,
+        http.stream(
+            "POST",
+            "/v1/chat/completions",
+            json=body(0, stream=True, response_format={"type": "json_object"}),
+        ) as response,
+    ):
+        assert any("engine_unavailable" in line for line in response.iter_lines())
+        assert _structured(http)[("json_object", "failed")] == 1

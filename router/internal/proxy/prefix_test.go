@@ -100,6 +100,10 @@ func TestTheSecondTurnGoesToTheFirstTurnsReplica(t *testing.T) {
 		rt.value(t, `ullm_router_routing_decisions_total{kind="least-load"}`) != 1 {
 		t.Fatal("want one prefix decision and one least-load decision")
 	}
+	got := rt.decisions.all()
+	if len(got) != 2 || got[0].ByPrefix || got[0].Matched != 0 || !got[1].ByPrefix || got[1].Matched != 2 {
+		t.Fatalf("reported %+v, want least load, then the prefix rule matching turn 1's 2 messages", got)
+	}
 }
 
 func TestWhenTheOwnerFailsTheRetryGoesElsewhereAndTheKeysMoveThere(t *testing.T) {

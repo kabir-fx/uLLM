@@ -476,6 +476,49 @@
       "title": "RouterDecision",
       "type": "object"
     },
+    "RouterReplica": {
+      "additionalProperties": false,
+      "description": "A replica as the router sees it, sent when a value changes (from M5, decision 0050).",
+      "properties": {
+        "breaker": {
+          "enum": [
+            "closed",
+            "half_open",
+            "open"
+          ],
+          "type": "string"
+        },
+        "healthy": {
+          "type": "boolean"
+        },
+        "in_flight": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "replica": {
+          "type": "string"
+        },
+        "t": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "type": {
+          "const": "router.replica",
+          "default": "router.replica",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "t",
+        "replica",
+        "healthy",
+        "in_flight",
+        "breaker"
+      ],
+      "title": "RouterReplica",
+      "type": "object"
+    },
     "Step": {
       "additionalProperties": false,
       "description": "One engine step. ``t`` is its end, after ``mx.eval``; it started at ``t - ms``.",
@@ -626,6 +669,7 @@
             "req.first_token": "#/$defs/ReqFirstToken",
             "req.preempted": "#/$defs/ReqPreempted",
             "router.decision": "#/$defs/RouterDecision",
+            "router.replica": "#/$defs/RouterReplica",
             "step": "#/$defs/Step"
           },
           "propertyName": "type"
@@ -660,6 +704,9 @@
           },
           {
             "$ref": "#/$defs/RouterDecision"
+          },
+          {
+            "$ref": "#/$defs/RouterReplica"
           }
         ]
       },

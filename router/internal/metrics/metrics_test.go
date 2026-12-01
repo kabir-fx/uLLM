@@ -30,6 +30,7 @@ func TestRenderWritesEveryCounterAndGauge(t *testing.T) {
 	m.Retried()
 	m.UpstreamError(b)
 	m.NoReplica()
+	m.TelemetryDropped(5)
 
 	var out strings.Builder
 	m.Render(&out)
@@ -51,6 +52,9 @@ ullm_router_upstream_errors_total{replica="127.0.0.1:8002"} 1
 # HELP ullm_router_no_replica_total Requests refused because no healthy replica was left to try.
 # TYPE ullm_router_no_replica_total counter
 ullm_router_no_replica_total 1
+# HELP ullm_router_telemetry_dropped_total Telemetry events the fan-in dropped: decisions on a full queue, and the events of frames a slow reader lost.
+# TYPE ullm_router_telemetry_dropped_total counter
+ullm_router_telemetry_dropped_total 5
 # HELP ullm_router_replica_healthy 1 while the health checks route to the replica, else 0.
 # TYPE ullm_router_replica_healthy gauge
 ullm_router_replica_healthy{replica="127.0.0.1:8001"} 1

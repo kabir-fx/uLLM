@@ -1,7 +1,7 @@
-import { useState } from "react";
 import type { Mode } from "../config";
-import type { TelemetryStore } from "../store";
+import type { FleetStore } from "../fleet";
 import { Feed } from "./Feed";
+import { Replicas, Routing } from "./Fleet";
 import { Header } from "./Header";
 import { KvGrid } from "./KvGrid";
 import { Launcher } from "./Launcher";
@@ -13,18 +13,22 @@ import { Ticker } from "./Ticker";
 import { useStore } from "./useStore";
 
 /** Live mode has the launcher and the playground; replay mode has the replay panel (decision 0026). */
-export function App({ store, mode = null }: { store: TelemetryStore; mode?: Mode | null }) {
-  useStore(store);
-  const [selected, setSelected] = useState<string | null>(null);
+export function App({ store: fleet, mode = null }: { store: FleetStore; mode?: Mode | null }) {
+  useStore(fleet);
+  const store = fleet.engine();
+  const picked = fleet.picked();
+  const pick = (rid: string | null) => fleet.pick(rid);
   return (
-    <div className={mode ? "shell with-side" : "shell"}>
+    <div className={["shell", mode && "with-side", fleet.routed && "routed"].filter(Boolean).join(" ")}>
       <Header store={store} mode={mode} />
       <Ticker store={store} />
+      {fleet.routed && <Replicas fleet={fleet} />}
+      {fleet.routed && <Routing fleet={fleet} />}
       <StepChart store={store} />
       <BatchStrip store={store} />
-      <KvGrid store={store} selected={selected} onSelect={setSelected} />
+      <KvGrid store={store} selected={picked} onSelect={pick} />
       <Feed store={store} />
-      <RequestsTable store={store} selected={selected} onSelect={setSelected} />
+      <RequestsTable store={store} selected={picked} onSelect={pick} />
       {mode && (
         <aside className="side">
           {mode.kind === "live" ? (

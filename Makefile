@@ -285,8 +285,9 @@ bench-smoke: models ## Short benchmark run, for before/after numbers in a pull r
 sim: ## Run the real engine on FakeRunner with fake clients, then check the trace (no model)
 	$(UV) ullm sim
 
-up: ## Router plus replicas
-	$(call todo,M5-T4)
+UP_SERVE ?= --fake
+up: ## Three replicas (UP_SERVE, default --fake), the router, the launcher and the terminal; prints the URL (decision 0050)
+	UP_SERVE="$(UP_SERVE)" scripts/up.sh
 
 verify: ## Reproduce the claims marked verify in docs/CLAIMS.md on any Apple Silicon Mac (decision 0030)
 	@[ "$$(uname -sm)" = "Darwin arm64" ] || { echo "make verify: needs an Apple Silicon Mac" >&2; exit 2; }

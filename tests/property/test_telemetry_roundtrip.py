@@ -94,6 +94,14 @@ decision = st.builds(
     matched_messages=count,
     retry=st.booleans(),
 )
+replica_state = st.builds(
+    ev.RouterReplica,
+    t=ms,
+    replica=ident,
+    healthy=st.booleans(),
+    in_flight=count,
+    breaker=st.sampled_from(["closed", "half_open", "open"]),
+)
 event = st.one_of(
     hello,
     arrived,
@@ -105,6 +113,7 @@ event = st.one_of(
     step,
     kv_snapshot(),
     decision,
+    replica_state,
 )
 frame = st.builds(
     ev.Frame, replica=ident, seq=count, t=ms, dropped=count, events=st.lists(event, max_size=12)

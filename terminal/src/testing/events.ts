@@ -1,4 +1,4 @@
-import type { Frame, Hello, Step } from "../contracts/telemetry";
+import type { Frame, Hello, RouterDecision, RouterReplica, Step } from "../contracts/telemetry";
 
 export type Event = Frame["events"][number];
 
@@ -79,4 +79,17 @@ export function snapshot(t: number, owners: string[], states: number[]): Event {
     owners,
     states: btoa(String.fromCharCode(...states)),
   };
+}
+
+/** A frame from `replica`, as the router's stream tags it (decision 0050). */
+export function tagged(replica: string, seq: number, events: Event[], dropped = 0): Frame {
+  return { v: 1, replica, seq, t: Math.max(0, ...events.map((e) => e.t)), dropped, events };
+}
+
+export function replicaState(t: number, replica: string, over: Partial<RouterReplica> = {}): RouterReplica {
+  return { type: "router.replica", t, replica, healthy: true, in_flight: 0, breaker: "closed", ...over };
+}
+
+export function decision(t: number, rid: string, replica: string, over: Partial<RouterDecision> = {}): RouterDecision {
+  return { type: "router.decision", t, rid, replica, kind: "least_load", matched_messages: 0, retry: false, ...over };
 }

@@ -39,6 +39,7 @@ ALLOWED_STRING_FIELDS = {
     "Step": {"type", "kind", "rids"},
     "KvSnapshot": {"type", "owners", "states"},
     "RouterDecision": {"type", "rid", "replica", "kind"},
+    "RouterReplica": {"type", "replica", "breaker"},
 }
 
 

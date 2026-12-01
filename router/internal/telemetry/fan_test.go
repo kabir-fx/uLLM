@@ -61,7 +61,7 @@ func stream(t *testing.T, ctx context.Context, reps ...*replica) (*Fan, *bufio.R
 	for _, r := range reps {
 		addrs = append(addrs, addr(r.Server))
 	}
-	pool := routing.NewPool(addrs, routing.DefaultBreaker)
+	pool := routing.NewPool(addrs, routing.DefaultBreaker, routing.PrefixAware)
 	f := Start(ctx, pool, http.DefaultClient, metrics.New(pool))
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
@@ -195,7 +195,7 @@ func TestTheEndOfCtxEndsOpenStreams(t *testing.T) {
 func TestAQuietStreamSendsAKeepalive(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	pool := routing.NewPool(nil, routing.DefaultBreaker)
+	pool := routing.NewPool(nil, routing.DefaultBreaker, routing.PrefixAware)
 	f := Start(ctx, pool, http.DefaultClient, metrics.New(pool))
 	f.keepalive = 50 * time.Millisecond
 	srv := httptest.NewServer(f)

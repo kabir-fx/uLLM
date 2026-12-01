@@ -17,7 +17,7 @@ const RouterTag = "router"
 const readerQueue = 64
 
 // kinds names each rule as C2's router.decision does.
-var kinds = [routing.Rules]string{routing.ByLeastLoad: "least_load", routing.ByPrefix: "prefix"}
+var kinds = [routing.Rules]string{routing.ByLeastLoad: "least_load", routing.ByPrefix: "prefix", routing.ByRoundRobin: "round_robin"}
 
 // Decision is one pick, as Decided records it.
 type Decision struct {

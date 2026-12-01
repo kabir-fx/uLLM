@@ -13,7 +13,7 @@ import (
 // ContentType is the Prometheus text exposition format 0.0.4.
 const ContentType = "text/plain; version=0.0.4; charset=utf-8"
 
-var ruleNames = [routing.Rules]string{routing.ByLeastLoad: "least-load", routing.ByPrefix: "prefix"}
+var ruleNames = [routing.Rules]string{routing.ByLeastLoad: "least-load", routing.ByPrefix: "prefix", routing.ByRoundRobin: "round-robin"}
 
 type perReplica struct {
 	requests, upstreamErrors atomic.Uint64

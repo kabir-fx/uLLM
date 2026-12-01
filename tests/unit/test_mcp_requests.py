@@ -111,3 +111,12 @@ def test_each_replicas_newest_hello_is_kept() -> None:
     r.fold(frame("b", 0, hello(replica="r2")))
     r.fold(frame("a", 2, hello(2)))
     assert r.hellos() == {"a": hello(2), "b": hello(replica="r2")}
+
+
+def test_a_limits_event_updates_the_kept_hello() -> None:
+    r = Requests()
+    raised = LIMITS.model_copy(update={"max_num_seqs": 8})
+    r.fold(frame("a", 1, ev.LimitsChanged(t=1, limits=raised)))  # before any hello: ignored
+    assert r.hellos() == {}
+    r.fold(frame("a", 2, hello(), ev.LimitsChanged(t=2, limits=raised)))
+    assert r.hellos()["a"].limits == raised

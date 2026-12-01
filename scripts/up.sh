@@ -15,17 +15,16 @@ fi
 
 uv sync --locked --quiet
 bin=$(mktemp -d)
-(cd router && go build -o "$bin/ullm-router" ./cmd/ullm-router)
-
 pids=()
 stop() {
   trap - EXIT INT TERM
-  kill "${pids[@]}" 2>/dev/null || true
+  kill ${pids[@]+"${pids[@]}"} 2>/dev/null || true
   wait 2>/dev/null || true
   rm -rf "$bin"
 }
 trap stop EXIT
 trap 'exit 130' INT TERM
+(cd router && go build -o "$bin/ullm-router" ./cmd/ullm-router)
 
 for port in 8001 8002 8003; do
   .venv/bin/ullm serve --port "$port" "${serve[@]}" &
@@ -39,13 +38,18 @@ pids+=($!)
 pids+=($!)
 
 # The router answers /health at once; each replica is up once its own /health passes.
+up=
 for _ in $(seq 600); do
   if curl -fs http://127.0.0.1:8000/health | grep -qv '"healthy":false'; then
+    up=1
     break
   fi
   sleep 0.2
 done
 echo
+if [ -z "$up" ]; then
+  echo "make up: a replica is still down after 120 s; see http://127.0.0.1:8000/health" >&2
+fi
 echo "make up: open http://127.0.0.1:5173/?live=http://127.0.0.1:8000/telemetry/stream"
 echo "make up: Ctrl-C stops everything"
 

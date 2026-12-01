@@ -54,6 +54,14 @@ MODELS: Final[dict[str, ModelSpec]] = {
             3.46,
             "headline benchmark tables (M7-T1)",
         ),
+        ModelSpec(
+            "qwen3-8b-4bit",
+            "mlx-community/Qwen3-8B-4bit",
+            "545dc4251c05440727734bcd94334791f6ab0192",
+            "4bit",
+            4.62,
+            "drives the agent sessions recorded for workload D, on mlx_lm.server (decision 0050)",
+        ),
     )
 }
 

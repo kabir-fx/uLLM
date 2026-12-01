@@ -224,7 +224,6 @@ func TestChaosAReplicaKilledMidRun(t *testing.T) {
 	defer func() { stopHealth(); <-healthDone }()
 	router := httptest.NewServer(newHandler(pool, m, proxy.DefaultTimeouts, telemetry.Start(ctx, pool, &http.Client{}, m)))
 	defer router.Close()
-	victim := pool.Replicas()[1]
 	waitFor(t, 2*interval, "every replica healthy", func() bool {
 		for _, r := range pool.Replicas() {
 			if !r.Healthy() {
@@ -253,10 +252,26 @@ func TestChaosAReplicaKilledMidRun(t *testing.T) {
 		})
 	}
 
-	waitFor(t, 30*time.Second, "the victim streaming several replies", func() bool { return streams.of(victim.Addr) >= 3 })
+	// Concurrent picks can give one replica five of the twelve streams (Pick's counts are an
+	// estimate), and cutting five opens a breaker before the burst can reach it. The victim is
+	// the replica with the fewest streams, at most four.
+	vi := -1
+	waitFor(t, 30*time.Second, "every client streaming, several on each replica", func() bool {
+		total, fewest := 0, 0
+		vi = -1
+		for i, r := range pool.Replicas() {
+			n := streams.of(r.Addr)
+			total += n
+			if vi < 0 || n < fewest {
+				vi, fewest = i, n
+			}
+		}
+		return total == clients && fewest >= 3
+	})
+	victim := pool.Replicas()[vi]
 	retriesBefore := series(t, m, "ullm_router_retries_total")
 	killed := time.Now()
-	engines[1].kill()
+	engines[vi].kill()
 
 	// Fresh requests while the router still holds the victim healthy: its cut replies left it
 	// the least loaded, so those its breaker admits go to it, and each must be retried elsewhere.
@@ -314,7 +329,7 @@ func TestChaosAReplicaKilledMidRun(t *testing.T) {
 	t.Logf("%d replies cut, %d retries", cut, series(t, m, "ullm_router_retries_total")-retriesBefore)
 
 	// Started again on its port, the victim is back within two checks and serves again.
-	engines[1] = startEngine(t, victim.Addr)
+	engines[vi] = startEngine(t, victim.Addr)
 	waitFor(t, 2*interval, "the victim healthy again", victim.Healthy)
 	served := map[string]int{}
 	for range len(addrs) {

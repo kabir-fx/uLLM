@@ -111,3 +111,40 @@ The reader for 8002 loses its connection and connects again after 1 s. The new c
 </details>
 
 ## Result
+
+DONE at `77cfa28`. `make ci` passed at `77cfa28`. The chaos test passed, and the eval gate scored 20 of 20.
+
+- The verifier said VERIFIED at `77cfa28` for 9 claims. It ran `make up` and the router binary in front of `ullm serve --fake` replicas and stub replicas:
+  - 13 frames from the merged stream all passed `Frame.model_validate_json`. Every tag's `seq` ran from 0 with no gap. Every replica's first frame was its `hello`.
+  - Turn 2 of 4 of 4 conversations went by `prefix` with 2 matched messages. A refused first replica gave two decisions with one `rid`, the second with `retry` true.
+  - A killed replica showed `healthy: false` 4.9 s after the kill. Restarted, it showed `healthy: true` and a new `hello` on the same stream.
+  - Stubs that sent `"events": null`, no `events`, or an endless `data:` line were cut 27 times each in 25 s. The stream stayed open, and the router's memory grew by 256 KB.
+  - In the browser, the replicas and routing panels showed. A replica click moved the engine panels. A picked request did not follow a switch to another replica.
+  - With the proxy's `Decided` call removed, the decision check failed.
+- The first verifier at `136650f` hung while driving the browser and gave no verdict. Its logs are not counted.
+- The review said NOT READY at `136650f`:
+  - The stream test failed whenever a replica listened on 8001. It now uses an address that refuses connections.
+  - 0050 and this brief said only a lost `hello` is repaired. They now name the snapshot and the router's replica state as well.
+- Fixed from the optional findings: a frame with no `events` list ends its connection. So does a frame over 4 MiB in total. The 30 s gap has tests. A picked request stays on its replica. `up.sh` removes its build directory when the build fails and warns when a replica stays down. One aria fix, and one metric help text fix.
+- `make ci` then failed the chaos test 3 times in 20. Concurrent picks gave the fixed victim 5 of 12 streams, and 5 cuts opened its breaker before the burst. The victim is now the replica with the fewest streams. The assertions are the same. It passed 15 of 15 and then 12 of 12.
+- A scoped re-check said READY at `77cfa28`: all 9 fixes hold, and each new test fails under its mutation.
+
+Changes against the plan:
+
+- `FleetStore` holds the picked request with its replica (`pick`, `picked`).
+- `upstreamGap` is a variable that tests shorten, passed to each reader at `Start`.
+
+Not proven:
+
+- The repair of a lost `hello`, snapshot or replica state over a real slow reader. Unit tests cover it, but the verifier dropped no frames.
+- The header changing with the selected replica. Every replica says `r1`, so it reads the same.
+- The CORS origin `http://localhost:5173`. Only `127.0.0.1:5173` was exercised.
+- Behaviour with the real MLX engine.
+
+Agent runs: 7 (2 design, 2 review, 2 verifier, 1 re-check).
+
+Read these yourself:
+
+- `router/internal/telemetry/hub.go:224`: `send`, the drop-oldest policy and what a dropped frame marks for repair.
+- `router/internal/proxy/proxy.go:88`: one `rid` per request, shared by its retries.
+- `router/cmd/ullm-router/chaos_test.go:256`: the victim choice, which must not weaken what the test proves.

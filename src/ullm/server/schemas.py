@@ -26,6 +26,7 @@ from ullm.core.engine import MAX_CACHE_SALT
 from ullm.runner.base import TemplateMessage, TemplateToolCall
 from ullm.server.grammar import JsonSchema, Structured, ToolCalls
 from ullm.server.tools import ToolSpecs, json_object
+from ullm.telemetry.events import MAX_OWNERS
 
 # --- errors --------------------------------------------------------------------
 
@@ -51,6 +52,15 @@ _ERROR_TYPE_BY_STATUS: Final[dict[int, ErrorType]] = {
     429: "rate_limit_error",
     503: "server_error",
 }
+
+
+class LimitsUpdate(BaseModel):
+    """``POST /admin/limits``: either limit or both (decision 0052)."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    max_num_seqs: Annotated[int, Field(ge=1, le=MAX_OWNERS)] | None = None
+    max_in_flight: Annotated[int, Field(ge=1)] | None = None
 
 
 class ErrorBody(BaseModel):

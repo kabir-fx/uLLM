@@ -439,3 +439,64 @@ def test_each_unknown_field_is_logged_once(
     assert len(logged) == 2
     assert any("metadata" in m for m in logged)
     assert any("user" in m for m in logged)
+
+
+# --- /admin/limits (decision 0052) ------------------------------------------------
+
+
+def test_admin_limits_reads_the_engines_limits(http: TestClient) -> None:
+    response = http.get("/admin/limits")
+    assert response.status_code == 200
+    assert response.json() == {"max_num_seqs": 16, "max_in_flight": 64}
+
+
+def test_admin_limits_sets_either_limit_and_returns_both(server: Server, http: TestClient) -> None:
+    response = http.post("/admin/limits", json={"max_num_seqs": 2})
+    assert response.json() == {"max_num_seqs": 2, "max_in_flight": 64}
+    response = http.post("/admin/limits", json={"max_in_flight": 5})
+    assert response.json() == {"max_num_seqs": 2, "max_in_flight": 5}
+    assert http.get("/admin/limits").json() == {"max_num_seqs": 2, "max_in_flight": 5}
+    http.post("/v1/chat/completions", json=body())  # the engine drains its tickets to run it
+    changed = [e for e in server.events if isinstance(e, ev.LimitsChanged)]
+    assert [c.limits.max_num_seqs for c in changed] == [2]
+
+
+@pytest.mark.parametrize(
+    ("payload", "param"),
+    [
+        ({}, None),
+        ({"max_num_seqs": 0}, "max_num_seqs"),
+        ({"max_num_seqs": ev.MAX_OWNERS + 1}, "max_num_seqs"),
+        ({"max_num_seqs": "2"}, "max_num_seqs"),
+        ({"max_num_seqs": 2.0}, "max_num_seqs"),
+        ({"max_num_seqs": True}, "max_num_seqs"),
+        ({"max_in_flight": 0}, "max_in_flight"),
+        ({"max_num_seqs": 2, "max_in_flight": -1}, "max_in_flight"),
+        ({"policy": "fcfs"}, "policy"),
+        ([1], None),
+    ],
+    ids=repr,
+)
+def test_admin_limits_refuses_a_bad_body_and_changes_nothing(
+    http: TestClient, payload: Any, param: str | None
+) -> None:
+    response = http.post("/admin/limits", json=payload)
+    status, code, got_param = error_of(response)
+    assert (status, code) == (400, "invalid_value")
+    if param is not None:
+        assert got_param == param
+    assert http.get("/admin/limits").json() == {"max_num_seqs": 16, "max_in_flight": 64}
+
+
+def test_admin_limits_refuses_a_body_that_is_not_json(http: TestClient) -> None:
+    response = http.post(
+        "/admin/limits", content=b'{"max_num_seqs": 1}', headers={"content-type": "text/plain"}
+    )
+    assert response.status_code == 400
+    assert http.get("/admin/limits").json()["max_num_seqs"] == 16
+
+
+def test_admin_limits_refuses_another_host(http: TestClient) -> None:
+    response = http.post("/admin/limits", json={"max_num_seqs": 1}, headers={"host": "evil.test"})
+    assert response.status_code == 400
+    assert http.get("/admin/limits").json()["max_num_seqs"] == 16

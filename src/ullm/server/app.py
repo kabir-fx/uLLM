@@ -41,6 +41,7 @@ from ullm.server.schemas import (
     Delta,
     FinishReason,
     FunctionCalled,
+    LimitsUpdate,
     ModelCard,
     ModelList,
     ToolCallDelta,
@@ -57,6 +58,7 @@ _log = logging.getLogger(__name__)
 RETRY_AFTER_S = 1
 # Room in a request body for everything but the messages: model, stop strings, options.
 BODY_SLACK_BYTES = 64 * 1024
+ADMIN_BODY_BYTES = 1024
 MAX_LOGGED_FIELDS = 32  # unknown field names logged per process; client-chosen, so bounded
 LOCAL_HOSTS = ("127.0.0.1", "localhost")  # a DNS-rebound page arrives under its own name
 # Docker Desktop reaches the Mac's 127.0.0.1 under this name, and Prometheus cannot override
@@ -169,11 +171,28 @@ def create_app(
             body = metrics.render(waiting=load.waiting, running=load.running, kv=load.kv)
             return Response(body, media_type=CONTENT_TYPE_LATEST)
 
+    @app.get("/admin/limits")
+    async def admin_limits() -> Response:
+        return JSONResponse(asdict(running().limits()))
+
+    @app.post("/admin/limits")
+    async def set_admin_limits(request: Request) -> Response:
+        _require_json(request)
+        try:
+            update = LimitsUpdate.model_validate_json(await _read_body(request, ADMIN_BODY_BYTES))
+            limits = running().set_limits(
+                max_num_seqs=update.max_num_seqs, max_in_flight=update.max_in_flight
+            )
+        except ValidationError as e:
+            raise ApiError.from_validation(e) from None
+        except ValueError as e:
+            raise ApiError(400, "invalid_value", str(e)) from None
+        _log.info("admission limits set to %s", limits)
+        return JSONResponse(asdict(limits))
+
     @app.post("/v1/chat/completions")
     async def chat_completions(request: Request) -> Response:
-        # A page on any origin may POST text/plain with no CORS preflight; JSON needs one.
-        if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
-            raise ApiError(400, "invalid_value", "content-type must be application/json")
+        _require_json(request)
         try:
             req = ChatCompletionRequest.model_validate_json(await _read_body(request, max_body))
         except ValidationError as e:
@@ -265,6 +284,12 @@ def _json_cost(token: bytes) -> int:
     # and a multi-byte character costs at most 3 a byte. A client may spell any character as
     # a 6-byte escape; that is not covered.
     return sum(len(json.dumps(chr(b))) - 2 if b < 0x80 else 3 for b in token)
+
+
+def _require_json(request: Request) -> None:
+    # A page on any origin may POST text/plain with no CORS preflight; JSON needs one.
+    if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
+        raise ApiError(400, "invalid_value", "content-type must be application/json")
 
 
 async def _read_body(request: Request, limit: int) -> bytes:

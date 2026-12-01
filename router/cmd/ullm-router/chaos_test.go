@@ -46,9 +46,9 @@ type engine struct {
 	log  *os.File
 }
 
-// startEngine runs `ullm serve --fake` in its own process group, so a kill reaches the
-// server and not only `uv`, and waits until it answers /health.
-func startEngine(t *testing.T, addr string) *engine {
+// startEngine runs `ullm serve --fake` with flags in its own process group, so a kill
+// reaches the server and not only `uv`, and waits until it answers /health.
+func startEngine(t *testing.T, addr string, flags ...string) *engine {
 	t.Helper()
 	root, err := filepath.Abs("../../..")
 	if err != nil {
@@ -59,7 +59,7 @@ func startEngine(t *testing.T, addr string) *engine {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command("uv", "run", "--locked", "ullm", "serve", "--fake", "--port", port, "--telemetry", "off")
+	cmd := exec.Command("uv", append([]string{"run", "--locked", "ullm", "serve", "--fake", "--port", port, "--telemetry", "off"}, flags...)...)
 	cmd.Dir = root
 	cmd.Stdout, cmd.Stderr = log, log
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -78,6 +78,24 @@ func startEngine(t *testing.T, addr string) *engine {
 		time.Sleep(50 * time.Millisecond)
 	}
 	return e
+}
+
+// stop interrupts the server once and waits for it to exit. The signal goes to uv alone,
+// which forwards it: sent to the group as well, the server gets two and may exit 130.
+func (e *engine) stop() {
+	_ = e.cmd.Process.Signal(syscall.SIGINT)
+	exited := make(chan error, 1)
+	go func() { exited <- e.cmd.Wait() }()
+	select {
+	case err := <-exited:
+		if err != nil {
+			out, _ := os.ReadFile(e.log.Name())
+			e.t.Fatalf("replica %s exited with %v:\n%s", e.addr, err, out)
+		}
+	case <-time.After(20 * time.Second):
+		e.kill()
+		e.t.Fatalf("replica %s did not stop on SIGINT", e.addr)
+	}
 }
 
 func (e *engine) kill() {

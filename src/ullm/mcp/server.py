@@ -9,7 +9,7 @@ import json
 import logging
 import math
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any, Final
@@ -147,6 +147,9 @@ class _Fleet:
             raise ToolError(f"{url} answered {response.status_code}: {response.text[:200]}")
         return response.json() if "json" in response.headers.get("content-type", "") else None
 
+    def stream(self, url: str) -> AbstractAsyncContextManager[httpx2.Response]:
+        return self._http.stream("GET", url, timeout=None)
+
     async def text(self, url: str) -> str:
         try:
             response = await self._http.get(url, timeout=TIMEOUT_S)
@@ -182,20 +185,22 @@ class _Fleet:
         return router, [self.url] if router is None else [r.replica for r in router]
 
 
-async def follow(
-    url: str, http: httpx2.AsyncClient, requests: Requests, state: dict[str, bool]
-) -> None:
-    """Reads ``/telemetry/stream`` into ``requests`` for ever, connecting again after a cut."""
+async def follow(fleet: _Fleet, requests: Requests, state: dict[str, bool]) -> None:
+    """Reads ``/telemetry/stream`` into ``requests`` for ever, connecting again after a cut.
+    Each frame is folded under its replica's URL, the name every tool uses."""
     while True:
         try:
-            async with http.stream("GET", f"{url}/telemetry/stream", timeout=None) as response:
+            router = await fleet.router()
+            async with fleet.stream(f"{fleet.url}/telemetry/stream") as response:
                 response.raise_for_status()
                 state["following"] = True
                 async for line in response.aiter_lines():
                     if line.startswith("data: "):
-                        requests.fold(ev.Frame.model_validate_json(line.removeprefix("data: ")))
-        except (httpx2.HTTPError, ValidationError) as e:
-            _log.info("telemetry stream from %s ended: %r", url, e)
+                        frame = ev.Frame.model_validate_json(line.removeprefix("data: "))
+                        name = f"http://{frame.replica}" if router is not None else fleet.url
+                        requests.fold(frame.model_copy(update={"replica": name}))
+        except (httpx2.HTTPError, ToolError, ValidationError) as e:
+            _log.info("telemetry stream from %s ended: %r", fleet.url, e)
         state["following"] = False
         await asyncio.sleep(RECONNECT_S)
 
@@ -208,7 +213,7 @@ def build(url: str, bench_dir: Path, http: httpx2.AsyncClient) -> MCPServer:
 
     @asynccontextmanager
     async def lifespan(_: MCPServer) -> AsyncIterator[None]:
-        task = asyncio.create_task(follow(url, http, requests, state))
+        task = asyncio.create_task(follow(fleet, requests, state))
         try:
             yield
         finally:
@@ -270,11 +275,7 @@ def build(url: str, bench_dir: Path, http: httpx2.AsyncClient) -> MCPServer:
         out = []
         for replica in replicas:
             limits = Limits.model_validate(await fleet.get(f"{replica}/admin/limits"))
-            tag = replica.removeprefix("http://") if router is not None else None
-            if tag is None and len(hellos) == 1:
-                tag = next(iter(hellos))
-            hello = hellos.get(tag) if tag is not None else None
-            out.append(ReplicaConfig(replica=replica, limits=limits, hello=hello))
+            out.append(ReplicaConfig(replica=replica, limits=limits, hello=hellos.get(replica)))
         return Config(url=url, router=router, replicas=out)
 
     @server.tool(annotations=READ)

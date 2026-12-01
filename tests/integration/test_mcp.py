@@ -111,7 +111,7 @@ def test_a_client_lists_the_tools_and_calls_each_on_one_replica(replicas: list[s
             await asyncio.sleep(0.3)  # one telemetry frame is about 67 ms
 
             recent = (await _call(client, "requests", limit=5))["recent"]
-            assert [(r["replica"], r["reason"]) for r in recent] == [("r1", "length")]
+            assert [(r["replica"], r["reason"]) for r in recent] == [(url, "length")]
 
             samples = await _call(client, "metrics", prefix="ullm_requests")
             assert samples
@@ -200,10 +200,7 @@ def test_behind_the_router_each_replica_is_listed_and_set_alone(
             await asyncio.sleep(0.3)
             recent = (await _call(client, "requests"))["recent"]
             assert len(recent) == 3
-            assert {r["replica"] for r in recent} <= {
-                a.removeprefix("http://"),
-                b.removeprefix("http://"),
-            }
+            assert {r["replica"] for r in recent} <= {a, b}
 
             unknown = await client.call_tool("set_limits", {"replica": url, "max_num_seqs": 2})
             assert unknown.is_error

@@ -30,7 +30,7 @@ class _Req:
 @dataclass
 class _Caps:
     """``max_num_seqs`` binds at admission, so rows admitted under a higher cap may decode on
-    after a lower one (decision 0052): a step may hold up to the highest cap seen."""
+    after a lower one (decision 0053): a step may hold up to the highest cap seen."""
 
     now: int
     peak: int

@@ -1,4 +1,4 @@
-"""The MCP server's view of requests, folded from the telemetry stream (decision 0052).
+"""The MCP server's view of requests, folded from the telemetry stream (decision 0053).
 
 No endpoint lists requests: they exist only as ``req.*`` events. State is keyed by the
 frame's tag, the replica's address behind the router, so two replicas' rids never meet.

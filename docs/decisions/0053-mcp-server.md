@@ -1,4 +1,4 @@
-# 0052: MCP server over the router and the replicas
+# 0053: MCP server over the router and the replicas
 
 **Status:** accepted · **Task:** M6-T5 (A4) · **Follows:** DEC-10, 0020, 0045, 0050 · **Amends:** A4
 

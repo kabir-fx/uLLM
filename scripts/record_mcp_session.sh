@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Record Claude Code using `ullm mcp` (decision 0052, A4's proof): two `ullm serve --fake`
+# Record Claude Code using `ullm mcp` (decision 0053, A4's proof): two `ullm serve --fake`
 # replicas behind the router, a client sending chat requests, and one `claude -p` session
 # that may call only the ullm tools. Writes <out>/session.jsonl (the session's messages and
 # a short result: the raw stream also holds local paths and the account's rate limits) and

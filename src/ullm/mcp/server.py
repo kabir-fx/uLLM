@@ -1,4 +1,4 @@
-"""A4: an MCP server over the router or one replica, for a coding agent (decision 0052).
+"""A4: an MCP server over the router or one replica, for a coding agent (decision 0053).
 
 It runs as its own process on stdio and reaches uLLM only through HTTP, so it imports
 nothing from ``core`` or ``runner``.

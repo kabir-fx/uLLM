@@ -73,7 +73,7 @@ export interface Machine {
   memory_gb: number;
 }
 /**
- * The engine applied new limits; they replace ``hello.limits`` (decision 0052).
+ * The engine applied new limits; they replace ``hello.limits`` (decision 0053).
  *
  * This interface was referenced by `Frame`'s JSON-Schema
  * via the `definition` "LimitsChanged".

@@ -13,8 +13,9 @@ uLLM is a small, readable LLM inference engine for Apple Silicon, written from s
 - **Telemetry**: every engine step goes onto a bounded bus that never blocks the engine thread, out to a live stream, a recorder and Prometheus `/metrics`; telemetry on costs no throughput the benchmark can see ([claims 25, 26, 38](docs/CLAIMS.md)).
 - **Terminal** (TypeScript, React, Canvas 2D): step chart, batch strip, KV block grid, requests table, load launcher and playground in live mode; replay of recorded runs, also as the hosted build; 60 fps under a stress trace ([claims 27 to 29, 39, 51, 52](docs/CLAIMS.md)).
 - **Benchmarks**: paired sessions against `mlx_lm.server` under checked run conditions, with bootstrap intervals and a twin of the baseline as the noise floor ([claims 17 to 20](docs/CLAIMS.md)).
-- **MCP server**: `ullm mcp` lets a coding agent read metrics, requests, KV, configuration and the latest benchmark, and set a replica's admission limits ([claim 65](docs/CLAIMS.md)).
+- **MCP server**: `ullm mcp` lets a coding agent read metrics, requests, KV, configuration and the latest benchmark, and set a replica's admission limits ([claim 66](docs/CLAIMS.md)).
 - **Grafana**: `make grafana` runs pinned Prometheus and Grafana on 127.0.0.1 with one dashboard ([claim 37](docs/CLAIMS.md)).
+- **Tracing**: with `--otlp-endpoint`, the router and `ullm serve` send OpenTelemetry spans, and each request is one trace from `router.request` to `engine.decode`; `make grafana` also runs Jaeger on 127.0.0.1:16686 ([claim 66](docs/CLAIMS.md)).
 
 ## Architecture
 
@@ -122,13 +123,13 @@ Measured on its own, paired on the same 8 sequences, a fully masked 8-row decode
 
 ## MCP server
 
-`ullm mcp` is a Model Context Protocol server on stdio over the router or one `ullm serve`, on this machine only (decision 0052). Its tools: `metrics`, `requests`, `kv`, `config`, `bench_summary`, and `set_limits`, which changes one replica's `max_num_seqs` or `max_in_flight` while it runs. A lower limit stops no running request. To add it to Claude Code:
+`ullm mcp` is a Model Context Protocol server on stdio over the router or one `ullm serve`, on this machine only (decision 0053). Its tools: `metrics`, `requests`, `kv`, `config`, `bench_summary`, and `set_limits`, which changes one replica's `max_num_seqs` or `max_in_flight` while it runs. A lower limit stops no running request. To add it to Claude Code:
 
 ```sh
 claude mcp add ullm -- uv run --project /path/to/uLLM ullm mcp --url http://127.0.0.1:8000
 ```
 
-[`docs/mcp-session/transcript.md`](docs/mcp-session/transcript.md) is a recorded session in which Claude Code uses it ([claim 65](docs/CLAIMS.md)).
+[`docs/mcp-session/transcript.md`](docs/mcp-session/transcript.md) is a recorded session in which Claude Code uses it ([claim 66](docs/CLAIMS.md)).
 
 ## Verify it yourself
 
@@ -212,7 +213,7 @@ Start with the engine thread and follow one request.
 | `tests/` | `unit/`, `property/`, `equivalence/`, `integration/` |
 | `bench/` | Load generator, sessions, analysis; committed results in `bench/results/` |
 | `terminal/` | The real-time terminal, its fixture traces and browser tests |
-| `deploy/` | Prometheus and Grafana for `make grafana` |
+| `deploy/` | Prometheus, Grafana and Jaeger for `make grafana` |
 | `router/` | The Go router (stub) |
 | `docs/` | The [specification](docs/AGENT_ROADMAP.md), [decisions](docs/decisions/), the [claims ledger](docs/CLAIMS.md), the [AI log](docs/AI_LOG.md) |
 

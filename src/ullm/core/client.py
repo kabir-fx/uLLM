@@ -151,7 +151,7 @@ class EngineClient:
         self, *, max_num_seqs: int | None = None, max_in_flight: int | None = None
     ) -> EngineLimits:
         """A lower limit ends and preempts nobody: it binds at the next admission or submit
-        (decision 0052). Raises ``ValueError`` and changes nothing on a bad value, and
+        (decision 0053). Raises ``ValueError`` and changes nothing on a bad value, and
         ``Unavailable`` once the engine has stopped."""
         if max_num_seqs is None and max_in_flight is None:
             raise ValueError("set max_num_seqs, max_in_flight or both")

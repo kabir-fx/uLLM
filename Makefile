@@ -14,7 +14,7 @@ help: ## List targets
 
 # --- Fast checks: no model, no GPU, runs anywhere ---------------------------
 
-.PHONY: check check-py check-ts check-go chaos
+.PHONY: check check-py check-ts check-go chaos tracing
 check: check-py check-ts check-go ## Lint, types, unit and property tests (no model needed)
 	@echo "make check: all passed"
 
@@ -70,6 +70,9 @@ check-go: ## Go vet and tests for the router module
 chaos: ## Kill one of three `ullm serve --fake` replicas behind the router mid-run (decision 0045)
 	cd router && go test -race -tags chaos -run Chaos -count=1 -v ./cmd/ullm-router/
 
+tracing: ## One connected trace per request through the router and `ullm serve --fake` (decision 0052)
+	cd router && go test -race -tags chaos -run '^TestTrace' -count=1 -v ./cmd/ullm-router/
+
 # --- Full check: one target per CI job; ci.yml calls these -------------------
 
 .PHONY: ci ci-core ci-router ci-terminal ci-mlx ci-evals
@@ -82,11 +85,12 @@ ci-core: ## CI core job: lint, format, types, every test that needs no model
 	$(UV) mypy
 	HYPOTHESIS_PROFILE=ci $(UV) pytest -m "not mlx and not router"
 
-ci-router: ## CI router job: gofmt, go vet, tests with the race detector, the chaos test
+ci-router: ## CI router job: gofmt, go vet, tests with the race detector, the chaos and trace tests
 	test -z "$$(gofmt -l router)" || { gofmt -l router; exit 1; }
 	cd router && go vet ./... && go vet -tags chaos ./... && go test -race ./...
 	$(MAKE) chaos
 	$(UV) pytest -m router tests/integration
+	$(MAKE) tracing
 
 ci-terminal: ## CI terminal job: Chromium's system libraries, then check-ts
 	pnpm -C terminal install --frozen-lockfile --silent
@@ -276,10 +280,10 @@ readme: ## Regenerate the README's benchmark and quantization tables from commit
 COMPOSE := docker compose -f deploy/docker-compose.yml
 
 .PHONY: grafana grafana-down
-grafana: ## Prometheus and Grafana in Docker for `ullm serve` on :8000, or `ullm-router` on :8000 and replicas on :8001-8003; open http://127.0.0.1:3000/
+grafana: ## Prometheus, Grafana and Jaeger in Docker for `ullm serve` on :8000, or `ullm-router` on :8000 and replicas on :8001-8003; open http://127.0.0.1:3000/ and http://127.0.0.1:16686/
 	$(COMPOSE) up -d
 
-grafana-down: ## Stop the Prometheus and Grafana containers
+grafana-down: ## Stop the Prometheus, Grafana and Jaeger containers
 	$(COMPOSE) down
 
 .PHONY: test-mlx equivalence bench-smoke sim up verify

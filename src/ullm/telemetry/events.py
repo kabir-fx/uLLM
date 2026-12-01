@@ -91,7 +91,7 @@ class Hello(_Model):
 
 
 class LimitsChanged(_Model):
-    """The engine applied new limits; they replace ``hello.limits`` (decision 0052)."""
+    """The engine applied new limits; they replace ``hello.limits`` (decision 0053)."""
 
     type: Literal["limits"] = "limits"
     t: Ms

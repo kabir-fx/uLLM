@@ -1,7 +1,7 @@
 # M6-T5: MCP server
 
 **State:** DONE at `be13ffa`. Read the Result, then type `/ship` in this chat.
-**Decision record:** [0052](../decisions/0052-mcp-server.md) (the full design, for agents) · **Spec:** roadmap M6-T5 (A4)
+**Decision record:** [0053](../decisions/0053-mcp-server.md) (the full design, for agents) · **Spec:** roadmap M6-T5 (A4)
 
 ## The goal
 

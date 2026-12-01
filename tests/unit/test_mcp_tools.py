@@ -1,4 +1,4 @@
-"""Decision 0052's failure paths, through an MCP client in process and a scripted HTTP fleet:
+"""Decision 0053's failure paths, through an MCP client in process and a scripted HTTP fleet:
 a dead replica, a replica off this machine, and a telemetry stream that is cut."""
 
 import asyncio

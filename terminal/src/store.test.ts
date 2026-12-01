@@ -119,7 +119,7 @@ describe("TelemetryStore frames", () => {
     expect(store.missedFrames).toBe(0);
   });
 
-  it("takes new limits without starting a new session (decision 0052)", () => {
+  it("takes new limits without starting a new session (decision 0053)", () => {
     const limits = { ...ev.hello().limits, max_num_seqs: 2 };
     const store = storeOf(ev.frames([[ev.hello(), ev.arrived(1, "a")], [{ type: "limits", t: 2, limits }]]));
     expect(store.hello?.limits).toEqual(limits);

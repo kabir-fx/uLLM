@@ -21,6 +21,8 @@ import (
 	"github.com/kabir-fx/uLLM/router/internal/metrics"
 	"github.com/kabir-fx/uLLM/router/internal/routing"
 	"github.com/kabir-fx/uLLM/router/internal/telemetry"
+	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/trace/noop"
 )
 
 var short = Timeouts{Connect: time.Second, FirstByte: 2 * time.Second, Gap: 200 * time.Millisecond}
@@ -88,6 +90,11 @@ func route(t *testing.T, ups ...*upstream) *router {
 
 func routeWith(t *testing.T, b routing.Breaker, ups ...*upstream) *router {
 	t.Helper()
+	return routeTraced(t, b, noop.NewTracerProvider().Tracer(""), ups...)
+}
+
+func routeTraced(t *testing.T, b routing.Breaker, tracer trace.Tracer, ups ...*upstream) *router {
+	t.Helper()
 	var addrs []string
 	for _, u := range ups {
 		addrs = append(addrs, u.addr)
@@ -98,7 +105,7 @@ func routeWith(t *testing.T, b routing.Breaker, ups ...*upstream) *router {
 	}
 	m := metrics.New(pool)
 	d := &decisions{}
-	srv := httptest.NewServer(New(pool, m, short, d, nil))
+	srv := httptest.NewServer(New(pool, m, short, d, tracer, nil))
 	t.Cleanup(srv.Close)
 	return &router{url: srv.URL, metrics: m, pool: pool, decisions: d}
 }
@@ -831,7 +838,7 @@ func TestEachChatRequestIsRecordedOnceBeforeRoutingAndModelsIsNot(t *testing.T) 
 		r.SetHealthy(true)
 	}
 	rec := &recorded{}
-	srv := httptest.NewServer(New(pool, metrics.New(pool), short, &decisions{}, rec.record))
+	srv := httptest.NewServer(New(pool, metrics.New(pool), short, &decisions{}, noop.NewTracerProvider().Tracer(""), rec.record))
 	t.Cleanup(srv.Close)
 
 	body := `{"model":"m","messages":[{"role":"user","content":"hi"}]}`

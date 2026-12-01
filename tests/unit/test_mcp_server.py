@@ -1,4 +1,4 @@
-"""Decision 0052 items 1 and 4: the MCP server stays on this machine and finds the newest run."""
+"""Decision 0053 items 1 and 4: the MCP server stays on this machine and finds the newest run."""
 
 import json
 from pathlib import Path

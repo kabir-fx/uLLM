@@ -441,7 +441,7 @@ def test_each_unknown_field_is_logged_once(
     assert any("user" in m for m in logged)
 
 
-# --- /admin/limits (decision 0052) ------------------------------------------------
+# --- /admin/limits (decision 0053) ------------------------------------------------
 
 
 def test_admin_limits_reads_the_engines_limits(http: TestClient) -> None:

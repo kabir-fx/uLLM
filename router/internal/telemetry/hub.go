@@ -52,7 +52,7 @@ const (
 )
 
 // kept are the event types a replica sends only on a change, so a reader that missed one
-// needs it again: the newest of each since the replica's hello (decision 0052 adds limits).
+// needs it again: the newest of each since the replica's hello (decision 0053 adds limits).
 var kept = map[string]loss{"kv.snapshot": lostSnapshot, "limits": lostLimits}
 
 type out struct {

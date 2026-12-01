@@ -1,5 +1,6 @@
-# O3: Prometheus and Grafana for `ullm serve` on the Mac (decision 0029). Engines never run
-# here: Docker's Linux VM cannot reach the Metal GPU. Ports bind to 127.0.0.1 (rule 13).
+# O3: Prometheus and Grafana for `ullm serve` on the Mac (decision 0029); O4: Jaeger for
+# traces (decision 0052). Engines never run here: Docker's Linux VM cannot reach the Metal
+# GPU. Ports bind to 127.0.0.1 (rule 13).
 name: ullm-observe
 
 services:
@@ -27,3 +28,10 @@ services:
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  jaeger:
+    # Keeps traces in memory: a restart empties it.
+    image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
+    ports:
+      - "127.0.0.1:16686:16686" # the UI
+      - "127.0.0.1:4318:4318" # OTLP/HTTP, for --otlp-endpoint http://127.0.0.1:4318

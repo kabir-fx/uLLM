@@ -1,4 +1,4 @@
-"""Decision 0052 end to end: an MCP client launches ``ullm mcp`` on stdio, lists its tools and
+"""Decision 0053 end to end: an MCP client launches ``ullm mcp`` on stdio, lists its tools and
 calls each one against real ``ullm serve --fake`` processes, alone and behind the router."""
 
 import asyncio

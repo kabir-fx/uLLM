@@ -55,7 +55,7 @@ _ERROR_TYPE_BY_STATUS: Final[dict[int, ErrorType]] = {
 
 
 class LimitsUpdate(BaseModel):
-    """``POST /admin/limits``: either limit or both (decision 0052)."""
+    """``POST /admin/limits``: either limit or both (decision 0053)."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
 

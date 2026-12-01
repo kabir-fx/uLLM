@@ -1,5 +1,5 @@
 """Keep the conversation of a `claude -p --output-format stream-json` session and render it
-as Markdown (decision 0052). The stream also carries the account's rate limits, credential
+as Markdown (decision 0053). The stream also carries the account's rate limits, credential
 expiry and local paths, so only messages and a short result survive.
 
     uv run python scripts/render_mcp_session.py <raw.jsonl> <prompt> <out dir>

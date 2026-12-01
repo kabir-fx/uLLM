@@ -20,6 +20,10 @@ import (
 	"github.com/kabir-fx/uLLM/router/internal/metrics"
 	"github.com/kabir-fx/uLLM/router/internal/routing"
 	"github.com/kabir-fx/uLLM/router/internal/telemetry"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // MaxBody bounds the request body the router holds for a retry. The engine's own cap for
@@ -49,7 +53,12 @@ type Recorder interface {
 	Decided(telemetry.Decision)
 }
 
+// traceContext reads and writes W3C traceparent, built here so no global or environment
+// setting changes it (decision 0052).
+var traceContext = propagation.TraceContext{}
+
 type handler struct {
+	tracer    trace.Tracer
 	pool      *routing.Pool
 	metrics   *metrics.Router
 	decisions Recorder
@@ -60,19 +69,27 @@ type handler struct {
 	record    func(arrival time.Time, body []byte)
 }
 
+// New makes the proxy. Each request is a router.request span and each attempt a
+// router.forward span under it, whose context the replica gets as its traceparent. With a
+// no-op tracer, a valid client traceparent and its tracestate reach the replica in canonical
+// form; an invalid traceparent reaches it as sent, without its tracestate (decision 0052).
 // record, when not nil, gets each chat request's body before routing (R7, decision 0051).
-func New(pool *routing.Pool, m *metrics.Router, t Timeouts, decisions Recorder, record func(arrival time.Time, body []byte)) http.Handler {
+func New(pool *routing.Pool, m *metrics.Router, t Timeouts, decisions Recorder, tracer trace.Tracer, record func(arrival time.Time, body []byte)) http.Handler {
 	transport := &http.Transport{
 		DialContext:           (&net.Dialer{Timeout: t.Connect}).DialContext,
 		ResponseHeaderTimeout: t.FirstByte,
 		DisableCompression:    true,
 		MaxIdleConnsPerHost:   64, // the engine's default max_in_flight; Go's default of 2 redials under load
 	}
-	return &handler{pool: pool, metrics: m, decisions: decisions, client: &http.Client{Transport: transport}, gap: t.Gap, seed: maphash.MakeSeed(), record: record}
+	return &handler{tracer: tracer, pool: pool, metrics: m, decisions: decisions, client: &http.Client{Transport: transport}, gap: t.Gap, seed: maphash.MakeSeed(), record: record}
 }
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	arrival := time.Now()
+	ctx, span := h.tracer.Start(traceContext.Extract(r.Context(), propagation.HeaderCarrier(r.Header)),
+		"router.request", trace.WithSpanKind(trace.SpanKindServer), trace.WithAttributes(attribute.String("path", r.URL.Path)))
+	defer span.End()
+	r = r.WithContext(ctx)
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBody))
 	var tooLarge *http.MaxBytesError
 	switch {
@@ -92,6 +109,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		prefix = prefixKeys(h.seed, body)
 	}
 	rid := fmt.Sprintf("q%d", h.requests.Add(1)-1)
+	span.SetAttributes(attribute.String("rid", rid))
 	var tried []*routing.Replica
 	var busy *http.Response // the last 503, sent to the client when no replica is left
 	var busyFrom *routing.Replica
@@ -103,6 +121,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			h.metrics.NoReplica()
+			span.SetStatus(codes.Error, "no_replica")
 			w.Header().Set("Retry-After", "1")
 			writeError(w, 503, "server_error", "no_replica", "no healthy replica could take the request")
 			return
@@ -118,8 +137,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.decisions.Decided(telemetry.Decision{
 			Rid: rid, Replica: lease.Replica, ByPrefix: lease.ByPrefix, Matched: lease.Matched, Retry: len(tried) > 0,
 		})
+		retried := len(tried) > 0
 		tried = append(tried, lease.Replica)
-		if resp, retry := h.attempt(w, r, lease, body); !retry {
+		if resp, retry := h.attempt(w, r, lease, body, retried); !retry {
 			return
 		} else if resp != nil {
 			busy, busyFrom = resp, lease.Replica
@@ -130,7 +150,11 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // attempt sends the request to the lease's replica and, unless it may go to another one,
 // answers the client. A 503 to retry comes back read whole, so it can still be sent if no
 // replica is left. The lease ends with what the attempt says of the replica (decision 0046).
-func (h *handler) attempt(w http.ResponseWriter, r *http.Request, lease routing.Lease, body []byte) (busy *http.Response, retry bool) {
+func (h *handler) attempt(w http.ResponseWriter, r *http.Request, lease routing.Lease, body []byte, retried bool) (busy *http.Response, retry bool) {
+	rep := lease.Replica
+	traced, span := h.tracer.Start(r.Context(), "router.forward", trace.WithSpanKind(trace.SpanKindClient),
+		trace.WithAttributes(attribute.String("replica", rep.Addr), attribute.Bool("retry", retried)))
+	status := 0 // the replica's HTTP status; 0 when it sent none
 	outcome := routing.NoVerdict
 	defer func() {
 		if r.URL.Path != "/v1/chat/completions" { // the engine answers the rest without its engine thread
@@ -138,10 +162,19 @@ func (h *handler) attempt(w http.ResponseWriter, r *http.Request, lease routing.
 		}
 		lease.Done(outcome)
 	}()
-	rep := lease.Replica
-	ctx, cancel := context.WithCancel(r.Context())
+	defer func() { // before the verdict above is cleared: the span says what the attempt did
+		span.SetAttributes(attribute.Int("status", status))
+		if outcome == routing.Failed {
+			span.SetStatus(codes.Error, "replica_failed")
+		}
+		span.End()
+	}()
+	ctx, cancel := context.WithCancel(traced)
 	defer cancel()
 	resp, err := h.send(ctx, rep, r, body)
+	if err == nil {
+		status = resp.StatusCode
+	}
 	switch {
 	case err != nil && r.Context().Err() != nil: // the client left
 		return nil, false
@@ -187,6 +220,9 @@ func (h *handler) send(ctx context.Context, rep *routing.Replica, in *http.Reque
 	for _, name := range hopByHop {
 		out.Header.Del(name)
 	}
+	// W3C drops a tracestate whose traceparent is invalid; Inject writes it back for a valid one.
+	out.Header.Del("tracestate")
+	traceContext.Inject(ctx, propagation.HeaderCarrier(out.Header))
 	return h.client.Do(out)
 }
 

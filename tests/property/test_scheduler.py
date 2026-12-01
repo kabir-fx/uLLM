@@ -24,6 +24,7 @@ from ullm.core.engine import (
     Submit,
     Ticket,
 )
+from ullm.core.request import Phases
 from ullm.runner.base import (
     BlockId,
     DecodePlan,
@@ -326,9 +327,15 @@ def _text(outputs: list[Output]) -> str:
     return "".join(o.text for o in outputs if not isinstance(o, Failed))
 
 
+_NO_TIMES = Phases(0.0, 0.0, 0.0, 0.0, 0)  # times differ between runs; replies must not
+
+
 def _uncached(outputs: dict[str, list[Output]]) -> dict[str, list[Output]]:
     return {
-        rid: [replace(o, cached_tokens=0) if isinstance(o, Finished) else o for o in out]
+        rid: [
+            replace(o, cached_tokens=0, phases=_NO_TIMES) if isinstance(o, Finished) else o
+            for o in out
+        ]
         for rid, out in outputs.items()
     }
 

@@ -18,11 +18,14 @@ from ullm.server.tools import CLOSE, OPEN
 if TYPE_CHECKING:
     from llguidance._lib import JsonCompileOptions  # only in the type stub
 
-# json.dumps's spelling. Free whitespace lets a small model loop on it.
+# json.dumps's spelling, since free whitespace lets a small model loop on it, and every other
+# option at its strict value. A client's own "x-guidance" is dropped, so none can be loosened.
 JSON_OPTIONS: Final["JsonCompileOptions"] = {
     "whitespace_flexible": False,
     "item_separator": ", ",
     "key_separator": ": ",
+    "coerce_one_of": False,
+    "lenient": False,
 }
 
 
@@ -86,28 +89,26 @@ class Grammars:
 def _grammar(spec: GrammarSpec) -> str:
     match spec:
         case JsonSchema(schema=schema):
-            return LLMatcher.grammar_from_json_schema(dict(schema), overrides=JSON_OPTIONS)
+            return LLMatcher.grammar_from_json_schema(_ours(schema), overrides=JSON_OPTIONS)
         case ToolCalls(tools=tools, only=only):
             names = [only] if only is not None else list(tools)
-            body = {
-                "anyOf": [_call(name, tools[name]) for name in names],
-                "x-guidance": JSON_OPTIONS,
-            }
-            calls = "call" if only is not None else 'call ("\\n" call)*'
-            return LLMatcher.grammar_from_lark(
-                f"start: {calls}\n"
-                f'call: {OPEN} "\\n" body "\\n" {CLOSE}\n'
-                f"body: %json {json.dumps(body)}\n"
-            )
+            more = "" if only is not None else ' ("\\n" call)*'
+            rules = [
+                f"start: call{more}",
+                "call: " + " | ".join(f"call_{i}" for i in range(len(names))),
+            ]
+            for i, name in enumerate(names):
+                # Each tool's parameters are their own JSON root, so its refs resolve in them.
+                head = json.dumps(f'\n{{"name": "{name}", "arguments": ')
+                tail = json.dumps("}\n")
+                rules.append(f"call_{i}: {OPEN} {head} args_{i} {tail} {CLOSE}")
+                rules.append(f"args_{i}: %json {json.dumps(_ours(tools[name]))}")
+            return LLMatcher.grammar_from_lark("\n".join(rules) + "\n")
 
 
-def _call(name: str, parameters: Mapping[str, Any]) -> dict[str, Any]:
-    return {
-        "type": "object",
-        "properties": {"name": {"const": name}, "arguments": dict(parameters)},
-        "required": ["name", "arguments"],
-        "additionalProperties": False,
-    }
+def _ours(schema: Mapping[str, Any]) -> dict[str, Any]:
+    """The client's schema with the server's options in place of any it set."""
+    return {k: v for k, v in schema.items() if k != "x-guidance"} | {"x-guidance": JSON_OPTIONS}
 
 
 class _Matched:

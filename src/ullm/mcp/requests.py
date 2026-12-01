@@ -85,6 +85,8 @@ class Requests:
             case ev.Hello():
                 tag.hello = event
                 tag.open.clear()
+            case ev.LimitsChanged() if tag.hello is not None:
+                tag.hello = tag.hello.model_copy(update={"limits": event.limits})
             case ev.ReqArrived():
                 tag.open[event.rid] = _Open(event)
             case ev.ReqAdmitted() if event.rid in tag.open:

@@ -14,7 +14,7 @@
 
 ## Decision
 
-1. **The official OpenTelemetry SDKs, injected, never global.** The author chose best practice over the router's standard-library-only rule (0045), so the router gets its first modules. Python: `opentelemetry-api`, `opentelemetry-sdk`, `opentelemetry-exporter-otlp-proto-http` 1.45.3 (13 packages not in `uv.lock` yet, `requests` among them; `protobuf` is locked already). Go: `go.opentelemetry.io/otel`, `otel/sdk`, `otlptracehttp` v1.47.0, and `go.opentelemetry.io/proto/otlp` v1.11.1 for the connected-trace test (18 indirect modules, gRPC and protobuf among them). Both export OTLP/HTTP protobuf through a `BatchSpanProcessor`, which exports on its own thread or goroutine. Propagation is `TraceContext` only, built explicitly, so no environment variable or global provider changes it.
+1. **The official OpenTelemetry SDKs, injected, never global.** The author chose best practice over the router's standard-library-only rule (0045), so the router gets its first modules. Python: `opentelemetry-api`, `opentelemetry-sdk`, `opentelemetry-exporter-otlp-proto-http` 1.45.3: 12 new entries in `uv.lock`, `requests` among them; `opentelemetry-api` was locked already, through FastAPI, and moves from 1.45.2. Go: `go.opentelemetry.io/otel`, `otel/sdk`, `otel/trace` and `otlptracehttp` v1.47.0; the connected-trace test imports `go.opentelemetry.io/proto/otlp` v1.11.0 and `google.golang.org/protobuf` v1.36.12, which the exporter needs anyway; 16 more indirect modules, gRPC among them. Both export OTLP/HTTP protobuf through a `BatchSpanProcessor`, which exports on its own thread or goroutine. Propagation is `TraceContext` only, built explicitly, so no environment variable or global provider changes it.
 2. **Spans for the engine's phases are made on the API thread, after the fact.** The engine thread does not create spans and does not import OpenTelemetry. `Finished` gains `phases: Phases`, four telemetry-clock times that `Request` already keeps:
 
    ```python
@@ -24,19 +24,22 @@
        admitted_ms: float  # first admission
        first_token_ms: float
        finished_ms: float
+       preemptions: int
    ```
+
+   `Phases` lives in `core/request.py`; `Request.phases` raises `IllegalTransition` before the request finishes.
 
    When the reply reads `Finished`, it records `queue.wait` [arrived, admitted], `engine.prefill` [admitted, first token] and `engine.decode` [first token, finished] with `tokens` = completion tokens, all children of `api.request`, through `start_span(..., start_time=ns)` and `end(end_time=ns)`. A telemetry time converts with `TelemetryClock.epoch_unix_ms`. A preempted request keeps these three spans; `engine.decode` gets `preemptions`. A `Failed` request gets no phase spans; its `api.request` ends with status error.
 3. **`Submit.trace` carries the `api.request` span's `traceparent`**, not the raw header, so the ticket names the span the engine's phases belong to.
-4. **Python.** `create_app(..., tracer: opentelemetry.trace.Tracer | None = None)`; `None` is a no-op tracer. `ullm serve --otlp-endpoint URL` builds the `TracerProvider` (resource `service.name=ullm`, `service.instance.id=127.0.0.1:<port>`), passes its tracer to `create_app`, and shuts the provider down after the server stops, which flushes the batch. Tests use the SDK's `InMemorySpanExporter` with a `SimpleSpanProcessor`.
-5. **Go.** `proxy.New` takes a `trace.Tracer`; `main` builds the provider from `-otlp-endpoint` (resource `service.name=ullm-router`, `service.instance.id=<listen address>`), or uses `noop.NewTracerProvider()` when the flag is empty, and shuts it down on exit. Tests use `tracetest.NewSpanRecorder`. With the no-op tracer, a span carries its remote parent's context, so the replica gets the client's `traceparent` unchanged, as now.
+4. **Python.** `create_app(..., tracer: opentelemetry.trace.Tracer | None = None)`; `None` is a no-op tracer. `ullm/server/tracing.py` holds `RequestSpan` (`traceparent`, `submitted`, `finished`, `end`, which ends once), `unix_ns` (telemetry time to Unix ns, from an offset read from both clocks at start, since `epoch_unix_ms` is whole milliseconds) and `provider`. The sampler is `ParentBased(ALWAYS_ON)`, passed in, so `OTEL_TRACES_SAMPLER` does not change it. `ullm serve --otlp-endpoint URL` builds the `TracerProvider` (resource `service.name=ullm`, `service.instance.id=127.0.0.1:<port>`), passes its tracer to `create_app`, and shuts the provider down after the server stops, which flushes the batch. Tests use the SDK's `InMemorySpanExporter` with a `SimpleSpanProcessor`.
+5. **Go.** `proxy.New` takes a `trace.Tracer`; `main` builds the provider from `-otlp-endpoint` (checked as an `http` or `https` base URL with no path or query: the exporter keeps its default endpoint for a URL it cannot read) (resource `service.name=ullm-router`, `service.instance.id=<listen address>`), or uses `noop.NewTracerProvider()` when the flag is empty, and shuts it down on exit. Tests use `tracetest.NewSpanRecorder`. With the no-op tracer, a span carries its remote parent's context, so the replica gets the client's `traceparent` unchanged, as now.
 6. **The router's spans.** `router.request` for each proxied request, a child of the client's `traceparent` when it is valid, else a new root. `router.forward` for each attempt, with `replica`, `retry` and `status`. The outgoing `traceparent` names the attempt's `router.forward` span. A retried request therefore has two `router.forward` spans and, on the replicas, two `api.request` spans. With tracing off, the router forwards the client's header untouched, as now.
 7. **`api.request`** is made for `POST /v1/chat/completions` only, with `rid`, `prompt_tokens`, `completion_tokens`, `cached_tokens` and `finish_reason`. It ends when the reply's last byte is sent, or when the client leaves (status error).
 8. **Configuration.** `--otlp-endpoint` on both, default off (items 4 and 5). `deploy/docker-compose.yml` gains Jaeger v2, its UI on `127.0.0.1:16686` and OTLP/HTTP on `127.0.0.1:4318`, pinned by digest.
 9. **Tests.**
    - Python: `Finished.phases` agrees with the `req.finished` event's timings on `FakeRunner`, preemption included; the app with an in-memory exporter gives `api.request` with three children, nested and ordered times, the client's trace id, and `Submit.trace` naming `api.request`; an aborted request gives only `api.request`, status error; an invalid `traceparent` starts a new trace.
    - Go (`tracetest`): the proxy sends a `traceparent` with the client's trace id whose parent is the attempt's `router.forward`; a retry makes two forwards under one `router.request`; with tracing off the header passes untouched.
-   - Connected trace (the O4 proof), Go, build tag `chaos`, in `make ci-router`: one `ullm serve --fake --otlp-endpoint` and the router export to one `httptest` receiver, which decodes OTLP protobuf with `proto/otlp`. A client sends a streamed and a non-streamed request with its own `traceparent`. Each gives one trace: client span → `router.request` → `router.forward` → `api.request` → `queue.wait`, `engine.prefill`, `engine.decode`, every span with the client's trace id, `tokens` equal to the reply's `completion_tokens`, and the server's TTFT (`queue.wait` start to `engine.prefill` end) at most the client's.
+   - Connected trace (the O4 proof), Go, build tag `chaos`, `make tracing`, in `make ci-router`: one `ullm serve --fake --otlp-endpoint` and the router export to one `httptest` receiver, which decodes OTLP protobuf with `proto/otlp`. A client sends a streamed and a non-streamed request with its own `traceparent`. Each gives one trace: client span → `router.request` → `router.forward` → `api.request` → `queue.wait`, `engine.prefill`, `engine.decode`, every span with the client's trace id, `tokens` equal to the reply's `completion_tokens`, and the server's TTFT (`queue.wait` start to `engine.prefill` end) at most the client's.
 
 ## Alternatives considered
 
@@ -48,6 +51,9 @@
 - **`otelhttp` and FastAPI instrumentation** from opentelemetry-contrib: spans for free. Lost: more modules, and span names and boundaries O4 fixes would be theirs.
 
 ## Consequences
+
+- With tracing off, a valid `traceparent` reaches the ticket as it came; an invalid one now reaches it as `None` (the no-op tracer has no context to inject). The engine reads `Submit.trace` nowhere.
+- The chaos harness stops a replica by sending SIGINT to `uv` alone, which forwards it. Sent to the process group, the server got two and could exit 130 (3 of 31 runs); through `uv` alone, 0 of 30.
 
 - The router is no longer standard library only. `go.sum` and `uv.lock` pin every module and package.
 - A full batch queue drops spans; the SDKs log it and count nothing we export. No drop metric in this task.

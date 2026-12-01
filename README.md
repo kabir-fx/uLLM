@@ -14,6 +14,7 @@ uLLM is a small, readable LLM inference engine for Apple Silicon, written from s
 - **Terminal** (TypeScript, React, Canvas 2D): step chart, batch strip, KV block grid, requests table, load launcher and playground in live mode; replay of recorded runs, also as the hosted build; 60 fps under a stress trace ([claims 27 to 29, 39, 51, 52](docs/CLAIMS.md)).
 - **Benchmarks**: paired sessions against `mlx_lm.server` under checked run conditions, with bootstrap intervals and a twin of the baseline as the noise floor ([claims 17 to 20](docs/CLAIMS.md)).
 - **Grafana**: `make grafana` runs pinned Prometheus and Grafana on 127.0.0.1 with one dashboard ([claim 37](docs/CLAIMS.md)).
+- **Tracing**: with `--otlp-endpoint`, the router and `ullm serve` send OpenTelemetry spans, and each request is one trace from `router.request` to `engine.decode`; `make grafana` also runs Jaeger on 127.0.0.1:16686 ([claim 64](docs/CLAIMS.md)).
 
 ## Architecture
 
@@ -188,7 +189,7 @@ Start with the engine thread and follow one request.
 | `tests/` | `unit/`, `property/`, `equivalence/`, `integration/` |
 | `bench/` | Load generator, sessions, analysis; committed results in `bench/results/` |
 | `terminal/` | The real-time terminal, its fixture traces and browser tests |
-| `deploy/` | Prometheus and Grafana for `make grafana` |
+| `deploy/` | Prometheus, Grafana and Jaeger for `make grafana` |
 | `router/` | The Go router (stub) |
 | `docs/` | The [specification](docs/AGENT_ROADMAP.md), [decisions](docs/decisions/), the [claims ledger](docs/CLAIMS.md), the [AI log](docs/AI_LOG.md) |
 

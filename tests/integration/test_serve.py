@@ -1,6 +1,7 @@
 """``ullm serve --fake``: the server as a process, on 127.0.0.1, with no model."""
 
 import contextlib
+import http.server
 import signal
 import socket
 import subprocess
@@ -10,6 +11,7 @@ import time
 from pathlib import Path
 
 import httpx2
+from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceRequest
 
 from ullm.server.app import GRACEFUL_SHUTDOWN_S
 from ullm.telemetry import events as ev
@@ -192,3 +194,54 @@ def test_ullm_serve_refuses_a_recording_with_telemetry_off(tmp_path: Path) -> No
         timeout=30,
     )
     assert (run.returncode, "--record needs --telemetry on" in run.stderr) == (2, True)
+
+
+class _OtlpReceiver(http.server.ThreadingHTTPServer):
+    """Takes OTLP/HTTP protobuf trace exports, as a collector does."""
+
+    def __init__(self) -> None:
+        self.requests: list[ExportTraceServiceRequest] = []
+        self.content_types: list[str] = []
+        receiver = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                assert self.path == "/v1/traces"
+                body = self.rfile.read(int(self.headers["content-length"]))
+                receiver.content_types.append(self.headers["content-type"])
+                receiver.requests.append(ExportTraceServiceRequest.FromString(body))
+                self.send_response(200)
+                self.send_header("content-type", "application/x-protobuf")
+                self.end_headers()
+
+            def log_message(self, format: str, *args: object) -> None:
+                pass
+
+        super().__init__(("127.0.0.1", 0), Handler)
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.server_address[1]}"
+
+
+def test_ullm_serve_sends_its_spans_to_the_otlp_endpoint_and_flushes_them_on_exit() -> None:
+    receiver = _OtlpReceiver()
+    threading.Thread(target=receiver.serve_forever, daemon=True).start()
+    try:
+        server, base = _serve("--otlp-endpoint", receiver.url)
+        try:
+            assert _chat(base, 4).status_code == 200
+        finally:
+            out = _stop(server, 15)
+        assert server.returncode == 0, out
+    finally:
+        receiver.shutdown()
+    assert set(receiver.content_types) == {"application/x-protobuf"}
+    names: list[str] = []
+    for request in receiver.requests:
+        for resource_spans in request.resource_spans:
+            attributes = {a.key: a.value.string_value for a in resource_spans.resource.attributes}
+            assert attributes["service.name"] == "ullm"
+            assert attributes["service.instance.id"] == base.removeprefix("http://")
+            names += [s.name for scope in resource_spans.scope_spans for s in scope.spans]
+    assert sorted(names) == ["api.request", "engine.decode", "engine.prefill", "queue.wait"]

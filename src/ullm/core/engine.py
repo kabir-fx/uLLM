@@ -13,7 +13,7 @@ from queue import Empty, SimpleQueue
 from typing import Final, Literal
 
 from ullm.core.block_manager import KvUsage
-from ullm.core.request import AbortReason, Emit, Request, RequestState
+from ullm.core.request import AbortReason, Emit, Phases, Request, RequestState
 from ullm.core.scheduler import Scheduled, Scheduler
 from ullm.core.stop import FinishReason, StopCheck
 from ullm.runner.base import (
@@ -116,6 +116,7 @@ class Finished:
     prompt_tokens: int
     completion_tokens: int
     cached_tokens: int  # prompt tokens served from the prefix cache (0037)
+    phases: Phases
 
 
 @dataclass(frozen=True, slots=True)
@@ -310,6 +311,7 @@ class Engine:
                         len(req.prompt),
                         req.generated,
                         req.cached_tokens,
+                        req.phases,
                     ),
                 )
             )

@@ -19,6 +19,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response
+from opentelemetry.trace import NoOpTracer, Tracer
 from prometheus_client import CONTENT_TYPE_LATEST
 from pydantic import ValidationError
 from starlette.datastructures import Headers
@@ -48,6 +49,7 @@ from ullm.server.schemas import (
     Usage,
 )
 from ullm.server.tools import Malformed, Piece, ToolCall, ToolCallParser, ToolOutcome
+from ullm.server.tracing import RequestSpan, unix_ns
 from ullm.telemetry import trace
 from ullm.telemetry.bus import Bus, Hub, TelemetryClock
 from ullm.telemetry.metrics import Metrics
@@ -87,10 +89,12 @@ def create_app(
     config: ServeConfig,
     emit: Emit | None = None,
     grammars: Grammars | None = None,
+    tracer: Tracer | None = None,
 ) -> FastAPI:
     """With ``emit``, the engine's events go there and nothing streams or counts them; without,
     the app runs its own bus and serves ``/telemetry/stream`` and ``/metrics``. Without
-    ``grammars``, structured output is refused (decision 0049)."""
+    ``grammars``, structured output is refused (decision 0049). Without ``tracer``, spans
+    are not recorded, and a valid ``traceparent`` reaches the ticket in canonical form (0052)."""
     info = runner.info()
     max_body = max_body_bytes(tokenizer.token_bytes(), info.max_model_len)
     created = int(time.time())
@@ -98,6 +102,8 @@ def create_app(
     engine: EngineClient | None = None
 
     clock, bus, metrics = TelemetryClock.start(), Bus(), Metrics()
+    tracer = tracer or NoOpTracer()
+    to_unix_ns = unix_ns(clock)
     hub = (
         None
         if emit is not None
@@ -171,6 +177,14 @@ def create_app(
 
     @app.post("/v1/chat/completions")
     async def chat_completions(request: Request) -> Response:
+        span = RequestSpan(tracer, request.headers, to_unix_ns)
+        try:
+            return await _chat_completions(request, span)
+        except BaseException as e:
+            span.end(error=e.code if isinstance(e, ApiError) else type(e).__name__)
+            raise
+
+    async def _chat_completions(request: Request, span: RequestSpan) -> Response:
         # A page on any origin may POST text/plain with no CORS preflight; JSON needs one.
         if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
             raise ApiError(400, "invalid_value", "content-type must be application/json")
@@ -217,12 +231,13 @@ def create_app(
                 sampling,
                 max_tokens=max_tokens,
                 stop=req.stop,
-                trace=request.headers.get("traceparent"),
+                trace=span.traceparent,
                 cache_salt=req.cache_salt,
                 constraint=constraint,
             )
         except Unavailable as e:
             raise _unavailable(e.why) from None
+        span.submitted(stream.rid)
 
         specs = req.tool_specs
         return _Reply(
@@ -233,6 +248,7 @@ def create_app(
             parser=None if specs is None else ToolCallParser(specs),
             count=metrics.tool_call,
             keepalive_s=config.reply_keepalive_s,
+            span=span,
             ended=None if structured is None else partial(metrics.structured, structured.kind),
         )
 
@@ -314,10 +330,14 @@ class _Reply(Response):
         parser: ToolCallParser | None,
         count: Callable[[ToolOutcome], None],
         keepalive_s: float,
+        span: RequestSpan,
         ended: Callable[[StructuredOutcome], None] | None = None,
     ) -> None:
         super().__init__()
         self._stream = stream
+        self._span = span
+        self._error: str | None = "client_left"  # until the reply's last byte is sent
+        self._engine_ok = False
         self._keepalive_s = keepalive_s
         self._write = self._write_events if streamed else self._write_json
         self._id = f"chatcmpl-{stream.rid}"
@@ -360,20 +380,34 @@ class _Reply(Response):
         return "tool_calls" if self._calls and engine == "stop" else engine
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        async with self._stream, anyio.create_task_group() as tasks:
+        try:
+            async with self._stream, anyio.create_task_group() as tasks:
 
-            async def watch() -> None:
-                while (await receive())["type"] != "http.disconnect":
-                    pass
+                async def watch() -> None:
+                    while (await receive())["type"] != "http.disconnect":
+                        pass
+                    tasks.cancel_scope.cancel()
+
+                tasks.start_soon(watch)
+                await self._write(scope, receive, send)
+                if self._engine_ok:
+                    self._error = None
                 tasks.cancel_scope.cancel()
-
-            tasks.start_soon(watch)
-            await self._write(scope, receive, send)
-            tasks.cancel_scope.cancel()
+        finally:
+            self._span.end(self._error)
 
     def _end(self, outcome: StructuredOutcome) -> None:
         if self._ended is not None:
             self._ended(outcome)
+
+    def _engine_finished(self, done: Finished) -> None:
+        self._end("ok")
+        self._span.finished(done, self._reason(done.reason))
+        self._engine_ok = True
+
+    def _engine_failed(self, failed: Failed) -> None:
+        self._end("failed")
+        self._error = failed.reason
 
     async def _write_json(self, scope: Scope, receive: Receive, send: Send) -> None:
         read: list[str | ToolCallDelta] = []
@@ -382,7 +416,7 @@ class _Reply(Response):
                 case EngineDelta(text=piece):
                     read += self._text(piece)
                 case Finished(text=piece, reason=reason) as done:
-                    self._end("ok")
+                    self._engine_finished(done)
                     read += self._text(piece, last=True)
                     text = "".join(p for p in read if isinstance(p, str))
                     calls = [
@@ -401,8 +435,8 @@ class _Reply(Response):
                         usage=_usage(done),
                     )
                     await JSONResponse(reply.model_dump(mode="json"))(scope, receive, send)
-                case Failed():
-                    self._end("failed")
+                case Failed() as failed:
+                    self._engine_failed(failed)
                     await _error_response(_failed())(scope, receive, send)
 
     async def _write_events(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -447,7 +481,7 @@ class _Reply(Response):
                     if anyio.current_time() - quiet_since >= self._keepalive_s:
                         await write(_KEEPALIVE)
                 case Finished(text=piece, reason=reason) as done:
-                    self._end("ok")
+                    self._engine_finished(done)
                     reads = self._text(piece, last=True)
                     # Trailing content rides on the finish event, as it did before A2.
                     tail = reads[-1] if reads and isinstance(reads[-1], str) else None
@@ -467,8 +501,8 @@ class _Reply(Response):
                         )
                         await event(usage.model_dump_json(exclude_none=True))
                     await event("[DONE]")
-                case Failed():
-                    self._end("failed")
+                case Failed() as failed:
+                    self._engine_failed(failed)
                     await event(_failed().body().model_dump_json())
         await send({"type": "http.response.body", "body": b"", "more_body": False})
 

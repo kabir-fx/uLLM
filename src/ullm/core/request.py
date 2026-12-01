@@ -5,6 +5,7 @@ each public method emits its event, so no transition happens without one.
 """
 
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING, Final, Literal
 
@@ -43,6 +44,18 @@ class IllegalTransition(ValueError):
     pass
 
 
+@dataclass(frozen=True, slots=True)
+class Phases:
+    """A finished request's phase times on the telemetry clock; the API thread turns them
+    into spans (decision 0052)."""
+
+    arrived_ms: float
+    admitted_ms: float  # the first admission
+    first_token_ms: float
+    finished_ms: float
+    preemptions: int
+
+
 class Request:
     def __init__(self, ticket: "Submit", seq: SeqId, stop: StopCheck, emit: Emit, t: float) -> None:
         self._ticket = ticket
@@ -57,6 +70,8 @@ class Request:
         self._admitted = t
         self._first = t
         self._queued = t  # when it last joined the waiting queue
+        self._finished_t = t
+        self._preemptions = 0
         self._mask: Mask | None = None  # the constraint's allowed tokens for the next sample
         emit(
             ev.ReqArrived(
@@ -114,6 +129,14 @@ class Request:
         return self._cached
 
     @property
+    def phases(self) -> Phases:
+        if self._state is not _S.FINISHED:
+            raise IllegalTransition(f"{self.rid}: phases of a request that is {self._state}")
+        return Phases(
+            self._arrived, self._admitted, self._first, self._finished_t, self._preemptions
+        )
+
+    @property
     def context(self) -> tuple[int, ...]:
         """What an admission prefills: the prompt, then every token sampled before a
         preemption (decision 0038)."""
@@ -160,6 +183,7 @@ class Request:
                 self._emit(ev.ReqFirstToken(t=t, rid=self.rid, ttft_ms=t - self._arrived))
         if chunk.finish_reason is not None:
             self._move(_S.FINISHED)
+            self._finished_t = t
             self._emit(self._finished(chunk.finish_reason, t))
         elif self._ticket.constraint is not None:
             # The constraint accepts exactly _output, so a preempted request's mask stays right.
@@ -178,6 +202,7 @@ class Request:
         )
         self._move(_S.WAITING)
         self._queued = t
+        self._preemptions += 1
 
     def abort(self, reason: AbortReason, t: float) -> None:
         self._move(_S.ABORTED)

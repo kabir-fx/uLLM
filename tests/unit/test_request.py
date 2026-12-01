@@ -277,3 +277,10 @@ def test_usage_reports_the_first_admissions_hits_after_a_preemption() -> None:
     finished = events[-1]
     assert isinstance(finished, ev.ReqFinished)
     assert finished.usage.cached_tokens == 2
+
+
+@pytest.mark.parametrize("state", [s for s in RequestState if s is not RequestState.FINISHED])
+def test_only_a_finished_request_has_phases(state: RequestState) -> None:
+    req, _ = _in_state(state)
+    with pytest.raises(IllegalTransition):
+        _ = req.phases

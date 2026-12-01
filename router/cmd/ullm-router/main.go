@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"regexp"
@@ -26,6 +27,12 @@ import (
 	"github.com/kabir-fx/uLLM/router/internal/record"
 	"github.com/kabir-fx/uLLM/router/internal/routing"
 	"github.com/kabir-fx/uLLM/router/internal/telemetry"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
+	"go.opentelemetry.io/otel/sdk/resource"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/trace/noop"
 )
 
 // ShutdownGrace bounds how long open replies may run after a stop signal, as `ullm serve`'s.
@@ -41,6 +48,7 @@ type config struct {
 	port     int
 	replicas []string
 	interval time.Duration
+	otlp     string // a collector's base URL; "" sends no spans
 	record   string
 }
 
@@ -67,6 +75,7 @@ func parse(args []string, stderr io.Writer) (config, error) {
 	port := fs.Int("port", 8000, "port on 127.0.0.1")
 	fs.Var(&replicas, "replica", "a replica, 127.0.0.1:<port>; repeat for each (default the three on 8001 to 8003)")
 	interval := fs.Duration("health-interval", 2*time.Second, "time between health checks of a replica")
+	otlp := fs.String("otlp-endpoint", "", "send traces as OTLP/HTTP to this collector, such as http://127.0.0.1:4318")
 	record := fs.String("record", "", "a new file to write each chat request's body and arrival to, for workload D; it holds prompt text")
 	if err := fs.Parse(args); err != nil {
 		return config{}, err
@@ -76,6 +85,13 @@ func parse(args []string, stderr io.Writer) (config, error) {
 	}
 	if *interval <= 0 {
 		return config{}, errors.New("--health-interval must be positive")
+	}
+	if *otlp != "" {
+		// The exporter keeps its default endpoint for a URL it cannot read, so it is read here.
+		u, err := url.Parse(*otlp)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.User != nil {
+			return config{}, fmt.Errorf("--otlp-endpoint %q is not a collector's base URL, such as http://127.0.0.1:4318", *otlp)
+		}
 	}
 	if len(replicas) == 0 {
 		replicas = addrs{"127.0.0.1:8001", "127.0.0.1:8002", "127.0.0.1:8003"}
@@ -91,12 +107,33 @@ func parse(args []string, stderr io.Writer) (config, error) {
 		}
 		ports[p] = true
 	}
-	return config{port: *port, replicas: replicas, interval: *interval, record: *record}, nil
+	return config{port: *port, replicas: replicas, interval: *interval, otlp: *otlp, record: *record}, nil
 }
 
-func newHandler(pool *routing.Pool, m *metrics.Router, t proxy.Timeouts, fan *telemetry.Fan, rec func(time.Time, []byte)) http.Handler {
+// tracerProvider sends the router's spans to the collector at endpoint in batches from its
+// own goroutine, or sends none when endpoint is "". Shutting it down sends what is left.
+func tracerProvider(ctx context.Context, endpoint, instance string) (trace.TracerProvider, func(context.Context) error, error) {
+	if endpoint == "" {
+		return noop.NewTracerProvider(), func(context.Context) error { return nil }, nil
+	}
+	exporter, err := otlptracehttp.New(ctx, otlptracehttp.WithEndpointURL(strings.TrimRight(endpoint, "/")+"/v1/traces"))
+	if err != nil {
+		return nil, nil, err
+	}
+	tp := sdktrace.NewTracerProvider(
+		sdktrace.WithBatcher(exporter),
+		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.AlwaysSample())),
+		sdktrace.WithResource(resource.NewSchemaless(
+			attribute.String("service.name", "ullm-router"),
+			attribute.String("service.instance.id", instance),
+		)),
+	)
+	return tp, tp.Shutdown, nil
+}
+
+func newHandler(pool *routing.Pool, m *metrics.Router, t proxy.Timeouts, tracer trace.Tracer, fan *telemetry.Fan, rec func(time.Time, []byte)) http.Handler {
 	mux := http.NewServeMux()
-	forward := proxy.New(pool, m, t, fan, rec)
+	forward := proxy.New(pool, m, t, fan, tracer, rec)
 	mux.Handle("POST /v1/chat/completions", forward)
 	mux.Handle("GET /v1/models", forward)
 	mux.Handle("GET /telemetry/stream", fan)
@@ -168,6 +205,17 @@ func run(args []string, stderr io.Writer) int {
 		}
 		return 2
 	}
+	pool := routing.NewPool(cfg.replicas, routing.DefaultBreaker)
+	m := metrics.New(pool)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(cfg.port))
+	tracers, shutdownTracing, err := tracerProvider(ctx, cfg.otlp, addr)
+	if err != nil {
+		fmt.Fprintln(stderr, "ullm-router:", err)
+		return 1
+	}
+
 	var rec *record.Recorder
 	var recordFunc func(time.Time, []byte)
 	if cfg.record != "" {
@@ -179,10 +227,6 @@ func run(args []string, stderr io.Writer) int {
 		recordFunc = rec.Record
 		fmt.Fprintf(stderr, "ullm-router: recording request bodies to %s; the file holds prompt text\n", cfg.record)
 	}
-	pool := routing.NewPool(cfg.replicas, routing.DefaultBreaker)
-	m := metrics.New(pool)
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	checks := &http.Client{Transport: &http.Transport{DialContext: (&net.Dialer{Timeout: time.Second}).DialContext}}
 	fan := telemetry.Start(ctx, pool, checks, m)
@@ -191,8 +235,8 @@ func run(args []string, stderr io.Writer) int {
 
 	// Local only (rule 13): no option binds another address.
 	srv := &http.Server{
-		Addr:              net.JoinHostPort("127.0.0.1", strconv.Itoa(cfg.port)),
-		Handler:           newHandler(pool, m, proxy.DefaultTimeouts, fan, recordFunc),
+		Addr:              addr,
+		Handler:           newHandler(pool, m, proxy.DefaultTimeouts, tracers.Tracer("ullm-router"), fan, recordFunc),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	served := make(chan error, 1)
@@ -220,6 +264,11 @@ func run(args []string, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "ullm-router: the record is incomplete:", err)
 			code = 1
 		}
+	}
+	grace, cancel := context.WithTimeout(context.Background(), ShutdownGrace)
+	defer cancel()
+	if err := shutdownTracing(grace); err != nil {
+		fmt.Fprintln(stderr, "ullm-router: the last spans were not sent:", err)
 	}
 	return code
 }

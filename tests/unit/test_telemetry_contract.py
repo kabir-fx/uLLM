@@ -30,6 +30,7 @@ ALLOWED_STRING_FIELDS = {
     "Frame": {"replica"},
     "Hello": {"type", "replica", "model", "source", "version", "commit"},
     "Machine": {"chip"},
+    "LimitsChanged": {"type"},
     "ReqArrived": {"type", "rid", "tenant"},
     "ReqAdmitted": {"type", "rid"},
     "ReqFirstToken": {"type", "rid"},

@@ -10,10 +10,12 @@ from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import httpx2
 import uvicorn
 
 from ullm.core.client import EngineClient, Unavailable
 from ullm.core.engine import Delta, EngineConfig, Failed, Finished
+from ullm.mcp.server import build, local_url
 from ullm.models import DEFAULT_MODEL, MODELS
 from ullm.runner.base import Runner, RunnerInfo, SamplingParams, Tokenizer
 from ullm.runner.fake_runner import FakeDetokenizer, FakeRunner, FakeTokenizer, Latency
@@ -160,6 +162,15 @@ def _serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_mcp(args: argparse.Namespace) -> int:
+    async def main() -> None:
+        async with httpx2.AsyncClient() as http:
+            await build(args.url, args.bench_dir, http).run_stdio_async()
+
+    asyncio.run(main())
+    return 0
+
+
 def _otlp_endpoint(value: str) -> str:
     """A collector's base URL, as the router checks it (decision 0052): the exporter appends
     ``/v1/traces``, and sends nowhere useful for anything else."""
@@ -227,9 +238,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     sim.add_argument("--seed", type=int, default=0)
     sim.add_argument("--disconnect", type=float, default=0.2, help="share that leave early")
     sim.add_argument("--trace", type=Path, help="also write the frames to this .jsonl.gz")
+    mcp = commands.add_parser("mcp", help="an MCP server on stdio over a running uLLM (A4)")
+    mcp.add_argument(
+        "--url", default="http://127.0.0.1:8000", help="the router or one replica, on this machine"
+    )
+    mcp.add_argument("--bench-dir", type=Path, default=Path("bench/results"))
     args = parser.parse_args(argv)
     if args.command == "serve" and args.record and args.telemetry == "off":
         parser.error("--record needs --telemetry on")
+    if args.command == "mcp":
+        try:
+            args.url = local_url(args.url)
+        except ValueError as e:
+            parser.error(str(e))
+        return _run_mcp(args)
     return _serve(args) if args.command == "serve" else _run_sim(args)
 
 

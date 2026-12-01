@@ -99,6 +99,43 @@ def test_a_late_reader_starts_with_hello_and_the_newest_kv_snapshot() -> None:
     _run(test)
 
 
+def _limits(t: float, n: int) -> ev.LimitsChanged:
+    return ev.LimitsChanged(t=t, limits=HELLO.limits.model_copy(update={"max_num_seqs": n}))
+
+
+def test_a_late_reader_gets_the_newest_limits_in_time_order_with_the_snapshot() -> None:
+    async def test() -> None:
+        s = _Setup()
+        s.bus.emit(HELLO)
+        s.bus.emit(_limits(1, 2))
+        s.bus.emit(_snapshot(2, b"\x01"))
+        s.bus.emit(_limits(3, 4))
+        s.hub.flush()
+        late = s.hub.subscribe()
+        s.bus.emit(_arrived(4))
+        s.hub.flush()
+        frame = await anext(late)
+        assert frame.events == [HELLO, _snapshot(2, b"\x01"), _limits(3, 4), _arrived(4)]
+
+    _run(test)
+
+
+def test_a_new_hello_forgets_the_previous_engines_limits() -> None:
+    async def test() -> None:
+        s = _Setup()
+        s.bus.emit(HELLO)
+        s.bus.emit(_limits(1, 2))
+        s.bus.emit(HELLO)
+        s.hub.flush()
+        late = s.hub.subscribe()
+        s.bus.emit(_arrived(2))
+        s.hub.flush()
+        frame = await anext(late)
+        assert frame.events == [HELLO, _arrived(2)]
+
+    _run(test)
+
+
 def test_a_new_hello_forgets_the_previous_engines_kv_snapshot() -> None:
     async def test() -> None:
         s = _Setup()

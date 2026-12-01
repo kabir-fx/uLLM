@@ -4,6 +4,7 @@ package telemetry
 
 import (
 	"encoding/json"
+	"slices"
 	"sync/atomic"
 	"time"
 
@@ -46,8 +47,13 @@ type loss uint8
 const (
 	lostHello loss = 1 << iota
 	lostSnapshot
+	lostLimits
 	lostReplicas
 )
+
+// kept are the event types a replica sends only on a change, so a reader that missed one
+// needs it again: the newest of each since the replica's hello (decision 0053 adds limits).
+var kept = map[string]loss{"kv.snapshot": lostSnapshot, "limits": lostLimits}
 
 type out struct {
 	tag    string
@@ -63,8 +69,9 @@ type reader struct {
 }
 
 type cached struct {
-	hello, snapshot json.RawMessage
-	t               float64
+	hello json.RawMessage
+	after []json.RawMessage // the newest of each kept type since hello, in the order they came
+	t     float64
 }
 
 type replicaEvent struct {
@@ -134,16 +141,25 @@ func (h *hub) join() *reader {
 
 func (h *hub) leave(r *reader) { delete(h.readers, r) }
 
-// state is what repairs the loss: the hello and the snapshot after it, or the snapshot.
+// state is what repairs the loss: the hello and every kept event after it, or the kept
+// events lost.
 func (c *cached) state(l loss) []json.RawMessage {
 	var events []json.RawMessage
 	if l&lostHello != 0 && c.hello != nil {
 		events = append(events, c.hello)
 	}
-	if l&(lostHello|lostSnapshot) != 0 && c.snapshot != nil {
-		events = append(events, c.snapshot)
+	for _, e := range c.after {
+		if l&(lostHello|kept[eventType(e)]) != 0 {
+			events = append(events, e)
+		}
 	}
 	return events
+}
+
+func (c *cached) keep(e json.RawMessage) {
+	typ := eventType(e)
+	c.after = slices.DeleteFunc(c.after, func(old json.RawMessage) bool { return eventType(old) == typ })
+	c.after = append(c.after, e)
 }
 
 func (h *hub) upstream(tag string, f frame) {
@@ -154,11 +170,11 @@ func (h *hub) upstream(tag string, f frame) {
 	}
 	c.t = f.T
 	for _, e := range f.Events {
-		switch eventType(e) {
-		case "hello":
-			c.hello, c.snapshot = e, nil
-		case "kv.snapshot":
-			c.snapshot = e
+		typ := eventType(e)
+		if typ == "hello" {
+			c.hello, c.after = e, nil
+		} else if kept[typ] != 0 {
+			c.keep(e)
 		}
 	}
 	for r := range h.readers {
@@ -226,13 +242,13 @@ func (h *hub) send(r *reader, tag string, t float64, dropped uint64, events []js
 	r.seq[tag]++
 	o := out{tag: tag, events: len(events), data: data}
 	for _, e := range events {
-		switch eventType(e) {
+		switch typ := eventType(e); typ {
 		case "hello":
 			o.loses |= lostHello
-		case "kv.snapshot":
-			o.loses |= lostSnapshot
 		case "router.replica":
 			o.loses |= lostReplicas
+		default:
+			o.loses |= kept[typ]
 		}
 	}
 	select {

@@ -188,6 +188,31 @@
       "title": "Limits",
       "type": "object"
     },
+    "LimitsChanged": {
+      "additionalProperties": false,
+      "description": "The engine applied new limits; they replace ``hello.limits`` (decision 0053).",
+      "properties": {
+        "limits": {
+          "$ref": "#/$defs/Limits"
+        },
+        "t": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "type": {
+          "const": "limits",
+          "default": "limits",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "t",
+        "limits"
+      ],
+      "title": "LimitsChanged",
+      "type": "object"
+    },
     "Machine": {
       "additionalProperties": false,
       "properties": {
@@ -662,6 +687,7 @@
           "mapping": {
             "hello": "#/$defs/Hello",
             "kv.snapshot": "#/$defs/KvSnapshot",
+            "limits": "#/$defs/LimitsChanged",
             "req.aborted": "#/$defs/ReqAborted",
             "req.admitted": "#/$defs/ReqAdmitted",
             "req.arrived": "#/$defs/ReqArrived",
@@ -677,6 +703,9 @@
         "oneOf": [
           {
             "$ref": "#/$defs/Hello"
+          },
+          {
+            "$ref": "#/$defs/LimitsChanged"
           },
           {
             "$ref": "#/$defs/ReqArrived"

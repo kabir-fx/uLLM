@@ -17,6 +17,7 @@ export function isStep(event: Frame["events"][number]): event is Step {
 export function describe(type: EventType): string {
   switch (type) {
     case "hello":
+    case "limits":
     case "req.arrived":
     case "req.admitted":
     case "req.first_token":

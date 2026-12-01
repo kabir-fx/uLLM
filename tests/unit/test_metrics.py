@@ -253,6 +253,16 @@ def test_max_concurrent_seqs_is_how_many_max_model_len_requests_the_pool_holds(
     assert _value(_samples(m), "ullm_kv_max_concurrent_seqs") == want
 
 
+def test_max_concurrent_seqs_follows_a_limits_event() -> None:
+    m = Metrics()
+    hello = _hello(16, num_blocks=2560)
+    lowered = hello.limits.model_copy(update={"max_num_seqs": 2})
+    m.observe([hello, ev.LimitsChanged(t=1.0, limits=lowered)], 0)
+    assert _value(_samples(m), "ullm_kv_max_concurrent_seqs") == 2
+    m.observe([ev.LimitsChanged(t=2.0, limits=hello.limits)], 0)
+    assert _value(_samples(m), "ullm_kv_max_concurrent_seqs") == 16
+
+
 def test_a_partial_last_block_counts_toward_max_concurrent_seqs() -> None:
     m = Metrics()
     m.observe([_hello(16, num_blocks=31, max_model_len=250)], 0)  # 250 tokens take 16 blocks

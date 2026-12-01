@@ -469,3 +469,39 @@ def test_a_request_alone_joins_when_its_context_fills_the_pool(prompt_len: int) 
     step = scheduler.schedule(0.0)
     assert step is not None
     assert step.admitted is not None
+
+
+def test_a_raised_max_num_seqs_admits_the_next_waiting_request() -> None:
+    scheduler = _scheduler(max_num_seqs=1)
+    a, b = _request(0), _request(1)
+    scheduler.add(a)
+    scheduler.add(b)
+    _admit_and_prefill(scheduler, 5)
+    step = scheduler.schedule(0.0)
+    assert step is not None
+    assert step.admitted is None
+    scheduler.set_max_num_seqs(2)
+    step = scheduler.schedule(0.0)
+    assert step is not None
+    assert step.admitted is b
+
+
+def test_a_lowered_max_num_seqs_preempts_nobody_and_admits_nobody_until_rows_leave() -> None:
+    scheduler = _scheduler(max_num_seqs=2)
+    a, b, c = _request(0), _request(1), _request(2)
+    for req in (a, b, c):
+        scheduler.add(req)
+    _admit_and_prefill(scheduler, 5)
+    _admit_and_prefill(scheduler, 6)
+    scheduler.set_max_num_seqs(1)
+    step = scheduler.schedule(0.0)
+    assert step is not None
+    assert (step.admitted, step.rows, step.preempted) == (None, (a, b), ())
+    scheduler.remove(a)
+    step = scheduler.schedule(0.0)
+    assert step is not None
+    assert step.admitted is None
+    scheduler.remove(b)
+    step = scheduler.schedule(0.0)
+    assert step is not None
+    assert step.admitted is c

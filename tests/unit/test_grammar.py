@@ -146,3 +146,36 @@ def test_a_named_tool_allows_one_call_of_that_tool(qwen3: tuple[Grammars, Any, i
     wrong = wrapped.encode('<tool_call>\n{"name": "get_weather"', add_special_tokens=False)
     with pytest.raises(ConstraintFailed):
         _accept_all(other, wrong)
+
+
+class _CountingMatcher:
+    """What _Matched reads of an LLMatcher, counting the masks it computes."""
+
+    def __init__(self) -> None:
+        self.masks = 0
+
+    def compute_bitmask(self) -> bytes:
+        self.masks += 1
+        return bytes([self.masks]) + bytes(7)
+
+    def is_error(self) -> bool:
+        return False
+
+    def get_error(self) -> str:
+        return ""
+
+    def consume_token(self, sampled_token: int) -> bool:
+        return True
+
+
+def test_the_first_mask_is_computed_at_compile_off_the_engine_thread() -> None:
+    """A large schema's first mask can take tens of milliseconds (0048, As built)."""
+    from ullm.server.grammar import _Matched
+
+    matcher = _CountingMatcher()
+    constraint = _Matched(matcher, 4)
+    assert matcher.masks == 1
+    assert constraint.allowed() == bytes([1, 0, 0, 0])
+    assert matcher.masks == 1
+    constraint.accept(5)
+    assert constraint.allowed() == bytes([2, 0, 0, 0])

@@ -198,3 +198,29 @@ def test_an_int_temperature_samples_like_its_float() -> None:
     as_int = SamplingParams(temperature=10**20, top_p=1.0, top_k=0, seed=None)
     as_float = SamplingParams(temperature=1e20, top_p=1.0, top_k=0, seed=None)
     assert _draws(logits, as_int, n=20) == _draws(logits, as_float, n=20)
+
+
+def test_unpack_reads_bit_i_of_byte_i_over_8_as_token_i() -> None:
+    from ullm.runner.sampler import unpack
+
+    allowed = unpack(bytes([0b0000_0100, 0, 0, 0b1000_0000, 0b1]), 33)
+    assert [t for t, v in enumerate(cast(list[bool], allowed.tolist())) if v] == [2, 31, 32]
+
+
+@pytest.mark.parametrize(
+    "params",
+    [GREEDY, SamplingParams(temperature=1.0, top_p=0.5, top_k=2, seed=None)],
+    ids=["greedy", "top-p-top-k"],
+)
+def test_a_mask_removes_tokens_before_greedy_top_p_and_top_k(params: SamplingParams) -> None:
+    import mlx.core as mx
+
+    from ullm.runner.sampler import SampleRow, sample
+
+    # Token 1 dominates; the mask leaves 3 and 4, so top-p and top-k act on those two.
+    logits = _logits(_from_probs(0.05, 0.8, 0.05, 0.06, 0.04))
+    allowed = mx.array([False, False, False, True, True])
+    draws = {
+        cast(int, sample(logits, [SampleRow(params, 1, p, allowed)]).item()) for p in range(200)
+    }
+    assert draws == {3}

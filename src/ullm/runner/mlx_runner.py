@@ -8,6 +8,7 @@ import dataclasses
 import secrets
 import time
 from collections.abc import Mapping, Sequence
+from copy import copy
 from typing import Any, Literal, cast
 
 import mlx.core as mx
@@ -18,6 +19,7 @@ from ullm.models import ModelSpec
 from ullm.runner.base import (
     BlockId,
     DecodePlan,
+    Mask,
     PrefillPlan,
     RunnerInfo,
     SamplingParams,
@@ -29,7 +31,7 @@ from ullm.runner.base import (
 from ullm.runner.detokenizer import ByteDetokenizer
 from ullm.runner.kv.store import BlockKV, ContiguousKV, KVStore
 from ullm.runner.ledger import SeqLedger
-from ullm.runner.sampler import SampleRow, sample
+from ullm.runner.sampler import SampleRow, sample, unpack
 
 # MLX keeps freed buffers for reuse up to its memory limit by default. The concatenating
 # cache before BatchKV freed a smaller K and V every step and never reused them, so the
@@ -117,6 +119,14 @@ class MLXTokenizer:
 
     def detokenizer(self) -> ByteDetokenizer:
         return ByteDetokenizer(self._token_bytes)
+
+    def tokenizer_json(self) -> str:
+        """The Hugging Face ``tokenizer.json``, for structured output's grammars (0049)."""
+        backend = copy(self.wrapped.backend_tokenizer)
+        backend.no_padding()
+        backend.no_truncation()
+        text: str = backend.to_str()
+        return text
 
     def token_bytes(self) -> tuple[bytes, ...]:
         return self._token_bytes
@@ -215,17 +225,23 @@ class MLXRunner:
             mx.eval(self._kv.written())
             return (), forward_began, time.perf_counter()
         params, seed = self._sampling[plan.seq]
-        sampled = sample(logits[:, -1, :], [SampleRow(params, seed, plan.start + len(ids))])
+        row = SampleRow(params, seed, plan.start + len(ids), self._allowed(plan.mask))
+        sampled = sample(logits[:, -1, :], [row])
         mx.eval(sampled, *self._kv.written())
         forward_done = time.perf_counter()
         return tuple(cast(list[int], sampled.tolist())), forward_began, forward_done
 
+    def _allowed(self, mask: Mask | None) -> mx.array | None:
+        return None if mask is None else unpack(mask, self._info.vocab_size)
+
     def _decode(self, plan: DecodePlan) -> tuple[tuple[int, ...], float, float]:
         batch = self._kv.decode(dict(zip(plan.seqs, plan.blocks, strict=True)))
         fed = dict(zip(plan.seqs, plan.token_ids, strict=True))
+        masks = dict(zip(plan.seqs, plan.masks or (None,) * len(plan.seqs), strict=True))
         x = mx.array([[fed[seq]] for seq in batch.seqs])
         settings = [
-            SampleRow(*self._sampling[seq], self._ledger.held(seq) + 1) for seq in batch.seqs
+            SampleRow(*self._sampling[seq], self._ledger.held(seq) + 1, self._allowed(masks[seq]))
+            for seq in batch.seqs
         ]
         forward_began = time.perf_counter()
         logits = self.model(x, cache=batch.layers)

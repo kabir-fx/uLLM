@@ -1,4 +1,4 @@
-"""``ullm serve``'s flags become the engine's config (decisions 0020, 0035 and 0037)."""
+"""``ullm serve``'s flags become the engine's config (decisions 0020, 0035, 0037 and 0049)."""
 
 from typing import Any
 
@@ -12,7 +12,10 @@ from ullm.server.app import ServeConfig
 def _config(monkeypatch: pytest.MonkeyPatch, *flags: str) -> ServeConfig:
     built: list[ServeConfig] = []
 
-    def create_app(runner: Any, tokenizer: Any, config: ServeConfig, emit: Any) -> None:
+    def create_app(
+        runner: Any, tokenizer: Any, config: ServeConfig, emit: Any, grammars: Any
+    ) -> None:
+        assert grammars is None  # the fake's text is never JSON, so it refuses structured output
         built.append(config)
 
     monkeypatch.setattr(cli, "create_app", create_app)

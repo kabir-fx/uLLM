@@ -35,11 +35,6 @@ class EndedRequest(BaseModel):
     e2e_ms: float | None
 
 
-class ReplicaState(BaseModel):
-    hello: ev.Hello
-    limits: ev.Limits  # hello's, or the newest limits event since
-
-
 @dataclass
 class _Open:
     arrived: ev.ReqArrived
@@ -49,7 +44,7 @@ class _Open:
 @dataclass
 class _Tag:
     now: float = 0.0
-    state: ReplicaState | None = None
+    hello: ev.Hello | None = None
     open: dict[str, _Open] = field(default_factory=dict)
 
 
@@ -82,16 +77,14 @@ class Requests:
         """The newest ``limit`` ended requests, newest first."""
         return list(reversed(self._recent))[:limit]
 
-    def replicas(self) -> dict[str, ReplicaState]:
-        return {name: tag.state for name, tag in self._tags.items() if tag.state is not None}
+    def hellos(self) -> dict[str, ev.Hello]:
+        return {name: tag.hello for name, tag in self._tags.items() if tag.hello is not None}
 
     def _apply(self, name: str, tag: _Tag, event: ev.Event) -> None:
         match event:
             case ev.Hello():
-                tag.state = ReplicaState(hello=event, limits=event.limits)
+                tag.hello = event
                 tag.open.clear()
-            case ev.LimitsChanged() if tag.state is not None:
-                tag.state = tag.state.model_copy(update={"limits": event.limits})
             case ev.ReqArrived():
                 tag.open[event.rid] = _Open(event)
             case ev.ReqAdmitted() if event.rid in tag.open:

@@ -104,14 +104,10 @@ def test_events_for_a_request_never_seen_arriving_are_ignored() -> None:
     assert (r.active(), r.recent(10)) == ([], [])
 
 
-def test_limits_follow_hello_then_each_change_and_reset_with_hello() -> None:
+def test_each_replicas_newest_hello_is_kept() -> None:
     r = Requests()
-    assert r.replicas() == {}
+    assert r.hellos() == {}
     r.fold(frame("a", 0, hello()))
-    assert r.replicas()["a"].limits == LIMITS
-    raised = LIMITS.model_copy(update={"max_num_seqs": 8})
-    r.fold(frame("a", 1, ev.LimitsChanged(t=1, limits=raised)))
-    assert r.replicas()["a"].limits == raised
-    assert r.replicas()["a"].hello.limits == LIMITS
+    r.fold(frame("b", 0, hello(replica="r2")))
     r.fold(frame("a", 2, hello(2)))
-    assert r.replicas()["a"].limits == LIMITS
+    assert r.hellos() == {"a": hello(2), "b": hello(replica="r2")}

@@ -244,7 +244,7 @@ def _spy_on_tickets(monkeypatch: pytest.MonkeyPatch) -> list[str | None]:
 
 
 def test_the_phases_match_the_engines_events(exporter: InMemorySpanExporter) -> None:
-    """Spans and C2 events read the same four times, so they agree to the nanosecond scale."""
+    """Spans and C2 events read the same four times, so their durations agree within 10 us."""
     events: list[ev.Event] = []
     app = create_app(
         RecordingRunner(FakeRunner(INFO, FAST)),

@@ -181,7 +181,7 @@ def create_app(
         try:
             return await _chat_completions(request, span)
         except BaseException as e:
-            span.end(error=type(e).__name__ if not isinstance(e, ApiError) else e.code)
+            span.end(error=e.code if isinstance(e, ApiError) else type(e).__name__)
             raise
 
     async def _chat_completions(request: Request, span: RequestSpan) -> Response:
@@ -397,12 +397,12 @@ class _Reply(Response):
         if self._ended is not None:
             self._ended(outcome)
 
-    def _finished(self, done: Finished) -> None:
+    def _engine_finished(self, done: Finished) -> None:
         self._end("ok")
         self._span.finished(done)
         self._error = None
 
-    def _failed(self, failed: Failed) -> None:
+    def _engine_failed(self, failed: Failed) -> None:
         self._end("failed")
         self._error = failed.reason
 
@@ -413,7 +413,7 @@ class _Reply(Response):
                 case EngineDelta(text=piece):
                     read += self._text(piece)
                 case Finished(text=piece, reason=reason) as done:
-                    self._finished(done)
+                    self._engine_finished(done)
                     read += self._text(piece, last=True)
                     text = "".join(p for p in read if isinstance(p, str))
                     calls = [
@@ -433,7 +433,7 @@ class _Reply(Response):
                     )
                     await JSONResponse(reply.model_dump(mode="json"))(scope, receive, send)
                 case Failed() as failed:
-                    self._failed(failed)
+                    self._engine_failed(failed)
                     await _error_response(_failed())(scope, receive, send)
 
     async def _write_events(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -478,7 +478,7 @@ class _Reply(Response):
                     if anyio.current_time() - quiet_since >= self._keepalive_s:
                         await write(_KEEPALIVE)
                 case Finished(text=piece, reason=reason) as done:
-                    self._finished(done)
+                    self._engine_finished(done)
                     reads = self._text(piece, last=True)
                     # Trailing content rides on the finish event, as it did before A2.
                     tail = reads[-1] if reads and isinstance(reads[-1], str) else None
@@ -499,7 +499,7 @@ class _Reply(Response):
                         await event(usage.model_dump_json(exclude_none=True))
                     await event("[DONE]")
                 case Failed() as failed:
-                    self._failed(failed)
+                    self._engine_failed(failed)
                     await event(_failed().body().model_dump_json())
         await send({"type": "http.response.body", "body": b"", "more_body": False})
 

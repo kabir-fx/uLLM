@@ -16,6 +16,7 @@ from ullm.core.engine import Delta, EngineConfig, Failed, Finished
 from ullm.models import DEFAULT_MODEL, MODELS
 from ullm.runner.base import Runner, RunnerInfo, SamplingParams, Tokenizer
 from ullm.runner.fake_runner import FakeDetokenizer, FakeRunner, FakeTokenizer, Latency
+from ullm.server import tracing
 from ullm.server.app import DEFAULT_MAX_TOKENS, GRACEFUL_SHUTDOWN_S, ServeConfig, create_app
 from ullm.server.grammar import Grammars
 from ullm.telemetry import events as ev
@@ -132,13 +133,27 @@ def _serve(args: argparse.Namespace) -> int:
         record=args.record,
     )
     emit = _drop if args.telemetry == "off" else None
-    # Local by default (rule 14): no option binds another address.
-    uvicorn.run(
-        create_app(runner, tokenizer, config, emit, grammars),
-        host="127.0.0.1",
-        port=args.port,
-        timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_S,
-    )
+    tracers = None
+    if args.otlp_endpoint is not None:
+        tracers = tracing.provider(args.otlp_endpoint, f"127.0.0.1:{args.port}")
+    try:
+        # Local by default (rule 14): no option binds another address.
+        uvicorn.run(
+            create_app(
+                runner,
+                tokenizer,
+                config,
+                emit,
+                grammars,
+                tracer=None if tracers is None else tracers.get_tracer("ullm"),
+            ),
+            host="127.0.0.1",
+            port=args.port,
+            timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_S,
+        )
+    finally:
+        if tracers is not None:
+            tracers.shutdown()
     return 0
 
 
@@ -181,6 +196,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="share KV blocks of repeated prompt prefixes; off for comparison runs",
     )
     serve.add_argument("--record", type=Path, help="write the run's telemetry to this .jsonl.gz")
+    serve.add_argument(
+        "--otlp-endpoint",
+        help="send traces as OTLP/HTTP to this collector, such as http://127.0.0.1:4318",
+    )
     sim = commands.add_parser("sim", help="run the real engine on FakeRunner with fake clients")
     sim.add_argument("--clients", type=int, default=50)
     sim.add_argument("--seed", type=int, default=0)

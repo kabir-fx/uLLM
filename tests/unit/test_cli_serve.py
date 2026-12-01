@@ -13,9 +13,10 @@ def _config(monkeypatch: pytest.MonkeyPatch, *flags: str) -> ServeConfig:
     built: list[ServeConfig] = []
 
     def create_app(
-        runner: Any, tokenizer: Any, config: ServeConfig, emit: Any, grammars: Any
+        runner: Any, tokenizer: Any, config: ServeConfig, emit: Any, grammars: Any, tracer: Any
     ) -> None:
         assert grammars is None  # the fake's text is never JSON, so it refuses structured output
+        assert tracer is None  # no --otlp-endpoint, no spans (0051)
         built.append(config)
 
     monkeypatch.setattr(cli, "create_app", create_app)

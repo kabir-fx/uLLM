@@ -53,10 +53,17 @@ def _run(main: Callable[[], Awaitable[None]]) -> None:
     asyncio.run(bounded())
 
 
-def _serve(tracer: Tracer | None, latency: Latency = FAST) -> Any:
+class _FailsSecondStep(RecordingRunner):
+    def execute(self, plan: Any) -> Any:
+        if len(self.steps) == 1:
+            raise RuntimeError("a runner failure")
+        return super().execute(plan)
+
+
+def _serve(tracer: Tracer | None, latency: Latency = FAST, runner: type = RecordingRunner) -> Any:
     events: list[ev.Event] = []
     app = create_app(
-        RecordingRunner(FakeRunner(INFO, latency)),
+        runner(FakeRunner(INFO, latency)),
         FakeTokenizer(),
         ServeConfig(served_model=SERVED),
         events.append,
@@ -267,5 +274,23 @@ def test_the_phases_match_the_engines_events(exporter: InMemorySpanExporter) -> 
             assert span.end_time is not None
             assert span.start_time is not None
             assert abs((span.end_time - span.start_time) / 1e6 - ms) < 0.01
+
+    _run(main)
+
+
+@pytest.mark.parametrize("streamed", [False, True])
+def test_an_engine_failure_ends_api_request_with_its_reason_and_no_phases(
+    exporter: InMemorySpanExporter, streamed: bool
+) -> None:
+    async def main() -> None:
+        async with _serve(_tracer(exporter), runner=_FailsSecondStep) as client:
+            await client.post("/v1/chat/completions", json={**BODY, "stream": streamed})
+            spans = await _spans(exporter, 1)
+            await asyncio.sleep(0.1)
+        assert list(spans) == ["api.request"]
+        assert len(exporter.get_finished_spans()) == 1
+        status = spans["api.request"].status
+        assert status.status_code is StatusCode.ERROR
+        assert status.description == "error"
 
     _run(main)

@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 
 CORE = Path(__file__).resolve().parents[2] / "src" / "ullm" / "core"
-FORBIDDEN_ROOTS = {"mlx", "mlx_lm"}
+# OpenTelemetry too: the engine thread makes no span (decision 0051).
+FORBIDDEN_ROOTS = {"mlx", "mlx_lm", "opentelemetry"}
 
 
 def _imported_roots(path: Path) -> set[str]:
@@ -44,7 +45,7 @@ def test_importing_core_does_not_load_mlx() -> None:
         "import ullm.core\n"
         "for m in pkgutil.walk_packages(ullm.core.__path__, 'ullm.core.'):\n"
         "    importlib.import_module(m.name)\n"
-        "leaks = sorted(n for n in sys.modules if n.split('.')[0] in {'mlx', 'mlx_lm'})\n"
+        f"leaks = sorted(n for n in sys.modules if n.split('.')[0] in {FORBIDDEN_ROOTS!r})\n"
         "print(','.join(leaks))\n"
     )
     out = subprocess.run(

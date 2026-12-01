@@ -901,3 +901,44 @@ def test_a_server_is_ready_when_its_health_path_answers(
     group = _edited(tmp_path, baseline=spec["baseline"], engines=spec["engines"])
     out = _run(group, tmp_path, "--ready-timeout", "5", "--blocks", "1")[1]
     assert SessionInfo.model_validate_json((out / schema.SESSION).read_text()).ended == ended
+
+
+def _at_rate(valid: Path, tmp_path: Path, rate: float) -> Path:
+    copy = tmp_path / f"r{rate}"
+    shutil.copytree(valid, copy)
+    group = json.loads((copy / schema.GROUP).read_text())
+    (copy / schema.GROUP).write_text(json.dumps({**group, "pace": "open", "rate_per_s": rate}))
+    return copy
+
+
+def test_goodput_is_the_share_of_measured_requests_meeting_the_slo(valid: Path) -> None:
+    session = analysis.load_session(valid)
+    blocks = [b for b, r in session.regimes.items() if r is Regime.PEAK]
+    rows = session.measured("other", blocks)
+    share = sum(analysis.meets_slo(r.sent) for r in rows) / len(rows)
+    estimate = analysis.goodput(session, "other", Regime.PEAK)
+    assert estimate is not None
+    assert estimate.point == pytest.approx(share)
+    assert estimate.prompts == len(rows)
+    summary = (valid / schema.SUMMARY).read_text()
+    assert "Goodput: the share of requests with TTFT ≤ 1000 ms and TPOT ≤ 50 ms" in summary
+    assert "| Engine | Requests | TTFT | TPOT | E2E | Goodput | Clock mix |" in summary
+
+
+def test_sweep_puts_each_rate_in_a_column_with_a_goodput_table(
+    valid: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    low = _at_rate(valid, tmp_path, 2.0)
+    high = _at_rate(valid, tmp_path, 0.5)
+    assert analysis.main([str(low), str(high), "--sweep"]) == 0
+    out = capsys.readouterr().out
+    assert "| Engine | 0.5/s | 2.0/s |" in out
+    table = out.split("### Peak: Goodput")[1].split("###")[0]
+    assert "TTFT ≤ 1000 ms and TPOT ≤ 50 ms" in table
+    assert "| base-twin |" in table
+
+
+def test_sweep_refuses_closed_and_open_sessions_together(valid: Path, tmp_path: Path) -> None:
+    closed = _at_concurrency(valid, tmp_path, 2, engines=True)
+    with pytest.raises(SystemExit, match="open"):
+        analysis.main([str(closed), str(_at_rate(valid, tmp_path, 2.0)), "--sweep"])

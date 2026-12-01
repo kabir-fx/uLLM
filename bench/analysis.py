@@ -318,6 +318,25 @@ def _ok(s: Sent) -> bool:
     return s.error is None and s.usage is not None
 
 
+@dataclass(frozen=True)
+class Slo:
+    ttft_ms: float
+    tpot_ms: float
+
+
+SLO = Slo(ttft_ms=1000.0, tpot_ms=50.0)  # the author's goodput targets (decision 0054)
+SLO_TEXT = f"TTFT ≤ {SLO.ttft_ms:g} ms and TPOT ≤ {SLO.tpot_ms:g} ms"
+
+
+def meets_slo(s: Sent) -> bool:
+    """A one-token reply has no TPOT and is judged on TTFT alone."""
+    ttft = per_request("TTFT", s)
+    if ttft is None or ttft > SLO.ttft_ms:
+        return False
+    tpot = per_request("TPOT", s)
+    return tpot is None or tpot <= SLO.tpot_ms
+
+
 def per_request(metric: str, s: Sent) -> float | None:
     if not _ok(s):
         return None
@@ -433,6 +452,23 @@ def ratios(session: Session, engine: str, regime: Regime) -> dict[str, Estimate]
     if rates:
         out[METRICS[3]] = ratio(rates, session.group.seed)
     return out
+
+
+def goodput(session: Session, engine: str, regime: Regime) -> Estimate | None:
+    blocks = [b for b, r in session.regimes.items() if r is regime]
+    per_block: dict[int, list[float]] = {}
+    for r in session.measured(engine, blocks):
+        per_block.setdefault(r.block, []).append(float(meets_slo(r.sent)))
+    if not per_block:
+        return None
+    return bootstrap(per_block, session.group.seed, statistics.fmean)
+
+
+def _share(e: Estimate | None) -> str:
+    if e is None:
+        return "n/a"
+    interval = "" if e.low is None or e.high is None else f" [{e.low:.0%}, {e.high:.0%}]"
+    return f"{e.point:.0%}{interval}"
 
 
 def _rate(session: Session, engine: str, block: int) -> float:
@@ -566,10 +602,11 @@ def _ratio_table(session: Session, regime: Regime) -> list[str]:
 def _absolute_table(session: Session, regime: Regime) -> list[str]:
     blocks = [b for b, r in session.regimes.items() if r is regime]
     lines = [
-        "Absolute, ms: p50, p95, p99 [95% block-bootstrap interval of p99].",
+        "Absolute, ms: p50, p95, p99 [95% block-bootstrap interval of p99]. "
+        f"Goodput: the share of requests with {SLO_TEXT} [95% block-bootstrap interval].",
         "",
-        "| Engine | Requests | TTFT | TPOT | E2E | Clock mix |",
-        "|---|---|---|---|---|---|",
+        "| Engine | Requests | TTFT | TPOT | E2E | Goodput | Clock mix |",
+        "|---|---|---|---|---|---|---|",
     ]
     for spec in session.group.servers_in_order:
         rows = session.measured(spec.name, blocks)
@@ -590,6 +627,7 @@ def _absolute_table(session: Session, regime: Regime) -> list[str]:
                 f"{nearest_rank(values, 50):.1f}, {nearest_rank(values, 95):.1f}, "
                 f"{p99.point:.1f}{interval}"
             )
+        cells.append(_share(goodput(session, spec.name, regime)))
         mix = _clock_mix(session, spec.name, blocks)
         lines.append(f"| {spec.name} | {len(rows)} | " + " | ".join(cells) + f" | {mix} |")
     return lines
@@ -659,7 +697,7 @@ def session_summary(session: Session) -> str:
     g, info = session.group, session.info
     counts = {r: sum(v is r for v in session.regimes.values()) for r in Regime}
     lines = [
-        f"# {session.verdict}: {g.name}, concurrency {g.concurrency}",
+        f"# {session.verdict}: {g.name}, {_load_text(g)}",
         "",
         f"- Baseline `{g.baseline.name}` and its twin; engines "
         + ", ".join(f"`{e.name}`" for e in g.engines)
@@ -724,14 +762,26 @@ def compare_sessions(sessions: Sequence[Session]) -> str:
     return "\n".join(lines)
 
 
+def _load(group: Group) -> str:
+    return f"{group.rate_per_s:.1f}/s" if group.rate_per_s is not None else f"c{group.concurrency}"
+
+
+def _load_text(group: Group) -> str:
+    if group.rate_per_s is not None:
+        return f"open loop at {group.rate_per_s:g} requests/s"
+    return f"concurrency {group.concurrency}"
+
+
 def _column(session: Session, verdict: bool = True) -> str:
-    c = f"c{session.group.concurrency}"
+    c = _load(session.group)
     return c if session.verdict == "VALID" or not verdict else f"{c}, {session.verdict}"
 
 
 def sweep_sessions(sessions: Sequence[Session]) -> str:
-    """One table per regime and metric: a row per engine, a column per concurrency."""
-    ordered = sorted(sessions, key=lambda s: s.group.concurrency)
+    """One table per regime and metric: a row per engine, a column per concurrency or rate."""
+    if len({s.group.pace == "open" for s in sessions}) > 1:
+        raise SystemExit("a sweep is all closed loop or all open loop, not both")
+    ordered = sorted(sessions, key=lambda s: s.group.rate_per_s or s.group.concurrency)
     baselines = {s.baseline for s in ordered}
     if len(baselines) != 1:
         raise SystemExit(f"a sweep needs one baseline, got {sorted(baselines)}")
@@ -776,6 +826,24 @@ def sweep_sessions(sessions: Sequence[Session]) -> str:
                     cells.append(cell)
                 lines.append(f"| {name} | " + " | ".join(cells) + " |")
             lines.append("")
+        lines += [
+            f"### {regime.value}: Goodput",
+            "",
+            f"The share of requests with {SLO_TEXT} [95% block-bootstrap interval]. Absolute, "
+            "not a ratio.",
+            "",
+            "| Engine | " + " | ".join(_column(s) for s in here) + " |",
+            "|---" * (1 + len(here)) + "|",
+        ]
+        for name in [ordered[0].baseline, *engines, twin]:
+            cells = [
+                _share(goodput(s, name, regime))
+                if name in {e.name for e in s.group.servers_in_order}
+                else "not run"
+                for s in here
+            ]
+            lines.append(f"| {name} | " + " | ".join(cells) + " |")
+        lines.append("")
     return "\n".join(lines)
 
 

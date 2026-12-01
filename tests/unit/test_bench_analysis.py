@@ -1,8 +1,17 @@
 """B1 and B3: the metrics bench.analysis computes from raw.jsonl (decision 0013)."""
 
 import pytest
-from bench.analysis import FIGURES, Percentiles, headline, nearest_rank, repeat_stats
-from bench.schema import RequestRecord, Usage
+from bench.analysis import (
+    FIGURES,
+    SLO,
+    Percentiles,
+    Slo,
+    headline,
+    meets_slo,
+    nearest_rank,
+    repeat_stats,
+)
+from bench.schema import RequestRecord, Sent, Usage
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -106,3 +115,33 @@ def test_the_headline_is_the_median_over_repeats() -> None:
     figures = dict(zip(FIGURES, headline(stats), strict=True))
     assert figures["TTFT p50"] == 20.0
     assert figures["E2E p50"] == 100.0
+
+
+def _sent(chunk_ms: tuple[float, ...], completion: int, error: str | None = None) -> Sent:
+    usage = None if error else Usage(prompt_tokens=10, completion_tokens=completion)
+    return Sent(
+        id="x",
+        sent_unix=0.0,
+        chunk_ms=chunk_ms,
+        end_ms=chunk_ms[-1] if chunk_ms else 0.0,
+        usage=usage,
+        finish_reason=None if error else "length",
+        error=error,
+    )
+
+
+@pytest.mark.parametrize(
+    ("sent", "meets"),
+    [
+        (_sent((1000.0, 1050.0, 1100.0), 3), True),  # both targets met exactly
+        (_sent((1000.1, 1050.1), 2), False),  # TTFT over
+        (_sent((100.0, 150.1), 2), False),  # TPOT over
+        (_sent((900.0,), 1), True),  # one token: no TPOT, judged on TTFT
+        (_sent((10.0, 20.0), 2, error="ConnectError"), False),  # a failure is a miss
+    ],
+)
+def test_a_request_meets_the_slo_when_ttft_and_tpot_are_on_or_under_target(
+    sent: Sent, meets: bool
+) -> None:
+    assert Slo(ttft_ms=1000.0, tpot_ms=50.0) == SLO
+    assert meets_slo(sent) is meets

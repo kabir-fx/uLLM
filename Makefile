@@ -139,6 +139,23 @@ evals-quant: ## M6-T2: the evals for bf16, 8-bit and 4-bit into evals/results/m6
 	mv $$tmp/t2-qwen3-0.6b-* $(EVAL_QUANT_DIR)/
 	$(UV) python -m evals.table
 
+.PHONY: evals-structured
+evals-structured: ## M6-T3: structured output for bf16, 8-bit and 4-bit into evals/results/m6/t3-*, and its throughput cost into bench/results/m6/t3-throughput, on AC power from a clean tree (decision 0049)
+	@for q in bf16 8bit 4bit; do \
+		test ! -e $(EVAL_QUANT_DIR)/t3-qwen3-0.6b-$$q || { echo "$(EVAL_QUANT_DIR)/t3-qwen3-0.6b-$$q exists"; exit 2; }; \
+	done
+	@test ! -e bench/results/m6/t3-throughput || { echo "bench/results/m6/t3-throughput exists"; exit 2; }
+	# Outside the tree until every run ends: an earlier run's untracked results would mark the next one dirty.
+	tmp=$$(mktemp -d) && \
+	$(UV) python -m evals.structured --throughput --model qwen3-0.6b-bf16 --out $$tmp/t3-throughput || exit 1; \
+	for q in bf16 8bit 4bit; do \
+		$(UV) python -m evals.structured --model qwen3-0.6b-$$q --out $$tmp/t3-qwen3-0.6b-$$q || exit 1; \
+	done && \
+	mkdir -p $(EVAL_QUANT_DIR) bench/results/m6 && \
+	mv $$tmp/t3-qwen3-0.6b-* $(EVAL_QUANT_DIR)/ && \
+	mv $$tmp/t3-throughput bench/results/m6/
+	$(UV) python -m evals.table
+
 .PHONY: kv-grid-runs
 kv-grid-runs: ## M3-T8: workloads B and C at concurrency 8, recorded into bench/results/m3/kv-grid-* for the replays (decision 0041)
 	@for w in b c; do \

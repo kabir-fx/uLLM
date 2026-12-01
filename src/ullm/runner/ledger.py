@@ -1,4 +1,5 @@
-"""The protocol's invariants 1, 2 and 4 (``runner.base``), kept once for every runner."""
+"""The checks of the protocol's invariants 1, 2, 4 and 6 (``runner.base``), kept once for
+every runner."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -7,10 +8,12 @@ from dataclasses import dataclass
 from ullm.runner.base import (
     BlockId,
     DecodePlan,
+    Mask,
     PrefillPlan,
     RunnerInfo,
     SeqId,
     StepPlan,
+    mask_bytes,
     require_ints,
 )
 
@@ -81,7 +84,8 @@ class SeqLedger:
                     )
                 growth = {seq: start + len(token_ids)}
                 tables = {seq: blocks}
-            case DecodePlan(seqs=seqs, token_ids=token_ids, blocks=blocks):
+                masks: tuple[Mask | None, ...] = (plan.mask,)
+            case DecodePlan(seqs=seqs, token_ids=token_ids, blocks=blocks, masks=masks):
                 growth = {seq: self.held(seq) + 1 for seq in seqs}
                 tables = dict(zip(seqs, blocks, strict=True))
                 omitted = sorted(
@@ -112,7 +116,20 @@ class SeqLedger:
                     f"sequence {seq} holds {held} tokens after this step, which take "
                     f"{-(-held // size)} blocks of {size}; the plan names {len(tables[seq])}"
                 )
+        for mask in masks:
+            if mask is not None:
+                self._check_mask(mask)
         return growth
+
+    def _check_mask(self, mask: Mask) -> None:
+        vocab = self._info.vocab_size
+        if len(mask) != mask_bytes(vocab):
+            raise ValueError(
+                f"a mask for a vocabulary of {vocab} has {mask_bytes(vocab)} bytes, not {len(mask)}"
+            )
+        whole, rest = divmod(vocab, 8)
+        if mask.count(0, 0, whole) == whole and not (rest and mask[whole] & ((1 << rest) - 1)):
+            raise ValueError(f"the mask allows no token in the vocabulary [0, {vocab})")
 
     def _is_prefix_hit(self, live: _Live, start: int) -> bool:
         return self._info.prefix_caching and live.held == 0 and start % self._info.block_size == 0

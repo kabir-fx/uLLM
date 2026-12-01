@@ -90,10 +90,12 @@ class Scheduler:
             rows = tuple(self._running)
             for r in rows:
                 self._blocks.append_slot(r.seq)
+            masks = tuple(r.mask for r in rows)
             plan = DecodePlan(
                 seqs=tuple(r.seq for r in rows),
                 token_ids=tuple(r.decode_input() for r in rows),
                 blocks=tuple(self._blocks.table(r.seq) for r in rows),
+                masks=masks if any(m is not None for m in masks) else (),
             )
             return Scheduled(plan=plan, rows=rows, admitted=None, preempted=tuple(preempted))
         return None

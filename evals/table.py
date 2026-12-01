@@ -1,7 +1,7 @@
-"""The README's quantization trade-off table, from the committed M6-T2 runs (Q5 and Q6,
-decisions 0040 and 0047).
+"""The README's quantization trade-off table, from the committed M6-T2 runs, and its
+structured-output table, from the M6-T3 runs (Q5 and Q6, decisions 0040, 0047 and 0049).
 
-uv run python -m evals.table        # rewrite the table between the markers in README.md
+uv run python -m evals.table        # rewrite both tables between their markers in README.md
 """
 
 import argparse
@@ -13,11 +13,26 @@ from typing import NamedTuple
 
 from bench.readme import splice
 from bench.schema import RunEnv
-from evals.schema import EvalResult, ToolCallValidity, ToolOutcome
+from evals.schema import (
+    EvalResult,
+    StructuredResult,
+    StructuredThroughput,
+    ToolCallValidity,
+    ToolOutcome,
+)
 
 RUNS = tuple(Path("evals/results/m6") / f"t2-qwen3-0.6b-{d}" for d in ("bf16", "8bit", "4bit"))
 BEGIN = "<!-- evals.table: generated from evals/results/m6/t2-* by `make readme` -->"
 END = "<!-- evals.table: end -->"
+STRUCTURED_RUNS = tuple(
+    Path("evals/results/m6") / f"t3-qwen3-0.6b-{d}" for d in ("bf16", "8bit", "4bit")
+)
+THROUGHPUT_RUN = Path("bench/results/m6/t3-throughput")
+STRUCTURED_BEGIN = (
+    "<!-- evals.table structured: generated from evals/results/m6/t3-* and"
+    " bench/results/m6/t3-throughput by `make readme` -->"
+)
+STRUCTURED_END = "<!-- evals.table structured: end -->"
 COLUMNS = {"bf16": "bf16", "8bit": "8-bit", "4bit": "4-bit"}
 GIB = 2**30
 
@@ -34,6 +49,134 @@ def load(path: Path) -> Run:
     )
 
 
+class StructuredRun(NamedTuple):
+    result: StructuredResult
+    env: RunEnv
+
+
+class ThroughputRun(NamedTuple):
+    result: StructuredThroughput
+    env: RunEnv
+
+
+def load_structured(path: Path) -> StructuredRun:
+    return StructuredRun(
+        StructuredResult.model_validate_json((path / "structured.json").read_text()),
+        RunEnv.model_validate_json((path / "env.json").read_text()),
+    )
+
+
+def load_throughput(path: Path) -> ThroughputRun:
+    return ThroughputRun(
+        StructuredThroughput.model_validate_json((path / "throughput.json").read_text()),
+        RunEnv.model_validate_json((path / "env.json").read_text()),
+    )
+
+
+def _conditions(name: str, env: RunEnv) -> None:
+    if env.power.on_ac is not True:
+        raise SystemExit(f"{name} did not run on AC power")
+    if env.power.low_power_mode is not False:
+        raise SystemExit(f"{name} ran without Low Power Mode known to be off")
+    if env.dirty:
+        raise SystemExit(f"{name} ran from a dirty tree")
+
+
+def _share(score: float, n: int) -> str:
+    return f"{score:.1%} ± {100 * math.sqrt(score * (1 - score) / n):.1f}"
+
+
+def structured_table(runs: Sequence[StructuredRun], throughput: ThroughputRun) -> str:
+    if sorted(r.result.dtype for r in runs) != sorted(COLUMNS):
+        raise SystemExit("the table needs one run each of bf16, 8bit, 4bit")
+    ordered = sorted(runs, key=lambda r: list(COLUMNS).index(r.result.dtype))
+    for r in ordered:
+        _conditions(r.result.model, r.env)
+    _conditions("the throughput run", throughput.env)
+    setups = {
+        (
+            r.env.commit,
+            r.env.chip,
+            r.env.memory_gb,
+            r.env.macos,
+            r.env.libraries["mlx"],
+            r.env.libraries["mlx-lm"],
+            tuple(sorted(r.result.datasets.items())),
+            r.result.system_prompt,
+            r.result.max_tokens,
+            tuple(sorted(r.result.chat_template_kwargs.items())),
+            r.result.constrained.items,
+            r.result.free.items,
+            r.result.tools_required.items,
+        )
+        for r in ordered
+    }
+    if len(setups) != 1:
+        raise SystemExit(
+            f"one setup (machine, commit, libraries, eval settings) per table: {setups}"
+        )
+    env, first = ordered[0].env, ordered[0].result
+    if (throughput.env.commit, throughput.env.chip) != (env.commit, env.chip):
+        raise SystemExit("the throughput run needs the evals' commit and machine")
+
+    def row(label: str, cells: Sequence[str]) -> str:
+        return f"| {label} | " + " | ".join(cells) + " |"
+
+    results = [r.result for r in ordered]
+    t = throughput.result
+    c, f = t.constrained, t.free
+    lines = [
+        row("Qwen3-0.6B", [COLUMNS[r.dtype] for r in results]),
+        "|---" * (1 + len(results)) + "|",
+        row(
+            f"JSONSchemaBench valid, {first.constrained.items} schemas, constrained",
+            [_share(r.constrained.score, r.constrained.items) for r in results],
+        ),
+        row(
+            "Refused / cut off / invalid, constrained",
+            [
+                f"{r.constrained.outcomes['refused']} / {r.constrained.outcomes['truncated']}"
+                f" / {r.constrained.outcomes['invalid']}"
+                for r in results
+            ],
+        ),
+        row(
+            "The same schemas, free (`text`)",
+            [_share(r.free.score, r.free.items) for r in results],
+        ),
+        row(
+            "Free: not JSON (of them, valid inside a ```json fence) / cut off",
+            [
+                f"{r.free.outcomes['not_json']} ({r.free.valid_in_fence})"
+                f" / {r.free.outcomes['truncated']}"
+                for r in results
+            ],
+        ),
+        row(
+            f"BFCL valid, `tool_choice: required`, {first.tools_required.items} items",
+            [_share(r.tools_required.score, r.tools_required.items) for r in results],
+        ),
+        "",
+        f"Validity is the share of all {first.constrained.items} schemas whose reply parses and "
+        "passes the schema's own JSON Schema draft, ± its binomial standard error in points; a "
+        "schema the server refuses (llguidance cannot compile it) counts as not valid. "
+        "The first 100 test schemas of JSONSchemaBench's Glaiveai2K and Github_medium, the "
+        "benchmark's own instruction with no worked examples, greedy, thinking off, "
+        f"{first.max_tokens} tokens at most, one request at a time (decision 0049). A fenced "
+        "reply does not count as valid: a client parsing it as JSON fails. "
+        f"Cost of the constraint, bf16, the same schemas from {t.concurrency} clients to "
+        f"`--max-num-seqs {t.max_num_seqs}`: output {c.output_tok_s:.1f} tok/s constrained, "
+        f"{f.output_tok_s:.1f} free; TPOT p50 {c.tpot.p50_ms:.1f} and {f.tpot.p50_ms:.1f} ms, "
+        f"p99 {c.tpot.p99_ms:.1f} and {f.tpot.p99_ms:.1f} ms "
+        "(the free replies are a different length and content, so this is not a paired "
+        "comparison). "
+        f"{env.chip}, {env.memory_gb:g} GB, macOS {env.macos}; "
+        f"mlx {env.libraries['mlx']}, mlx-lm {env.libraries['mlx-lm']}; "
+        f"commit `{env.commit[:7]}`; on AC power, Low Power Mode off (decision 0040).",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def table(runs: Sequence[Run]) -> str:
     if sorted(r.result.dtype for r in runs) != sorted(COLUMNS):
         raise SystemExit("the table needs one run each of bf16, 8bit, 4bit")
@@ -41,12 +184,7 @@ def table(runs: Sequence[Run]) -> str:
     footprints: list[int] = []
     tools: list[ToolCallValidity] = []
     for r in ordered:
-        if r.env.power.on_ac is not True:
-            raise SystemExit(f"{r.result.model} did not run on AC power")
-        if r.env.power.low_power_mode is not False:
-            raise SystemExit(f"{r.result.model} ran without Low Power Mode known to be off")
-        if r.env.dirty:
-            raise SystemExit(f"{r.result.model} ran from a dirty tree")
+        _conditions(r.result.model, r.env)
         if (bytes_ := r.result.exact_match.server_peak_footprint_bytes) is None:
             raise SystemExit(f"{r.result.model} has no server footprint")
         footprints.append(bytes_)
@@ -81,8 +219,7 @@ def table(runs: Sequence[Run]) -> str:
     def row(label: str, cells: Sequence[str]) -> str:
         return f"| {label} | " + " | ".join(cells) + " |"
 
-    def share(score: float, n: int) -> str:
-        return f"{score:.1%} ± {100 * math.sqrt(score * (1 - score) / n):.1f}"
+    share = _share
 
     malformed: tuple[ToolOutcome, ...] = (
         "invalid_json",
@@ -134,9 +271,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="evals.table")
     parser.add_argument("--readme", type=Path, default=Path("README.md"))
     args = parser.parse_args(argv)
-    block = table([load(p) for p in RUNS])
-    args.readme.write_text(splice(args.readme.read_text(), block, BEGIN, END))
-    print(f"wrote the quantization table in {args.readme}", file=sys.stderr)
+    text = splice(args.readme.read_text(), table([load(p) for p in RUNS]), BEGIN, END)
+    structured = structured_table(
+        [load_structured(p) for p in STRUCTURED_RUNS], load_throughput(THROUGHPUT_RUN)
+    )
+    args.readme.write_text(splice(text, structured, STRUCTURED_BEGIN, STRUCTURED_END))
+    print(f"wrote the quantization tables in {args.readme}", file=sys.stderr)
     return 0
 
 

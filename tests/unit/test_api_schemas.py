@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+from ullm.server.grammar import JsonSchema, Structured, ToolCalls
 from ullm.server.schemas import MAX_STOP_CHARS, ApiError, ChatCompletionRequest, Usage
 
 MODEL = "mlx-community/Qwen3-0.6B-bf16"
@@ -135,16 +136,23 @@ def _tool(name: str, **function: Any) -> dict[str, Any]:
 @pytest.mark.parametrize(
     ("fields", "code", "param"),
     [
-        ({"tools": [WEATHER], "tool_choice": "required"}, "unsupported_value", "tool_choice"),
         (
             {"tools": [WEATHER], "tool_choice": {"type": "function", "function": {"name": "f"}}},
-            "unsupported_value",
+            "invalid_value",
             "tool_choice",
         ),
+        ({"tools": [WEATHER], "tool_choice": {"type": "function"}}, "invalid_value", None),
+        ({"tools": [WEATHER], "tool_choice": "any"}, "invalid_value", None),
         ({"tool_choice": "auto"}, "invalid_value", "tool_choice"),
+        ({"tool_choice": "required"}, "invalid_value", "tool_choice"),
         ({"tools": [], "tool_choice": "none"}, "invalid_value", "tool_choice"),
         ({"tools": [WEATHER], "parallel_tool_calls": False}, "unsupported_parameter", None),
         ({"tools": [_tool("f", strict=True)]}, "unsupported_value", "tools"),
+        (
+            {"tools": [_tool("f", strict=True)], "tool_choice": "auto"},
+            "unsupported_value",
+            "tools",
+        ),
         ({"tools": [_tool("f"), _tool("f")]}, "invalid_value", "tools"),
         ({"tools": [_tool("a b")]}, "invalid_value", "tools"),
         ({"tools": [_tool("x" * 65)]}, "invalid_value", "tools"),
@@ -154,12 +162,15 @@ def _tool(name: str, **function: Any) -> dict[str, Any]:
         ({"tools": [{"type": "retrieval", "function": {"name": "f"}}]}, "invalid_value", None),
     ],
     ids=[
-        "required",
-        "named",
+        "named-not-offered",
+        "named-without-function",
+        "unknown-choice",
         "choice-without-tools",
+        "required-without-tools",
         "choice-with-empty-tools",
         "serial-calls",
         "strict",
+        "strict-under-auto",
         "duplicate",
         "space-in-name",
         "long-name",
@@ -236,7 +247,6 @@ def test_a_malformed_history_message_is_refused(message: dict[str, Any]) -> None
         ("presence_penalty", 0.5),
         ("frequency_penalty", -1.0),
         ("logit_bias", {"42": 5}),
-        ("response_format", {"type": "json_object"}),
     ],
 )
 def test_output_changing_fields_are_rejected_not_ignored(field: str, value: Any) -> None:
@@ -378,3 +388,131 @@ def test_cache_salt_is_a_known_field_that_defaults_to_the_shared_namespace() -> 
 def test_an_empty_overlong_or_non_string_cache_salt_is_rejected(salt: Any) -> None:
     err = rejected(request(cache_salt=salt))
     assert (err.status, err.code, err.param) == (400, "invalid_value", "cache_salt")
+
+
+# --- structured output (decision 0049) ---------------------------------------------
+
+TIME = _tool("get_time", parameters={"type": "object", "properties": {"zone": {}}})
+PERSON = {"type": "object", "properties": {"name": {"type": "string"}}}
+
+
+def _parsed(**fields: Any) -> ChatCompletionRequest:
+    return ChatCompletionRequest.model_validate(request(**fields))
+
+
+def test_a_request_without_structured_output_has_no_grammar() -> None:
+    for req in (
+        _parsed(),
+        _parsed(response_format={"type": "text"}),
+        _parsed(tools=[WEATHER]),
+        _parsed(tools=[WEATHER], tool_choice="none"),
+    ):
+        assert req.structured is None
+
+
+def test_json_object_is_the_schema_of_any_object() -> None:
+    req = _parsed(response_format={"type": "json_object"})
+    assert req.structured == Structured("json_object", JsonSchema({"type": "object"}))
+
+
+def test_json_schema_carries_the_clients_schema() -> None:
+    req = _parsed(
+        response_format={
+            "type": "json_schema",
+            "json_schema": {"name": "person", "schema": PERSON, "strict": True},
+        }
+    )
+    assert req.structured == Structured("json_schema", JsonSchema(PERSON))
+
+
+def test_json_schema_without_a_schema_allows_any_json() -> None:
+    req = _parsed(response_format={"type": "json_schema", "json_schema": {"name": "any"}})
+    assert req.structured == Structured("json_schema", JsonSchema({}))
+
+
+def test_json_with_tools_offered_only_under_none() -> None:
+    req = _parsed(response_format={"type": "json_object"}, tools=[WEATHER], tool_choice="none")
+    assert req.structured == Structured("json_object", JsonSchema({"type": "object"}))
+
+
+def test_required_allows_calls_of_every_offered_tool() -> None:
+    req = _parsed(tools=[WEATHER, TIME], tool_choice="required")
+    assert req.structured == Structured(
+        "tool_required",
+        ToolCalls(
+            {
+                "get_weather": {"type": "object", "required": ["city"]},
+                "get_time": {"type": "object", "properties": {"zone": {}}},
+            }
+        ),
+    )
+    assert req.tool_specs is not None
+
+
+def test_a_named_tool_allows_that_tool_once() -> None:
+    req = _parsed(
+        tools=[WEATHER, TIME], tool_choice={"type": "function", "function": {"name": "get_time"}}
+    )
+    assert req.structured is not None
+    assert req.structured.kind == "tool_named"
+    assert isinstance(req.structured.spec, ToolCalls)
+    assert req.structured.spec.only == "get_time"
+    assert [t["function"]["name"] for t in req.template_tools] == ["get_weather", "get_time"]
+
+
+@pytest.mark.parametrize(
+    "choice", ["required", {"type": "function", "function": {"name": "f"}}], ids=repr
+)
+def test_strict_tools_are_accepted_where_their_schema_is_enforced(choice: Any) -> None:
+    req = _parsed(tools=[_tool("f", strict=True)], tool_choice=choice)
+    assert req.structured is not None
+    assert isinstance(req.structured.spec, ToolCalls)
+    assert "strict" not in req.template_tools[0]["function"]
+
+
+@pytest.mark.parametrize(
+    ("fields", "code", "param"),
+    [
+        ({"response_format": {"type": "xml"}}, "invalid_value", None),
+        ({"response_format": {"type": "json_schema"}}, "invalid_value", None),
+        (
+            {"response_format": {"type": "json_schema", "json_schema": {"name": "a b"}}},
+            "invalid_value",
+            "response_format",
+        ),
+        (
+            {"response_format": {"type": "json_schema", "json_schema": {"schema": {}}}},
+            "invalid_value",
+            None,
+        ),
+        (
+            {"response_format": {"type": "json_object"}, "tools": [WEATHER]},
+            "unsupported_value",
+            "response_format",
+        ),
+        (
+            {
+                "response_format": {"type": "json_object"},
+                "tools": [WEATHER],
+                "tool_choice": "required",
+            },
+            "unsupported_value",
+            "response_format",
+        ),
+    ],
+    ids=[
+        "unknown-type",
+        "schema-without-json-schema",
+        "bad-name",
+        "no-name",
+        "json-with-tools-under-auto",
+        "json-with-required",
+    ],
+)
+def test_structured_output_the_server_cannot_honour_is_refused(
+    fields: dict[str, Any], code: str, param: str | None
+) -> None:
+    err = rejected(request(**fields))
+    assert (err.status, err.code) == (400, code)
+    if param is not None:
+        assert err.param == param

@@ -1,9 +1,10 @@
 """O2: Prometheus metrics, read from the C2 events the hub drains (decision 0024), and the
-server's own tool-call count, which no C2 event carries (decision 0044).
+server's own tool-call and structured-output counts, which no C2 event carries (decisions 0044
+and 0049).
 
-Only the event loop's thread calls ``observe``, ``tool_call`` and ``render``, so the engine
-thread never touches a metric (rules 2 and 5). Labels are low-cardinality, never a request id
-(rule 6).
+Only the event loop's thread calls ``observe``, ``tool_call``, ``structured`` and ``render``, so
+the engine thread never touches a metric (rules 2 and 5). Labels are low-cardinality, never a
+request id (rule 6).
 """
 
 from collections.abc import Sequence
@@ -12,6 +13,7 @@ from typing import get_args
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 
 from ullm.core.block_manager import KvUsage
+from ullm.server.grammar import StructuredKind, StructuredOutcome
 from ullm.server.tools import ToolOutcome
 from ullm.telemetry import events as ev
 
@@ -81,6 +83,11 @@ class Metrics:
         self._tool_calls = counter(
             "tool_calls", "Tool-call blocks the server read, by outcome.", ["outcome"]
         )
+        self._structured = counter(
+            "structured_output",
+            "Requests with structured output: refused at compile, ended, or failed.",
+            ["kind", "outcome"],
+        )
 
         # Every series exists from the start, so a rate over a fresh one is 0, not absent.
         for kind in _values(ev.Step, "kind"):
@@ -91,10 +98,17 @@ class Metrics:
             self._aborts.labels(reason)
         for outcome in get_args(ToolOutcome):
             self._tool_calls.labels(outcome)
+        for kind in get_args(StructuredKind):
+            for result in get_args(StructuredOutcome):
+                self._structured.labels(kind, result)
 
     def tool_call(self, outcome: ToolOutcome) -> None:
         """One block read from a reply. The server's own count: no C2 event carries it (0044)."""
         self._tool_calls.labels(outcome).inc()
+
+    def structured(self, kind: StructuredKind, outcome: StructuredOutcome) -> None:
+        """One structured-output request: refused before the engine, or how its reply ended."""
+        self._structured.labels(kind, outcome).inc()
 
     def observe(self, events: Sequence[ev.Event], dropped: int) -> None:
         self._dropped.inc(dropped)

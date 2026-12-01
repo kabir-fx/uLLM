@@ -635,7 +635,7 @@ A milestone is done when its gate passes. Tags: `[design]` needs approval before
 - [x] **M5-T2** Circuit breaker, its breaker-state panel in the Grafana dashboard, and load-aware selection (R3, R4, O3; decisions 0045, 0046).
 - [x] **M5-T3** Prefix-aware routing (R5; decision 0048).
 - [x] **M5-T4** Telemetry fan-in; replicas panel and decision feed; `make up` (R6, T6).
-- [ ] **M5-T5** Tracing across Go and Python (O4).
+- [x] **M5-T5** Tracing across Go and Python (O4; decision 0051).
 - [ ] **M5-T6** Routing benchmark on workload B with the real engine: prefix-aware against round-robin, hit rate and TTFT. No throughput claim.
 
 **Gate G5:** chaos test green in CI; routing benchmark committed; one connected trace per request.

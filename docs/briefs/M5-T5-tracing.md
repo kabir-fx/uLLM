@@ -1,6 +1,6 @@
 # M5-T5: Tracing across Go and Python
 
-**State:** in build. You chose the official OpenTelemetry SDKs as best practice, and you started Docker.
+**State:** DONE at `79c1222`. You run `/shiper` next.
 **Decision record:** [0051](../decisions/0051-tracing-across-go-and-python.md) (the full design, for agents) · **Spec:** roadmap M5-T5 (O4)
 
 ## The goal
@@ -92,3 +92,47 @@ Two. Each attempt is a `router.forward` span. Each replica makes an `api.request
 </details>
 
 ## Result
+
+DONE at `79c1222`. `make ci` passed at `79c1222`. The chaos test and the connected-trace test passed, and the eval gate scored 20 of 20.
+
+- The verifier said VERIFIED at `9a1577b` for 10 claims. It ran `ullm serve --fake`, the router binary and Jaeger 2.23.0:
+  - 6 requests, 3 streamed and 3 not, each gave one trace of 6 spans in Jaeger. Each parent was as planned.
+  - `engine.decode` `tokens` equalled the reply's `completion_tokens` every time.
+  - The server TTFT was 2.6 to 2.8 ms. The client TTFT was 3.9 to 5.6 ms.
+  - A retry gave two `router.forward` spans under one `router.request`. A missing or bad header gave a new trace.
+  - A client that left gave an `api.request` with status error and no phase spans.
+  - With the `traceparent` injection removed, `make tracing` failed. With the line back, it passed.
+- The review said NOT READY at `9a1577b`. Two reviewers found these Required problems:
+  - govulncheck flagged `golang.org/x/net` v0.59.0 and the go1.26.0 standard library. The router now pins x/net v0.62.0 and `toolchain go1.26.11`. govulncheck now finds nothing.
+  - A CI comment said the router had no `go.sum`. The Go cache now keys on `router/go.sum`.
+  - The router took an endpoint with a fragment, an empty query, or a user. Spans then went to `/`. The router now refuses these.
+  - Three comments said a header passes "as it came". The propagators send it in canonical form. The comments now say so.
+  - No test covered an engine failure. A new test does, and it fails when the error status is cleared.
+- Fixed from the optional findings:
+  - `ullm serve` checks `--otlp-endpoint` as the router does.
+  - An export gives up after 5 s, so a hung collector held shutdown 5.5 s, not 10 s.
+  - `api.request` is OK only after the last byte, and its `finish_reason` is the reply's.
+  - The router drops a `tracestate` whose `traceparent` is invalid.
+  - Two more checks: `Request.phases` raises before the end, and a test stops `core` from importing OpenTelemetry.
+- These fixes change no design. Each finding's test or mutant failed before its fix and passes after. `make ci` at `79c1222` is the re-check.
+
+Changes against the plan:
+
+- `Phases` has a `preemptions` count and lives in `core/request.py`.
+- The SDKs replace our own exporter, by your choice. No metric counts dropped spans.
+- The chaos harness stops a replica through `uv` alone. A group signal reached the server twice, and 3 of 31 runs exited 130.
+
+Not proven:
+
+- Tracing with the real MLX engine behind the router.
+- A client that leaves after `Finished` but before the last byte. uvicorn may not report it, so `api.request` can end OK.
+- The clock skew between the router and the engine. The test checks only that the server TTFT fits in the client TTFT.
+
+Agent runs: 3 (1 verifier, 2 reviewers).
+
+Read these yourself:
+
+- `src/ullm/server/app.py:393`: `api.request` turns OK only when the engine finished and the write returned.
+- `router/internal/proxy/proxy.go:147`: the defer order. The span must read the verdict before `/v1/models` clears it.
+- `src/ullm/server/tracing.py:39`: `unix_ns`. The phase spans are only as true as this offset.
+

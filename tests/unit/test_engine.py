@@ -21,6 +21,7 @@ from ullm.core.engine import (
     Finished,
     Load,
     Output,
+    SetLimits,
     Shutdown,
     Submit,
     Ticket,
@@ -977,3 +978,20 @@ def test_a_constraint_that_fails_at_once_ends_its_request_before_the_runner_sees
     assert isinstance(_ends_once(ran.outputs["r1-1"]), Finished)
     assert ran.runner.adds == ran.runner.releases == 1
     assert ran.report().problems == []
+
+
+@pytest.mark.parametrize("value", [0, ev.MAX_OWNERS + 1, True, 2.0, None])
+def test_set_limits_refuses_a_malformed_max_num_seqs(value: Any) -> None:
+    with pytest.raises(ValueError, match="max_num_seqs"):
+        SetLimits(max_num_seqs=value)
+
+
+def test_set_limits_applies_before_the_next_step_and_is_reported() -> None:
+    tickets: list[Ticket] = [SetLimits(max_num_seqs=2), _submit(rid="r1-0"), _submit(rid="r1-1")]
+    ran = _run(tickets, config=EngineConfig(max_num_seqs=1))
+    changed = [e for e in ran.events if isinstance(e, ev.LimitsChanged)]
+    hello = ran.events[0]
+    assert isinstance(hello, ev.Hello)
+    assert [c.limits for c in changed] == [hello.limits.model_copy(update={"max_num_seqs": 2})]
+    assert max(len(e.rids) for e in ran.events if isinstance(e, ev.Step)) == 2
+    assert ran.report().ok, ran.report().problems

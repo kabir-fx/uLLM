@@ -97,11 +97,23 @@ class Abort:
 
 
 @dataclass(frozen=True, slots=True)
+class SetLimits:
+    """A new admission cap; the scheduler is the engine thread's, so it travels as a ticket."""
+
+    max_num_seqs: int
+
+    def __post_init__(self) -> None:
+        n = self.max_num_seqs
+        if type(n) is not int or not 1 <= n <= ev.MAX_OWNERS:
+            raise ValueError(f"max_num_seqs must be an int in 1..{ev.MAX_OWNERS}, got {n!r}")
+
+
+@dataclass(frozen=True, slots=True)
 class Shutdown:
     pass
 
 
-Ticket = Submit | Abort | Shutdown
+Ticket = Submit | Abort | SetLimits | Shutdown
 
 
 @dataclass(frozen=True, slots=True)
@@ -204,6 +216,12 @@ class Engine:
         self._steps = 0
         self._snapshot_t = -SNAPSHOT_EVERY_MS
         self._snapshot = self._scheduler.kv_states()  # an idle pool: hello's block count shows it
+        self._limits = ev.Limits(
+            max_num_seqs=config.max_num_seqs,
+            # One step prefills one whole prompt (DEC-7) until chunked prefill (E13).
+            max_prefill_tokens=self._info.max_model_len,
+            max_model_len=self._info.max_model_len,
+        )
 
     def load(self) -> Load:
         return Load(self._scheduler.waiting, self._scheduler.running, self._scheduler.kv_usage())
@@ -243,6 +261,10 @@ class Engine:
                 case Abort(rid=rid):
                     if rid in self._live:  # else it ended before the abort arrived
                         self._end(self._live[rid], "client_disconnect", out)
+                case SetLimits(max_num_seqs=n):
+                    self._scheduler.set_max_num_seqs(n)
+                    self._limits = self._limits.model_copy(update={"max_num_seqs": n})
+                    self._emit(ev.LimitsChanged(t=self._now(), limits=self._limits))
                 case Shutdown():
                     for req in list(self._live.values()):
                         self._end(req, "shutdown", out)
@@ -373,12 +395,7 @@ class Engine:
             version=version("ullm"),
             commit=None,
             epoch_unix_ms=self._clock.epoch_unix_ms,
-            limits=ev.Limits(
-                max_num_seqs=self._config.max_num_seqs,
-                # One step prefills one whole prompt (DEC-7) until chunked prefill (E13).
-                max_prefill_tokens=self._info.max_model_len,
-                max_model_len=self._info.max_model_len,
-            ),
+            limits=self._limits,
             kv=ev.KvInfo(
                 block_size=kv.block_size,
                 num_blocks=kv.num_blocks,

@@ -272,6 +272,24 @@ bench-d: models ## M6-T4: replay workload D with the prefix cache on and off int
 	$(UV) python -m bench.turns $$tmp/d && \
 	mv $$tmp/d bench/results/m6/d
 
+M5 := bench/results/m5
+
+.PHONY: bench-routing
+bench-routing: models ## M5-T6: round-robin against prefix-aware routing over two replicas, on workload B and its 8-prompt variant, then routing.md (decision 0053), on an idle Mac on AC power from a clean tree
+	@for r in b b-multi; do \
+		test ! -e $(M5)/$$r || { echo "$(M5)/$$r exists"; exit 2; }; \
+	done
+	# Outside the tree until both end, so the first session's results do not mark the tree dirty.
+	# A judged session writes summary.md; a DISCARDED one is kept, as in bench-m3.
+	tmp=$$(mktemp -d) && \
+	{ $(UV) python -m bench.session bench/groups/m5-b.json --workload bench/workloads/b-session.json \
+		--settle 600 --out $$tmp/b; test -e $$tmp/b/summary.md; } && \
+	{ $(UV) python -m bench.session bench/groups/m5-b-multi.json \
+		--workload bench/workloads/b-multi.json --settle 600 --out $$tmp/b-multi; \
+	  test -e $$tmp/b-multi/summary.md; } && \
+	$(UV) python -m bench.routing $$tmp/b $$tmp/b-multi && \
+	mkdir -p $(M5) && mv $$tmp/b $$tmp/b-multi $(M5)/
+
 .PHONY: readme
 readme: ## Regenerate the README's benchmark and quantization tables from committed results (decisions 0030, 0040)
 	$(UV) python -m bench.readme

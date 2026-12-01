@@ -80,12 +80,13 @@ ci-core: ## CI core job: lint, format, types, every test that needs no model
 	$(UV) ruff check
 	$(UV) ruff format --check
 	$(UV) mypy
-	HYPOTHESIS_PROFILE=ci $(UV) pytest -m "not mlx"
+	HYPOTHESIS_PROFILE=ci $(UV) pytest -m "not mlx and not router"
 
 ci-router: ## CI router job: gofmt, go vet, tests with the race detector, the chaos test
 	test -z "$$(gofmt -l router)" || { gofmt -l router; exit 1; }
 	cd router && go vet ./... && go vet -tags chaos ./... && go test -race ./...
 	$(MAKE) chaos
+	$(UV) pytest -m router tests/integration
 
 ci-terminal: ## CI terminal job: Chromium's system libraries, then check-ts
 	pnpm -C terminal install --frozen-lockfile --silent

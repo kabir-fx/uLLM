@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 import pytest
-from bench import analysis, conditions, memory, schema, stall, steps, turns
+from bench import analysis, conditions, memory, routing, schema, stall, steps, turns
 from bench.analysis import _twin_gate
 from bench.paired import Estimate
 from bench.regimes import Regime
@@ -821,3 +821,16 @@ def test_a_recorded_pace_session_replays_the_trace_at_its_offsets(
     for engine in ("base", "base-twin", "other"):
         assert f"| 1 | {engine} | 2 | 0 |" in report
         assert f"| 2-4 | {engine} | 2 | 0 |" in report
+
+
+def test_the_routing_report_has_a_row_for_each_engine_in_each_regime(valid: Path) -> None:
+    session = analysis.load_session(valid)
+    report = routing.report(session)
+    regimes = set(session.regimes.values()) - {Regime.TRANSITION}
+    assert regimes
+    for regime in regimes:
+        assert f"## {regime.value}," in report
+    for spec in session.group.servers_in_order:
+        rows = [line for line in report.splitlines() if line.startswith(f"| {spec.name} |")]
+        assert len(rows) == len(regimes)
+    assert "no throughput claim" in report

@@ -34,6 +34,7 @@ def _values(model: type[ev.ReqFinished | ev.ReqAborted | ev.Step], field: str) -
 
 class Metrics:
     def __init__(self) -> None:
+        self._pool_seqs: int | None = None  # max_model_len requests the pool holds
         self._registry = CollectorRegistry()
 
         def histogram(
@@ -143,8 +144,10 @@ class Metrics:
                     self._preemptions.inc()
                     self._preempted.add(rid)
                 case ev.Hello(limits=limits, kv=ev.KvInfo(block_size=int(size), num_blocks=int(n))):
-                    per_request = -(-limits.max_model_len // size)
-                    self._kv_max_seqs.set(min(limits.max_num_seqs, n // per_request))
+                    self._pool_seqs = n // -(-limits.max_model_len // size)
+                    self._kv_max_seqs.set(min(limits.max_num_seqs, self._pool_seqs))
+                case ev.LimitsChanged(limits=limits) if self._pool_seqs is not None:
+                    self._kv_max_seqs.set(min(limits.max_num_seqs, self._pool_seqs))
 
     def render(self, *, waiting: int, running: int, kv: KvUsage) -> bytes:
         """The text exposition, with the gauges set to the engine's load now."""

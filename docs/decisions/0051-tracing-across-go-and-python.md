@@ -21,7 +21,7 @@
    @dataclass(frozen=True, slots=True)
    class Phases:
        arrived_ms: float
-       admitted_ms: float      # first admission
+       admitted_ms: float  # first admission
        first_token_ms: float
        finished_ms: float
    ```

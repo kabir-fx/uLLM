@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -257,7 +258,13 @@ func TestAReplicaThatPassesHealthButFailsRequestsLosesItsTraffic(t *testing.T) {
 }
 
 func TestTheTelemetryStreamIsServed(t *testing.T) {
-	h, _ := handlerFor(t, "127.0.0.1:8001")
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused := l.Addr().String() // closed, so no replica's hello comes before the router's frame
+	l.Close()
+	h, _ := handlerFor(t, refused)
 	srv := httptest.NewServer(h)
 	defer srv.Close()
 	resp, err := http.Get(srv.URL + "/telemetry/stream")

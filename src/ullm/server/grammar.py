@@ -8,7 +8,7 @@ calls it (rule 2).
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Final, Literal
+from typing import TYPE_CHECKING, Any, Final, Literal, Protocol
 
 from llguidance import LLMatcher, LLParserLimits, LLTokenizer
 
@@ -81,9 +81,10 @@ class Grammars:
         except ValueError as e:  # llguidance refuses a schema that is not a JSON object
             raise GrammarError(str(e)) from None
         matcher = LLMatcher(self._tokenizer, grammar, log_level=0, limits=self._limits)
+        constraint = _Matched(matcher, mask_bytes(self._tokenizer.vocab_size))
         if matcher.is_error():
             raise GrammarError(matcher.get_error())
-        return _Matched(matcher, mask_bytes(self._tokenizer.vocab_size))
+        return constraint
 
 
 def _grammar(spec: GrammarSpec) -> str:
@@ -111,20 +112,39 @@ def _ours(schema: Mapping[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in schema.items() if k != "x-guidance"} | {"x-guidance": JSON_OPTIONS}
 
 
-class _Matched:
-    """``LLMatcher`` never raises for a grammar error; it enters an error state for good."""
+class _Matcher(Protocol):
+    """What ``_Matched`` uses of an ``LLMatcher``."""
 
-    def __init__(self, matcher: LLMatcher, size: int) -> None:
+    def compute_bitmask(self) -> bytes: ...
+    def is_error(self) -> bool: ...
+    def get_error(self) -> str: ...
+    def consume_token(self, sampled_token: int) -> bool: ...
+
+
+class _Matched:
+    """``LLMatcher`` never raises for a grammar error; it enters an error state for good.
+    Built on the compiling worker thread, which computes the first mask: for a large schema
+    it takes tens of milliseconds that would otherwise stall the engine thread (0048)."""
+
+    def __init__(self, matcher: _Matcher, size: int) -> None:
         self._matcher = matcher
         self._size = size
+        self._first: Mask | None = self._mask()
 
     def allowed(self) -> Mask:
-        mask = self._matcher.compute_bitmask()
+        if self._first is not None:
+            first, self._first = self._first, None
+            return first
+        mask = self._mask()
         if self._matcher.is_error():
             raise ConstraintFailed(self._matcher.get_error())
-        # llguidance 1.9.1 sizes it vocab // 32 + 1 words; the bits past C3's name no token.
-        return mask[: self._size]
+        return mask
 
     def accept(self, token: int) -> None:
+        self._first = None
         if not self._matcher.consume_token(token):
             raise ConstraintFailed(self._matcher.get_error())
+
+    def _mask(self) -> Mask:
+        # llguidance 1.9.1 sizes it vocab // 32 + 1 words; the bits past C3's name no token.
+        return self._matcher.compute_bitmask()[: self._size]

@@ -8,6 +8,7 @@ import sys
 from collections import Counter
 from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import uvicorn
 
@@ -135,7 +136,9 @@ def _serve(args: argparse.Namespace) -> int:
     emit = _drop if args.telemetry == "off" else None
     tracers = None
     if args.otlp_endpoint is not None:
-        tracers = tracing.provider(args.otlp_endpoint, f"127.0.0.1:{args.port}")
+        tracers = tracing.provider(
+            args.otlp_endpoint, f"127.0.0.1:{args.port}", timeout_s=GRACEFUL_SHUTDOWN_S
+        )
     try:
         # Local by default (rule 14): no option binds another address.
         uvicorn.run(
@@ -155,6 +158,24 @@ def _serve(args: argparse.Namespace) -> int:
         if tracers is not None:
             tracers.shutdown()
     return 0
+
+
+def _otlp_endpoint(value: str) -> str:
+    """A collector's base URL, as the router checks it (decision 0051): the exporter appends
+    ``/v1/traces``, and sends nowhere useful for anything else."""
+    url = urlsplit(value)
+    if (
+        url.scheme not in {"http", "https"}
+        or not url.hostname
+        or url.path.strip("/")
+        or "?" in value
+        or "#" in value
+        or url.username is not None
+    ):
+        raise argparse.ArgumentTypeError(
+            f"{value!r} is not a collector's base URL, such as http://127.0.0.1:4318"
+        )
+    return value
 
 
 def _drop(event: ev.Event) -> None:
@@ -198,6 +219,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve.add_argument("--record", type=Path, help="write the run's telemetry to this .jsonl.gz")
     serve.add_argument(
         "--otlp-endpoint",
+        type=_otlp_endpoint,
         help="send traces as OTLP/HTTP to this collector, such as http://127.0.0.1:4318",
     )
     sim = commands.add_parser("sim", help="run the real engine on FakeRunner with fake clients")

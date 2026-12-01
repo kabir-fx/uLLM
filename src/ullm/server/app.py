@@ -94,7 +94,7 @@ def create_app(
     """With ``emit``, the engine's events go there and nothing streams or counts them; without,
     the app runs its own bus and serves ``/telemetry/stream`` and ``/metrics``. Without
     ``grammars``, structured output is refused (decision 0049). Without ``tracer``, spans
-    are not recorded, and a request's ``traceparent`` reaches the ticket as it came (0051)."""
+    are not recorded, and a valid ``traceparent`` reaches the ticket in canonical form (0051)."""
     info = runner.info()
     max_body = max_body_bytes(tokenizer.token_bytes(), info.max_model_len)
     created = int(time.time())
@@ -336,7 +336,8 @@ class _Reply(Response):
         super().__init__()
         self._stream = stream
         self._span = span
-        self._error: str | None = "client_left"  # until the engine ends the request
+        self._error: str | None = "client_left"  # until the reply's last byte is sent
+        self._engine_ok = False
         self._keepalive_s = keepalive_s
         self._write = self._write_events if streamed else self._write_json
         self._id = f"chatcmpl-{stream.rid}"
@@ -389,6 +390,8 @@ class _Reply(Response):
 
                 tasks.start_soon(watch)
                 await self._write(scope, receive, send)
+                if self._engine_ok:
+                    self._error = None
                 tasks.cancel_scope.cancel()
         finally:
             self._span.end(self._error)
@@ -399,8 +402,8 @@ class _Reply(Response):
 
     def _engine_finished(self, done: Finished) -> None:
         self._end("ok")
-        self._span.finished(done)
-        self._error = None
+        self._span.finished(done, self._reason(done.reason))
+        self._engine_ok = True
 
     def _engine_failed(self, failed: Failed) -> None:
         self._end("failed")

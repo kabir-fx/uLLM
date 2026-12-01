@@ -23,14 +23,15 @@ from ullm.telemetry.bus import TelemetryClock
 _PROPAGATOR = TraceContextTextMapPropagator()
 
 
-def provider(endpoint: str, instance: str) -> TracerProvider:
+def provider(endpoint: str, instance: str, *, timeout_s: float) -> TracerProvider:
     """Spans go to ``<endpoint>/v1/traces`` as OTLP/HTTP from the SDK's own thread. The
-    caller shuts it down, which sends what is left."""
+    caller shuts it down, which sends what is left; an export, retries included, gives up
+    after ``timeout_s``, so a collector that is down cannot hold the shutdown longer."""
     tracers = TracerProvider(
         sampler=ParentBased(ALWAYS_ON),
         resource=Resource({"service.name": "ullm", "service.instance.id": instance}),
     )
-    exporter = OTLPSpanExporter(endpoint=endpoint.rstrip("/") + "/v1/traces")
+    exporter = OTLPSpanExporter(endpoint=endpoint.rstrip("/") + "/v1/traces", timeout=timeout_s)
     tracers.add_span_processor(BatchSpanProcessor(exporter))
     return tracers
 
@@ -58,7 +59,8 @@ class RequestSpan:
 
     @property
     def traceparent(self) -> str | None:
-        """For the ticket. With a no-op tracer, the caller's own header, as it came."""
+        """For the ticket. With a no-op tracer, the caller's own context: a valid header comes
+        back in canonical form, an invalid one as ``None``."""
         carrier: dict[str, str] = {}
         _PROPAGATOR.inject(carrier, trace.set_span_in_context(self._span))
         return carrier.get("traceparent")
@@ -66,14 +68,16 @@ class RequestSpan:
     def submitted(self, rid: str) -> None:
         self._span.set_attribute("rid", rid)
 
-    def finished(self, done: Finished) -> None:
+    def finished(self, done: Finished, finish_reason: str) -> None:
+        """``finish_reason`` is the reply's, which is ``tool_calls`` where the engine saw
+        ``stop`` (decision 0044)."""
         p = done.phases
         self._span.set_attributes(
             {
                 "prompt_tokens": done.prompt_tokens,
                 "completion_tokens": done.completion_tokens,
                 "cached_tokens": done.cached_tokens,
-                "finish_reason": done.reason,
+                "finish_reason": finish_reason,
             }
         )
         parent = trace.set_span_in_context(self._span)

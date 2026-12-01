@@ -62,7 +62,7 @@ class Submit:
     trace: str | None = None  # W3C traceparent, carried across the thread boundary (C4)
     tenant: str | None = None  # DEC-9 hook; set from M8
     cache_salt: str | None = None  # the prefix-cache namespace; None is the shared one (0039)
-    # Handed over, not shared: only the engine thread calls it after the put (0048).
+    # Handed over, not shared: only the engine thread calls it after the put (0049).
     constraint: Constraint | None = None
 
     def __post_init__(self) -> None:

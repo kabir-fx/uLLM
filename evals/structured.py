@@ -1,4 +1,4 @@
-"""Structured output on JSONSchemaBench through ``ullm serve`` (Q6, decision 0048).
+"""Structured output on JSONSchemaBench through ``ullm serve`` (Q6, decision 0049).
 
 Each schema is asked twice, with ``response_format: json_schema`` and with ``text``, greedy,
 thinking off, one request at a time. BFCL runs again with ``tool_choice: "required"``. The

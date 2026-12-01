@@ -1,4 +1,4 @@
-"""A3: structured output's grammars, compiled by llguidance (decision 0048).
+"""A3: structured output's grammars, compiled by llguidance (decision 0049).
 
 ``Grammars.compile`` runs on a worker thread. The ``Constraint`` it returns is
 handed to the engine in ``Submit``, and from then on only the engine thread
@@ -124,7 +124,7 @@ class _Matcher(Protocol):
 class _Matched:
     """``LLMatcher`` never raises for a grammar error; it enters an error state for good.
     Built on the compiling worker thread, which computes the first mask: for a large schema
-    it takes tens of milliseconds that would otherwise stall the engine thread (0048)."""
+    it takes tens of milliseconds that would otherwise stall the engine thread (0049)."""
 
     def __init__(self, matcher: _Matcher, size: int) -> None:
         self._matcher = matcher

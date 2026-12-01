@@ -390,7 +390,7 @@ def test_an_empty_overlong_or_non_string_cache_salt_is_rejected(salt: Any) -> No
     assert (err.status, err.code, err.param) == (400, "invalid_value", "cache_salt")
 
 
-# --- structured output (decision 0048) ---------------------------------------------
+# --- structured output (decision 0049) ---------------------------------------------
 
 TIME = _tool("get_time", parameters={"type": "object", "properties": {"zone": {}}})
 PERSON = {"type": "object", "properties": {"name": {"type": "string"}}}

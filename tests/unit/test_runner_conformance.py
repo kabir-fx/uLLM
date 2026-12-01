@@ -1,5 +1,5 @@
 """C3 v5: every runner keeps the protocol's invariants (decisions 0008, 0037,
-0038 and 0048).
+0038 and 0049).
 
 The same checks run on ``FakeRunner`` everywhere and on ``MLXRunner`` where
 MLX and the model are present, so the core can be tested on the fake and trust
@@ -384,7 +384,7 @@ def test_release_takes_the_freed_blocks_as_a_tuple_of_ints(runner: Runner, bad: 
     runner.release(1, ())
 
 
-# Invariant 6: a sampled row with a mask takes a token the mask allows (decision 0048)
+# Invariant 6: a sampled row with a mask takes a token the mask allows (decision 0049)
 
 SAMPLED = SamplingParams(temperature=1.0, top_p=1.0, top_k=0, seed=7)
 

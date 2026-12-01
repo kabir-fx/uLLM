@@ -121,7 +121,7 @@ class MLXTokenizer:
         return ByteDetokenizer(self._token_bytes)
 
     def tokenizer_json(self) -> str:
-        """The Hugging Face ``tokenizer.json``, for structured output's grammars (0048)."""
+        """The Hugging Face ``tokenizer.json``, for structured output's grammars (0049)."""
         backend = copy(self.wrapped.backend_tokenizer)
         backend.no_padding()
         backend.no_truncation()

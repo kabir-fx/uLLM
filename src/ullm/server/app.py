@@ -90,7 +90,7 @@ def create_app(
 ) -> FastAPI:
     """With ``emit``, the engine's events go there and nothing streams or counts them; without,
     the app runs its own bus and serves ``/telemetry/stream`` and ``/metrics``. Without
-    ``grammars``, structured output is refused (decision 0048)."""
+    ``grammars``, structured output is refused (decision 0049)."""
     info = runner.info()
     max_body = max_body_bytes(tokenizer.token_bytes(), info.max_model_len)
     created = int(time.time())
@@ -243,7 +243,7 @@ def create_app(
             metrics.structured(kind, "refused")
             raise ApiError(400, "unsupported_value", "structured output needs a model", param=param)
         try:
-            # Off the event loop: a large schema compiles for tens of milliseconds (0048).
+            # Off the event loop: a large schema compiles for tens of milliseconds (0049).
             return await anyio.to_thread.run_sync(grammars.compile, structured.spec)
         except GrammarError as e:
             metrics.structured(kind, "refused")

@@ -140,7 +140,7 @@ evals-quant: ## M6-T2: the evals for bf16, 8-bit and 4-bit into evals/results/m6
 	$(UV) python -m evals.table
 
 .PHONY: evals-structured
-evals-structured: ## M6-T3: structured output for bf16, 8-bit and 4-bit into evals/results/m6/t3-*, and its throughput cost into bench/results/m6/t3-throughput, on AC power from a clean tree (decision 0048)
+evals-structured: ## M6-T3: structured output for bf16, 8-bit and 4-bit into evals/results/m6/t3-*, and its throughput cost into bench/results/m6/t3-throughput, on AC power from a clean tree (decision 0049)
 	@for q in bf16 8bit 4bit; do \
 		test ! -e $(EVAL_QUANT_DIR)/t3-qwen3-0.6b-$$q || { echo "$(EVAL_QUANT_DIR)/t3-qwen3-0.6b-$$q exists"; exit 2; }; \
 	done

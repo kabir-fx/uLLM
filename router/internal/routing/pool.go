@@ -1,9 +1,10 @@
 // Package routing owns the replicas the router can send to and chooses among them
-// (decisions 0045 and 0046).
+// (decisions 0045, 0046 and 0048).
 package routing
 
 import (
 	"cmp"
+	"container/list"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -103,9 +104,10 @@ func (r *Replica) report(trial bool, o Outcome, b Breaker, now time.Time) {
 
 // Lease is one attempt on Replica, open from Pick until Done.
 type Lease struct {
-	Replica *Replica
-	trial   bool
-	pool    *Pool
+	Replica  *Replica
+	ByPrefix bool // the prefix rule chose Replica
+	trial    bool
+	pool     *Pool
 }
 
 // Done ends the attempt with its outcome. Call it exactly once per lease.
@@ -114,16 +116,33 @@ func (l Lease) Done(o Outcome) {
 	l.Replica.inFlight.Add(-1)
 }
 
+// PrefixSlack is how many more open requests than the least-loaded candidate make a
+// prefix's owner overloaded (decision 0048). M5-T6 measures it.
+const PrefixSlack = 4
+
+// PrefixEntries caps the prefix table, the least recently recorded key evicted first.
+const PrefixEntries = 1 << 16
+
 // Pool is the fixed set of replicas. A replica starts down until a health check passes.
 type Pool struct {
 	replicas []*Replica
 	next     atomic.Uint64
 	breaker  Breaker
 	now      func() time.Time
+
+	mu      sync.Mutex
+	owners  map[uint64]*list.Element // of *owned
+	recent  *list.List               // front: the most recently recorded key
+	entries int
+}
+
+type owned struct {
+	key     uint64
+	replica *Replica
 }
 
 func NewPool(addrs []string, b Breaker) *Pool {
-	p := &Pool{breaker: b, now: time.Now}
+	p := &Pool{breaker: b, now: time.Now, owners: map[uint64]*list.Element{}, recent: list.New(), entries: PrefixEntries}
 	for _, a := range addrs {
 		p.replicas = append(p.replicas, &Replica{Addr: a})
 	}
@@ -132,10 +151,13 @@ func NewPool(addrs []string, b Breaker) *Pool {
 
 func (p *Pool) Replicas() []*Replica { return p.replicas }
 
-// Pick leases the healthy replica not in tried with the fewest open requests whose breaker
-// admits it, or returns false when none is left. Ties take turns: each call starts one
-// candidate later. The count is an estimate: two concurrent picks may both see the same minimum.
-func (p *Pool) Pick(tried []*Replica) (Lease, bool) {
+// Pick leases a healthy replica not in tried whose breaker admits it, or returns false when
+// none is left. prefix holds the request's prefix keys, shortest first (decision 0048): the
+// owner of the longest one in the table takes the request if it is healthy, not tried, not
+// overloaded, and its breaker admits it. Otherwise the replica with the fewest open requests
+// takes it, ties taking turns: each call starts one candidate later. Every key is then recorded against the chosen replica. The counts are
+// an estimate: two concurrent picks may both see the same minimum.
+func (p *Pool) Pick(tried []*Replica, prefix []uint64) (Lease, bool) {
 	type candidate struct {
 		r    *Replica
 		load int64
@@ -153,11 +175,52 @@ func (p *Pool) Pick(tried []*Replica) (Lease, bool) {
 	open = slices.Concat(open[start:], open[:start])
 	slices.SortStableFunc(open, func(a, b candidate) int { return cmp.Compare(a.load, b.load) })
 	now := p.now()
+	owner := p.owner(prefix)
+	i := slices.IndexFunc(open, func(c candidate) bool { return c.r == owner })
+	if i >= 0 && open[i].load < open[0].load+PrefixSlack {
+		if trial, ok := owner.admit(p.breaker, now); ok {
+			return p.lease(owner, trial, true, prefix), true
+		}
+	}
 	for _, c := range open {
 		if trial, ok := c.r.admit(p.breaker, now); ok {
-			c.r.inFlight.Add(1)
-			return Lease{Replica: c.r, trial: trial, pool: p}, true
+			return p.lease(c.r, trial, false, prefix), true
 		}
 	}
 	return Lease{}, false
+}
+
+func (p *Pool) lease(r *Replica, trial, byPrefix bool, prefix []uint64) Lease {
+	r.inFlight.Add(1)
+	p.record(prefix, r)
+	return Lease{Replica: r, ByPrefix: byPrefix, trial: trial, pool: p}
+}
+
+// owner is the replica recorded for the longest prefix in the table, or nil.
+func (p *Pool) owner(prefix []uint64) *Replica {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, key := range slices.Backward(prefix) {
+		if e, ok := p.owners[key]; ok {
+			return e.Value.(*owned).replica
+		}
+	}
+	return nil
+}
+
+// record makes r the owner of every key, the longest prefix the most recent.
+func (p *Pool) record(prefix []uint64, r *Replica) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, key := range prefix {
+		if e, ok := p.owners[key]; ok {
+			e.Value.(*owned).replica = r
+			p.recent.MoveToFront(e)
+			continue
+		}
+		p.owners[key] = p.recent.PushFront(&owned{key, r})
+		if p.recent.Len() > p.entries {
+			delete(p.owners, p.recent.Remove(p.recent.Back()).(*owned).key)
+		}
+	}
 }

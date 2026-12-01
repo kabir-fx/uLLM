@@ -1,4 +1,4 @@
-"""The shape of an eval run's results (Q5 and Q6, decisions 0036, 0047 and 0048):
+"""The shape of an eval run's results (Q5 and Q6, decisions 0036, 0047 and 0049):
 ``result.json`` holds one ``EvalResult``, ``items.jsonl`` one ``ItemResult`` per GSM8K item, and
 ``tool_items.jsonl`` one ``ToolItemResult`` per BFCL item. A structured-output run's
 ``structured.json`` holds one ``StructuredResult``, and a throughput run's ``throughput.json``

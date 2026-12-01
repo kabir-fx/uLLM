@@ -1,4 +1,4 @@
-# 0048: Structured output: llguidance masks, the request owns its constraint, the mask rides in the plan
+# 0049: Structured output: llguidance masks, the request owns its constraint, the mask rides in the plan
 
 **Status:** accepted · **Task:** M6-T3 (A3, Q6)
 

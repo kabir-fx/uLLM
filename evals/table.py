@@ -1,5 +1,5 @@
 """The README's quantization trade-off table, from the committed M6-T2 runs, and its
-structured-output table, from the M6-T3 runs (Q5 and Q6, decisions 0040, 0047 and 0048).
+structured-output table, from the M6-T3 runs (Q5 and Q6, decisions 0040, 0047 and 0049).
 
 uv run python -m evals.table        # rewrite both tables between their markers in README.md
 """
@@ -162,7 +162,7 @@ def structured_table(runs: Sequence[StructuredRun], throughput: ThroughputRun) -
         "schema the server refuses (llguidance cannot compile it) counts as not valid. "
         "The first 100 test schemas of JSONSchemaBench's Glaiveai2K and Github_medium, the "
         "benchmark's own instruction with no worked examples, greedy, thinking off, "
-        f"{first.max_tokens} tokens at most, one request at a time (decision 0048). A fenced "
+        f"{first.max_tokens} tokens at most, one request at a time (decision 0049). A fenced "
         "reply does not count as valid: a client parsing it as JSON fails. "
         f"Cost of the constraint, bf16, the same schemas from {t.concurrency} clients to "
         f"`--max-num-seqs {t.max_num_seqs}`: output {c.output_tok_s:.1f} tok/s constrained, "

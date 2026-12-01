@@ -2,7 +2,7 @@
 
 Each token is a hash of the sequence's seed, its id and its position, so output
 never depends on what else is in the batch. A masked row takes that token if the
-mask allows it, else the next allowed id upward, wrapping (decision 0048). Each
+mask allows it, else the next allowed id upward, wrapping (decision 0049). Each
 step sleeps for a modelled time and reports that time, so telemetry shows the
 latency model rather than the host's noise.
 """

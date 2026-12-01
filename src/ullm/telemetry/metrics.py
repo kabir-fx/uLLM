@@ -1,6 +1,6 @@
 """O2: Prometheus metrics, read from the C2 events the hub drains (decision 0024), and the
 server's own tool-call and structured-output counts, which no C2 event carries (decisions 0044
-and 0048).
+and 0049).
 
 Only the event loop's thread calls ``observe``, ``tool_call``, ``structured`` and ``render``, so
 the engine thread never touches a metric (rules 2 and 5). Labels are low-cardinality, never a

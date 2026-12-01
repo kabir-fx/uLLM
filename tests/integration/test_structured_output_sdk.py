@@ -1,5 +1,5 @@
 """A3 on the real model: the OpenAI SDK asks Qwen3 for JSON and for calls, greedy, and gets
-replies the schema accepts (decision 0048). Greedy Qwen3-0.6B repeats itself inside an
+replies the schema accepts (decision 0049). Greedy Qwen3-0.6B repeats itself inside an
 unbounded array, so the schema bounds it; forced to call, it may call again and again."""
 
 import json

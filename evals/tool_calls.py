@@ -103,5 +103,5 @@ def run(
 ) -> tuple[ToolCallValidity, list[ToolItemResult]]:
     """Start the server from ``launch``, ask it every item in order, and stop it. Any failed
     request stops the run: a score over fewer items would mislead. ``required`` makes the
-    server enforce a call (decision 0048)."""
+    server enforce a call (decision 0049)."""
     return asyncio.run(_run(launch, port, items, log, tool_choice))

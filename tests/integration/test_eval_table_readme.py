@@ -1,5 +1,5 @@
 """The README's quantization and structured-output tables are the ones `evals.table` makes from
-the committed runs (Q5 and Q6, rule 8, decisions 0040 and 0048)."""
+the committed runs (Q5 and Q6, rule 8, decisions 0040 and 0049)."""
 
 from pathlib import Path
 

@@ -1,4 +1,4 @@
-"""Q6's structured-output scoring (decision 0048)."""
+"""Q6's structured-output scoring (decision 0049)."""
 
 import pytest
 from evals import data

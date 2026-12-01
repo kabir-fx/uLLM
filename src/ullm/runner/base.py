@@ -1,4 +1,4 @@
-"""C3: the runner protocol, v5 (decisions 0003, 0008, 0034, 0037, 0038 and 0048).
+"""C3: the runner protocol, v5 (decisions 0003, 0008, 0034, 0037, 0038 and 0049).
 
 The boundary between the core, which makes every decision, and the runner,
 which owns every tensor. The core says which sequences run and which tokens
@@ -62,7 +62,7 @@ def _require_tuple(name: str, value: object) -> None:
 
 SeqId = int  # engine-internal; the core maps request ids to these
 BlockId = int  # the core's block manager hands these out; the runner maps them to KV
-Mask = bytes  # bit i % 8 of byte i // 8 allows token i; llguidance's layout (0048)
+Mask = bytes  # bit i % 8 of byte i // 8 allows token i; llguidance's layout (0049)
 
 
 def mask_bytes(vocab_size: int) -> int:
@@ -80,7 +80,7 @@ def _require_mask(mask: object) -> None:
 
 
 class ConstraintFailed(Exception):
-    """The grammar cannot go on: the request ends with an error (0048)."""
+    """The grammar cannot go on: the request ends with an error (0049)."""
 
 
 @runtime_checkable
@@ -152,7 +152,7 @@ class PrefillPlan:
     start: int  # position of token_ids[0]: 0, or more after a prefix hit or an earlier chunk
     blocks: tuple[BlockId, ...]  # the sequence's block table after this step
     sample: bool = True  # false for a chunk that is not the last (E13)
-    mask: Mask | None = None  # the tokens the sampled one may be (0048)
+    mask: Mask | None = None  # the tokens the sampled one may be (0049)
 
     def __post_init__(self) -> None:
         _require_tuple("token_ids", self.token_ids)
@@ -177,7 +177,7 @@ class DecodePlan:
     seqs: tuple[SeqId, ...]  # batch order
     token_ids: tuple[int, ...]  # each sequence's last token, fed back
     blocks: tuple[tuple[BlockId, ...], ...]  # each sequence's block table after this step
-    masks: tuple[Mask | None, ...] = ()  # none, or one per sequence (0048)
+    masks: tuple[Mask | None, ...] = ()  # none, or one per sequence (0049)
 
     def __post_init__(self) -> None:
         _require_tuple("seqs", self.seqs)

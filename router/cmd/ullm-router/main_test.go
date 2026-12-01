@@ -68,7 +68,7 @@ func TestHealthListsEachReplica(t *testing.T) {
 	h, pool := handlerFor(t, "127.0.0.1:8001", "127.0.0.1:8002")
 	pool.Replicas()[1].SetHealthy(true)
 	for range routing.DefaultBreaker.Failures {
-		l, _ := pool.Pick(nil)
+		l, _ := pool.Pick(nil, nil)
 		l.Done(routing.Failed)
 	}
 	rec := do(h, http.MethodGet, "127.0.0.1:8000", "/health")

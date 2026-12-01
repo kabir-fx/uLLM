@@ -104,7 +104,7 @@ def _run_sim(args: argparse.Namespace) -> int:
 def _serve(args: argparse.Namespace) -> int:
     runner: Runner
     tokenizer: Tokenizer
-    grammars = None  # the fake spells tokens as " t{i}", which is never JSON (0048)
+    grammars = None  # the fake spells tokens as " t{i}", which is never JSON (0049)
     if args.fake:
         runner, tokenizer = FakeRunner(SIM_INFO, SIM_LATENCY), FakeTokenizer()
         served = args.served_model_name or SIM_INFO.model_id

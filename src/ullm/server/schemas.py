@@ -347,7 +347,7 @@ class JsonSchemaSpec(BaseModel):
     description: str | None = None
     # `schema` shadows a BaseModel attribute, hence the alias.
     json_schema: dict[str, Any] = Field(default_factory=dict, alias="schema")
-    strict: bool | None = None  # the schema is always enforced (0048)
+    strict: bool | None = None  # the schema is always enforced (0049)
 
     @field_validator("name")
     @classmethod
@@ -524,7 +524,7 @@ class ChatCompletionRequest(BaseModel):
 
     @property
     def structured(self) -> Structured | None:
-        """What structured output enforces; None when nothing is (0048)."""
+        """What structured output enforces; None when nothing is (0049)."""
         match self.response_format:
             case JsonObjectFormat():
                 return Structured("json_object", JsonSchema({"type": "object"}))

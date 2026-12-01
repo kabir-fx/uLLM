@@ -43,7 +43,7 @@ def sample(logits: mx.array, rows: Sequence[SampleRow]) -> mx.array:
 def _one(logits: mx.array, row: SampleRow) -> mx.array:
     params = row.params
     if row.allowed is not None:
-        # Before everything else, so greedy, top-p and top-k see only allowed tokens (0048).
+        # Before everything else, so greedy, top-p and top-k see only allowed tokens (0049).
         logits = mx.where(row.allowed, logits, -mx.inf)
     if params.temperature == 0:
         # The argmax of log-probabilities in the model's dtype, as mlx-lm's greedy sampler

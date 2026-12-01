@@ -1,7 +1,7 @@
 # M6-T3: Structured output and its eval
 
 **State:** built, with verdicts in. See Result.
-**Decision record:** [0048](../decisions/0048-structured-output.md) (the full design, for agents) · **Spec:** roadmap A3, Q6, task M6-T3
+**Decision record:** [0049](../decisions/0049-structured-output.md) (the full design, for agents) · **Spec:** roadmap A3, Q6, task M6-T3
 
 ## The goal
 
@@ -85,7 +85,7 @@ Choices you can disagree with:
 - **One JSON spelling:** `", "` and `": "` separators, and no free whitespace. A small model can loop on whitespace when the grammar allows it.
 - **`--fake` refuses structured output with a 400.** The fake detokenizer writes ` t{i}`, so its text can never be JSON.
 - **llguidance is a dependency on every platform.** The server imports it, and the core job tests the server on Linux (rule 12).
-- **Decision number 0048.** If Lane B takes 0048 first, this record moves to the next number.
+- **Decision number 0049.** Lane B took 0048 first (#51), so this record is 0049.
 
 Open questions, each with the agent's recommendation:
 

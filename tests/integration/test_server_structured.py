@@ -1,5 +1,5 @@
 """A3 over HTTP, in process and with no model: FakeRunner obeys the masks of a byte vocabulary
-with Qwen3's two tool-call tokens, so replies are real JSON and real calls (decision 0048)."""
+with Qwen3's two tool-call tokens, so replies are real JSON and real calls (decision 0049)."""
 
 import json
 from collections.abc import Iterator, Mapping, Sequence

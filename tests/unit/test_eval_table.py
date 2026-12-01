@@ -1,5 +1,5 @@
 """M4-T2, M6-T2 and M6-T3: the quantization and structured-output tables, and the runs they
-refuse (decisions 0040, 0047 and 0048)."""
+refuse (decisions 0040, 0047 and 0049)."""
 
 from typing import Any, Literal
 
@@ -214,7 +214,7 @@ def test_a_run_without_tool_calls_is_refused() -> None:
         table(runs)
 
 
-# --- M6-T3: structured output (decision 0048) ---------------------------------------
+# --- M6-T3: structured output (decision 0049) ---------------------------------------
 
 
 def _validity(valid: int, refused: int = 0, fenced: int = 0) -> SchemaValidity:

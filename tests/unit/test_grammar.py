@@ -1,4 +1,4 @@
-"""A3: llguidance grammars for JSON and tool calls (decision 0048)."""
+"""A3: llguidance grammars for JSON and tool calls (decision 0049)."""
 
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
@@ -177,7 +177,7 @@ class _CountingMatcher:
 
 
 def test_the_first_mask_is_computed_at_compile_off_the_engine_thread() -> None:
-    """A large schema's first mask can take tens of milliseconds (0048, As built)."""
+    """A large schema's first mask can take tens of milliseconds (0049, As built)."""
     from ullm.server.grammar import _Matched
 
     matcher = _CountingMatcher()

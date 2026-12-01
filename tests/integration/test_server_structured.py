@@ -9,13 +9,14 @@ import jsonschema
 import pytest
 from llguidance import LLTokenizer, TokenizerWrapper
 from starlette.testclient import TestClient
+from tests.constraints import FailsOnCall
 from tests.prometheus import metric_totals
 
-from ullm.runner.base import RunnerInfo
+from ullm.runner.base import Constraint, RunnerInfo
 from ullm.runner.detokenizer import ByteDetokenizer
 from ullm.runner.fake_runner import FakeRunner, FakeTokenizer, Latency
 from ullm.server.app import ServeConfig, create_app
-from ullm.server.grammar import Grammars
+from ullm.server.grammar import Grammars, GrammarSpec
 from ullm.server.schemas import ErrorResponse
 
 SERVED = "byte-model"
@@ -217,3 +218,26 @@ def test_structured_output_is_counted_by_kind_and_outcome(http: TestClient) -> N
     assert counts[("json_schema", "refused")] == 1
     assert sum(counts.values()) == 3
     assert metric_totals(http.get("/metrics").text)["ullm_tool_calls_total"] >= 1
+
+
+class _FailingGrammars(Grammars):
+    """Compiles a grammar that fails on its fourth call: mid-reply (question 4)."""
+
+    def compile(self, spec: GrammarSpec) -> Constraint:
+        return FailsOnCall(INFO.vocab_size, tuple(range(1, 20)), 0, n=4)
+
+
+def test_a_grammar_that_fails_mid_reply_ends_it_with_an_error_and_is_counted() -> None:
+    app = create_app(
+        FakeRunner(INFO, NO_LATENCY),
+        _ByteTokenizer(),
+        ServeConfig(served_model=SERVED),
+        grammars=_FailingGrammars(LLTokenizer(TokenizerWrapper(_Vocabulary()))),
+    )
+    with TestClient(app, base_url="http://127.0.0.1") as http:
+        response = http.post(
+            "/v1/chat/completions", json=body(0, response_format={"type": "json_object"})
+        )
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "engine_unavailable"
+        assert _structured(http)[("json_object", "failed")] == 1

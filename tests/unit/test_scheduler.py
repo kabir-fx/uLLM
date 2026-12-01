@@ -478,10 +478,12 @@ def test_a_raised_max_num_seqs_admits_the_next_waiting_request() -> None:
     scheduler.add(b)
     _admit_and_prefill(scheduler, 5)
     step = scheduler.schedule(0.0)
-    assert step is not None and step.admitted is None
+    assert step is not None
+    assert step.admitted is None
     scheduler.set_max_num_seqs(2)
     step = scheduler.schedule(0.0)
-    assert step is not None and step.admitted is b
+    assert step is not None
+    assert step.admitted is b
 
 
 def test_a_lowered_max_num_seqs_preempts_nobody_and_admits_nobody_until_rows_leave() -> None:
@@ -497,7 +499,9 @@ def test_a_lowered_max_num_seqs_preempts_nobody_and_admits_nobody_until_rows_lea
     assert (step.admitted, step.rows, step.preempted) == (None, (a, b), ())
     scheduler.remove(a)
     step = scheduler.schedule(0.0)
-    assert step is not None and step.admitted is None
+    assert step is not None
+    assert step.admitted is None
     scheduler.remove(b)
     step = scheduler.schedule(0.0)
-    assert step is not None and step.admitted is c
+    assert step is not None
+    assert step.admitted is c

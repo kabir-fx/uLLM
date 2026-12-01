@@ -229,6 +229,17 @@ class RouterDecision(_Model):
     retry: bool
 
 
+class RouterReplica(_Model):
+    """A replica as the router sees it, sent when a value changes (from M5, decision 0050)."""
+
+    type: Literal["router.replica"] = "router.replica"
+    t: Ms
+    replica: str  # its address
+    healthy: bool
+    in_flight: Count
+    breaker: Literal["closed", "half_open", "open"]
+
+
 # --- frame ------------------------------------------------------------------------
 
 Event = Annotated[
@@ -241,7 +252,8 @@ Event = Annotated[
     | ReqPreempted
     | Step
     | KvSnapshot
-    | RouterDecision,
+    | RouterDecision
+    | RouterReplica,
     Field(discriminator="type"),
 ]
 EVENT_ADAPTER: Final[TypeAdapter[Event]] = TypeAdapter(Event)

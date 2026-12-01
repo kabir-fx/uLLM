@@ -1,5 +1,5 @@
 """Workload D (B2): a router trace of agent sessions, checked and sized with uLLM's tokenizer
-(decision 0050).
+(decision 0051).
 
     uv run python -m bench.make_workload_d <trace.jsonl> --capture <capture.json>
 
@@ -22,7 +22,7 @@ from ullm.runner.base import Tokenizer
 from ullm.server.schemas import ChatCompletionRequest
 
 OUT = Path("bench/workloads/d.json")
-MAX_TOKENS = 256  # the author's call (decision 0050)
+MAX_TOKENS = 256  # the author's call (decision 0051)
 KEPT = ("messages", "tools", "tool_choice")
 # Every target gets these anew from the load generator (rule 7).
 REPLACED = frozenset(

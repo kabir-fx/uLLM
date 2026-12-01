@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/kabir-fx/uLLM/router/internal/metrics"
 	"github.com/kabir-fx/uLLM/router/internal/routing"
+	"github.com/kabir-fx/uLLM/router/internal/telemetry"
 )
 
 var short = Timeouts{Connect: time.Second, FirstByte: 2 * time.Second, Gap: 200 * time.Millisecond}
@@ -54,9 +56,28 @@ func refused(t *testing.T) *upstream {
 }
 
 type router struct {
-	url     string
-	metrics *metrics.Router
-	pool    *routing.Pool
+	url       string
+	metrics   *metrics.Router
+	pool      *routing.Pool
+	decisions *decisions
+}
+
+// decisions records what the proxy reports, as the telemetry fan-in would receive it.
+type decisions struct {
+	mu  sync.Mutex
+	got []telemetry.Decision
+}
+
+func (d *decisions) Decided(x telemetry.Decision) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.got = append(d.got, x)
+}
+
+func (d *decisions) all() []telemetry.Decision {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return slices.Clone(d.got)
 }
 
 // route starts the proxy in front of the upstreams, all healthy, picked in this order.
@@ -76,9 +97,10 @@ func routeWith(t *testing.T, b routing.Breaker, ups ...*upstream) *router {
 		r.SetHealthy(true)
 	}
 	m := metrics.New(pool)
-	srv := httptest.NewServer(New(pool, m, short, nil))
+	d := &decisions{}
+	srv := httptest.NewServer(New(pool, m, short, d, nil))
 	t.Cleanup(srv.Close)
-	return &router{url: srv.URL, metrics: m, pool: pool}
+	return &router{url: srv.URL, metrics: m, pool: pool, decisions: d}
 }
 
 func (r *router) value(t *testing.T, series string) int {
@@ -209,6 +231,19 @@ func TestARefusedConnectionIsRetriedOnAnotherReplica(t *testing.T) {
 	}
 	if rt.value(t, fmt.Sprintf(`ullm_router_upstream_errors_total{replica="%s"}`, dead.addr)) != 1 {
 		t.Fatal("the refused dial is not an upstream error")
+	}
+	rt.pool.Replicas()[0].SetHealthy(false) // so the next request takes one attempt
+	read(t, post(t, rt.url, "{}"))
+	got := rt.decisions.all()
+	if len(got) != 3 {
+		t.Fatalf("reported %d decisions, want 3", len(got))
+	}
+	first, retry, next := got[0], got[1], got[2]
+	if first.Replica.Addr != dead.addr || first.Retry || retry.Replica.Addr != live.addr || !retry.Retry {
+		t.Fatalf("attempts %+v then %+v, want the dead replica, then the retry on the live one", first, retry)
+	}
+	if first.Rid == "" || retry.Rid != first.Rid || next.Rid == first.Rid || next.Retry {
+		t.Fatalf("rids %q %q %q: want one per request, shared by its attempts", first.Rid, retry.Rid, next.Rid)
 	}
 }
 
@@ -796,7 +831,7 @@ func TestEachChatRequestIsRecordedOnceBeforeRoutingAndModelsIsNot(t *testing.T) 
 		r.SetHealthy(true)
 	}
 	rec := &recorded{}
-	srv := httptest.NewServer(New(pool, metrics.New(pool), short, rec.record))
+	srv := httptest.NewServer(New(pool, metrics.New(pool), short, &decisions{}, rec.record))
 	t.Cleanup(srv.Close)
 
 	body := `{"model":"m","messages":[{"role":"user","content":"hi"}]}`

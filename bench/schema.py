@@ -75,7 +75,7 @@ def load_workload(path: Path) -> Workload:
 
 
 class TraceRequest(Frozen):
-    """One request of a recorded agent session (decision 0050). The prompt fields are the
+    """One request of a recorded agent session (decision 0051). The prompt fields are the
     agent's, verbatim; ``ullm serve``'s request model checked them when the trace was
     converted."""
 

@@ -72,7 +72,7 @@ Why each gap exists, from uLLM's own step recordings and mlx-lm's source, is in 
 
 ### Agent sessions: workload D
 
-`ullm-router --record <file>` writes each chat request it receives, with its arrival time, to a trace (decision 0050). Workload D is four opencode 1.19.6 coding tasks recorded that way, with Qwen3-8B 4-bit behind `ullm serve`: 22 requests in 9 sessions, carrying tool schemas, tool calls and a history that grows each turn, with prompts of 561 to 15,370 tokens. `make bench-d` replays it at the recorded times against `ullm serve` on Qwen3-0.6B bf16, with the prefix cache on and off ([claim 64](docs/CLAIMS.md)).
+`ullm-router --record <file>` writes each chat request it receives, with its arrival time, to a trace (decision 0051). Workload D is four opencode 1.19.6 coding tasks recorded that way, with Qwen3-8B 4-bit behind `ullm serve`: 22 requests in 9 sessions, carrying tool schemas, tool calls and a history that grows each turn, with prompts of 561 to 15,370 tokens. `make bench-d` replays it at the recorded times against `ullm serve` on Qwen3-0.6B bf16, with the prefix cache on and off ([claim 64](docs/CLAIMS.md)).
 
 | Turns | Requests | Prompt tokens, mean | From the cache | TTFT p50, cache off → on (ms) | TTFT p99, cache off → on (ms) |
 |---|---|---|---|---|---|

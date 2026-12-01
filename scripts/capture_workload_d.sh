@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Record workload D's agent sessions (decision 0050): opencode works on four tasks in copies
+# Record workload D's agent sessions (decision 0051): opencode works on four tasks in copies
 # of this repo, through `ullm-router --record`, with `ullm serve` on Qwen3-8B 4-bit as the
 # only replica. mlx_lm.server sends no headers while it prefills, so the router's 30 s
 # first-byte timeout cut opencode's first 8,000-token requests. Writes <out>/trace.jsonl and <out>/capture.json, then names the next step.

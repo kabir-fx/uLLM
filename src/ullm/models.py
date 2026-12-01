@@ -60,7 +60,7 @@ MODELS: Final[dict[str, ModelSpec]] = {
             "545dc4251c05440727734bcd94334791f6ab0192",
             "4bit",
             4.62,
-            "drives the agent sessions recorded for workload D, on mlx_lm.server (decision 0050)",
+            "drives the agent sessions recorded for workload D, on mlx_lm.server (decision 0051)",
         ),
     )
 }

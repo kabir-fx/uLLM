@@ -1,4 +1,4 @@
-// Package record writes the request trace of record mode (R7, decision 0050): one JSON line
+// Package record writes the request trace of record mode (R7, decision 0051): one JSON line
 // per chat request, its arrival offset and its body. The file holds prompt text.
 package record
 

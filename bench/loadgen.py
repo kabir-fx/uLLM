@@ -168,7 +168,7 @@ async def recorded_loop(
     *,
     extra_body: Mapping[str, object],
 ) -> list[Sent]:
-    """Send each request at its recorded offset, however many are open (decision 0050).
+    """Send each request at its recorded offset, however many are open (decision 0051).
     Returns them in the order given."""
     loop = asyncio.get_running_loop()
     start = loop.time()

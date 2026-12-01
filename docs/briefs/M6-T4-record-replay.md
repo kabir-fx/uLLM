@@ -1,7 +1,7 @@
 # M6-T4: Router record mode and workload D
 
 **State:** in build. You approved the design and the three recommended answers.
-**Decision record:** [0050](../decisions/0050-workload-d-record-replay.md) (the full design, for agents) · **Spec:** roadmap M6-T4 (R7, B2)
+**Decision record:** [0051](../decisions/0051-workload-d-record-replay.md) (the full design, for agents) · **Spec:** roadmap M6-T4 (R7, B2)
 
 ## The goal
 
@@ -61,7 +61,7 @@ After this slice, M6-T5 (the MCP server) is the last task of M6.
 
 ## What you approve
 
-The design is in decision 0050. You answered these questions.
+The design is in decision 0051. You answered these questions.
 
 1. **Output length.** The agent recommends 256 tokens for each turn. The other option takes the length of the recorded reply. A fixed cap is simpler, and the reply length changes the hit rate very little.
 2. **What the session compares.** The agent recommends `ullm serve` with the cache on against the cache off, with no router. A router with two replicas is the work of M5-T6.

@@ -172,7 +172,7 @@ export class TelemetryStore {
         this.applySnapshot(event);
         return;
       default:
-        // router.decision has no panel yet; unknown types are ignored (C2).
+        // Router events belong to FleetStore (decision 0050); unknown types are ignored (C2).
         return;
     }
   }

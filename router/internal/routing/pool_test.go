@@ -365,8 +365,8 @@ func TestTheOwnerOfTheLongestPrefixTakesTheRequest(t *testing.T) {
 	p.record([]uint64{1}, a)
 	p.record([]uint64{2}, b)
 	l, ok := p.Pick(nil, []uint64{1, 2, 3})
-	if !ok || l.Replica != b || !l.ByPrefix {
-		t.Fatalf("got %v by prefix %v, want b, the owner of the longer prefix", l.Replica.Addr, l.ByPrefix)
+	if !ok || l.Replica != b || !l.ByPrefix || l.Matched != 2 {
+		t.Fatalf("got %v by prefix %v matching %d, want b, the owner of the 2-message prefix", l.Replica.Addr, l.ByPrefix, l.Matched)
 	}
 	l.Done(Succeeded)
 	for _, key := range []uint64{1, 2, 3} {
@@ -405,12 +405,13 @@ func TestAnOwnerThatCannotTakeTheRequestFallsBackToLeastLoad(t *testing.T) {
 			a, b := p.Replicas()[0], p.Replicas()[1]
 			p.record([]uint64{1, 2}, a)
 			l, ok := p.Pick(tc.setup(t, p, a), []uint64{1, 2, 3})
-			want := b
+			want, matched := b, 0
 			if tc.byPrefix {
-				want = a
+				want, matched = a, 2
 			}
-			if !ok || l.Replica != want || l.ByPrefix != tc.byPrefix {
-				t.Fatalf("got %v by prefix %v, want %s by prefix %v", l.Replica, l.ByPrefix, want.Addr, tc.byPrefix)
+			if !ok || l.Replica != want || l.ByPrefix != tc.byPrefix || l.Matched != matched {
+				t.Fatalf("got %v by prefix %v matching %d, want %s by prefix %v matching %d",
+					l.Replica, l.ByPrefix, l.Matched, want.Addr, tc.byPrefix, matched)
 			}
 			for _, key := range []uint64{1, 2, 3} {
 				if ownerOf(p, key) != want {

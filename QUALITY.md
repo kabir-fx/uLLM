@@ -35,7 +35,7 @@ Always true on `main`. A change that breaks one of these does not merge.
 - The README's benchmark table is what `bench.readme` makes from the committed sweep (decision 0030): `tests/integration/test_readme_tables.py`, run by `ci-core`.
 - Go code is gofmt-clean and vet-clean, and its tests pass under the race detector: `ci-router`.
 - With one of three `ullm serve --fake` replicas killed mid-run behind the router, each reply it was streaming ends with the error event and every other reply completes (decision 0045): `make chaos`, run by `ci-router`.
-- A request the router records with `--record` becomes a workload D request whose replay gets the prompt length the converter counted (decision 0050): `tests/integration/test_record_replay.py`, marked `router`, run by `ci-router`.
+- A request the router records with `--record` becomes a workload D request whose replay gets the prompt length the converter counted (decision 0051): `tests/integration/test_record_replay.py`, marked `router`, run by `ci-router`.
 
 ## Ratchets
 

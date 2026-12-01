@@ -378,3 +378,61 @@ td {
   white-space: pre-wrap;
   font-family: var(--font-mono);
 }
+
+.shell.routed {
+  grid-template-rows: auto auto minmax(96px, 18vh) minmax(200px, 28vh) minmax(140px, 20vh) minmax(0, 1fr);
+  grid-template-areas:
+    "header header"
+    "ticker ticker"
+    "replicas routing"
+    "chart strip"
+    "kv kv"
+    "feed requests";
+}
+
+.shell.with-side.routed {
+  grid-template-areas:
+    "header header header"
+    "ticker ticker side"
+    "replicas routing side"
+    "chart strip side"
+    "kv kv side"
+    "feed requests side";
+}
+
+.replicas {
+  grid-area: replicas;
+}
+
+.routing {
+  grid-area: routing;
+}
+
+.replicas .scroll,
+.routing .scroll {
+  overflow: auto;
+  min-height: 0;
+}
+
+.replicas tbody tr {
+  cursor: pointer;
+}
+
+.replicas tr[data-selected] {
+  background: var(--line);
+}
+
+.link {
+  all: unset;
+  cursor: pointer;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pill-up { background: var(--state-running); }
+.pill-down { background: var(--state-aborted); }
+.breaker-half_open { color: var(--state-preempted); }
+.breaker-open { color: var(--state-aborted); }

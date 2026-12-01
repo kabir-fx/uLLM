@@ -32,6 +32,7 @@ type Router struct {
 	replicas           map[*routing.Replica]*perReplica
 	decisions          [kinds]atomic.Uint64
 	retries, noReplica atomic.Uint64
+	telemetryDropped   atomic.Uint64
 }
 
 func New(pool *routing.Pool) *Router {
@@ -47,6 +48,11 @@ func (m *Router) UpstreamError(r *routing.Replica) { m.replicas[r].upstreamError
 func (m *Router) Decided(k Kind)                   { m.decisions[k].Add(1) }
 func (m *Router) Retried()                         { m.retries.Add(1) }
 func (m *Router) NoReplica()                       { m.noReplica.Add(1) }
+
+// TelemetryDropped counts events the fan-in dropped (decision 0050).
+func (m *Router) TelemetryDropped(n uint64) { m.telemetryDropped.Add(n) }
+
+func (m *Router) TelemetryDroppedTotal() uint64 { return m.telemetryDropped.Load() }
 
 // Render writes every series. Replica addresses are checked at startup, so they need no escaping.
 func (m *Router) Render(w io.Writer) {
@@ -71,6 +77,8 @@ func (m *Router) Render(w io.Writer) {
 	byReplica("ullm_router_upstream_errors_total", func(r *routing.Replica) uint64 { return m.replicas[r].upstreamErrors.Load() })
 	family("ullm_router_no_replica_total", "counter", "Requests refused because no healthy replica was left to try.")
 	fmt.Fprintf(w, "ullm_router_no_replica_total %d\n", m.noReplica.Load())
+	family("ullm_router_telemetry_dropped_total", "counter", "Telemetry events the fan-in dropped: decisions on a full queue, and the events of frames a slow reader lost.")
+	fmt.Fprintf(w, "ullm_router_telemetry_dropped_total %d\n", m.telemetryDropped.Load())
 	family("ullm_router_replica_healthy", "gauge", "1 while the health checks route to the replica, else 0.")
 	byReplica("ullm_router_replica_healthy", func(r *routing.Replica) uint64 {
 		if r.Healthy() {

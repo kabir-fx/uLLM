@@ -14,10 +14,12 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/kabir-fx/uLLM/router/internal/metrics"
 	"github.com/kabir-fx/uLLM/router/internal/routing"
+	"github.com/kabir-fx/uLLM/router/internal/telemetry"
 )
 
 // MaxBody bounds the request body the router holds for a retry. The engine's own cap for
@@ -42,24 +44,31 @@ var hopByHop = []string{
 	"Proxy-Connection", "Te", "Trailer", "Transfer-Encoding", "Upgrade",
 }
 
-type handler struct {
-	pool    *routing.Pool
-	metrics *metrics.Router
-	client  *http.Client
-	gap     time.Duration
-	seed    maphash.Seed
-	record  func(arrival time.Time, body []byte)
+// Recorder receives each pick: the telemetry fan-in, or a test's record.
+type Recorder interface {
+	Decided(telemetry.Decision)
 }
 
-// record, when not nil, gets each chat request's body before routing (R7, decision 0050).
-func New(pool *routing.Pool, m *metrics.Router, t Timeouts, record func(arrival time.Time, body []byte)) http.Handler {
+type handler struct {
+	pool      *routing.Pool
+	metrics   *metrics.Router
+	decisions Recorder
+	requests  atomic.Uint64
+	client    *http.Client
+	gap       time.Duration
+	seed      maphash.Seed
+	record    func(arrival time.Time, body []byte)
+}
+
+// record, when not nil, gets each chat request's body before routing (R7, decision 0051).
+func New(pool *routing.Pool, m *metrics.Router, t Timeouts, decisions Recorder, record func(arrival time.Time, body []byte)) http.Handler {
 	transport := &http.Transport{
 		DialContext:           (&net.Dialer{Timeout: t.Connect}).DialContext,
 		ResponseHeaderTimeout: t.FirstByte,
 		DisableCompression:    true,
 		MaxIdleConnsPerHost:   64, // the engine's default max_in_flight; Go's default of 2 redials under load
 	}
-	return &handler{pool: pool, metrics: m, client: &http.Client{Transport: transport}, gap: t.Gap, seed: maphash.MakeSeed(), record: record}
+	return &handler{pool: pool, metrics: m, decisions: decisions, client: &http.Client{Transport: transport}, gap: t.Gap, seed: maphash.MakeSeed(), record: record}
 }
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -82,6 +91,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		prefix = prefixKeys(h.seed, body)
 	}
+	rid := fmt.Sprintf("q%d", h.requests.Add(1)-1)
 	var tried []*routing.Replica
 	var busy *http.Response // the last 503, sent to the client when no replica is left
 	var busyFrom *routing.Replica
@@ -105,6 +115,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if len(tried) > 0 {
 			h.metrics.Retried()
 		}
+		h.decisions.Decided(telemetry.Decision{
+			Rid: rid, Replica: lease.Replica, ByPrefix: lease.ByPrefix, Matched: lease.Matched, Retry: len(tried) > 0,
+		})
 		tried = append(tried, lease.Replica)
 		if resp, retry := h.attempt(w, r, lease, body); !retry {
 			return

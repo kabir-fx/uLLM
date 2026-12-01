@@ -1,4 +1,4 @@
-"""Workload D per turn, from a recorded-pace session (decision 0050): how much of each turn's
+"""Workload D per turn, from a recorded-pace session (decision 0051): how much of each turn's
 prompt came from the prefix cache, and its TTFT.
 
     uv run python -m bench.turns bench/results/m6/d      # writes turns.md

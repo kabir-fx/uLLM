@@ -1,4 +1,4 @@
-"""Decision 0050: workload D's report groups replies by turn, takes the cache's share of the
+"""Decision 0051: workload D's report groups replies by turn, takes the cache's share of the
 prompt tokens from usage, and times only replies whose first output is text."""
 
 from bench.schema import Sent, Usage

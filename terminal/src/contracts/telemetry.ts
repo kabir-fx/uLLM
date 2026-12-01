@@ -17,6 +17,7 @@ export interface Frame {
     | Step
     | KvSnapshot
     | RouterDecision
+    | RouterReplica
   )[];
   replica: string;
   seq: number;
@@ -204,4 +205,18 @@ export interface RouterDecision {
   rid: string;
   t: number;
   type: "router.decision";
+}
+/**
+ * A replica as the router sees it, sent when a value changes (from M5, decision 0050).
+ *
+ * This interface was referenced by `Frame`'s JSON-Schema
+ * via the `definition` "RouterReplica".
+ */
+export interface RouterReplica {
+  breaker: "closed" | "half_open" | "open";
+  healthy: boolean;
+  in_flight: number;
+  replica: string;
+  t: number;
+  type: "router.replica";
 }

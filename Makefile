@@ -259,7 +259,7 @@ bench-m3-rest: models ## M3-T9 after the committed B and C sessions: the mlx-lm 
 	mv $$tmp/* $(M3)/
 
 .PHONY: bench-d
-bench-d: models ## M6-T4: replay workload D with the prefix cache on and off into bench/results/m6/d, then turns.md (decision 0050), on an idle Mac on AC power from a clean tree
+bench-d: models ## M6-T4: replay workload D with the prefix cache on and off into bench/results/m6/d, then turns.md (decision 0051), on an idle Mac on AC power from a clean tree
 	test ! -e bench/results/m6/d || { echo "bench/results/m6/d exists"; exit 2; }
 	# Outside the tree until it ends, so its untracked results do not mark the tree dirty.
 	tmp=$$(mktemp -d) && \
@@ -296,8 +296,9 @@ bench-smoke: models ## Short benchmark run, for before/after numbers in a pull r
 sim: ## Run the real engine on FakeRunner with fake clients, then check the trace (no model)
 	$(UV) ullm sim
 
-up: ## Router plus replicas
-	$(call todo,M5-T4)
+UP_SERVE ?= --fake
+up: ## Three replicas (UP_SERVE, default --fake), the router, the launcher and the terminal; prints the URL (decision 0050)
+	UP_SERVE="$(UP_SERVE)" scripts/up.sh
 
 verify: ## Reproduce the claims marked verify in docs/CLAIMS.md on any Apple Silicon Mac (decision 0030)
 	@[ "$$(uname -sm)" = "Darwin arm64" ] || { echo "make verify: needs an Apple Silicon Mac" >&2; exit 2; }

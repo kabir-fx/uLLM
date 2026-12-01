@@ -1,4 +1,4 @@
-"""Decision 0050: the converter turns a router trace into workload D, finding each agent
+"""Decision 0051: the converter turns a router trace into workload D, finding each agent
 session and its turns, and refuses what would change the prompt unseen or leak a home path."""
 
 import json

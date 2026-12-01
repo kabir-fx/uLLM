@@ -1,11 +1,11 @@
 import { createRoot } from "react-dom/client";
 import { sourceFromQuery } from "./config";
-import { TelemetryStore } from "./store";
+import { FleetStore } from "./fleet";
 import { App } from "./ui/App";
 import "./ui/tokens.css";
 import "./ui/app.css";
 
-const store = new TelemetryStore((callback) => requestAnimationFrame(callback));
+const store = new FleetStore((callback) => requestAnimationFrame(callback));
 const root = createRoot(document.getElementById("root")!);
 try {
   const mode = sourceFromQuery(location.search, import.meta.env);

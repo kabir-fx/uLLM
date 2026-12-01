@@ -149,7 +149,7 @@ def _apply(
                 r = reqs.get(rid)
                 if r is None or r.state not in {"admitted", "running"}:
                     problem(f"{where}: owner {rid} is not admitted")
-        case ev.RouterDecision():
+        case ev.RouterDecision() | ev.RouterReplica():
             pass
 
 

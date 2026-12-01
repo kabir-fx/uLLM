@@ -1,4 +1,4 @@
-"""Decision 0050 end to end: the real router records agent requests on their way to
+"""Decision 0051 end to end: the real router records agent requests on their way to
 ``ullm serve --fake``, the converter turns its trace into workload D, and a recorded-pace
 replay of it gets the prompt lengths the converter counted. Needs Go: ``make ci-router``."""
 

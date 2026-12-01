@@ -28,7 +28,7 @@ make_workload_d ──▶ bench/workloads/d.json ──▶ bench.session (pace "
 ```
 
 1. `router/internal/record`: it writes one line for each chat request, before routing. The line has the time since start and the body.
-2. `scripts/capture_workload_d.sh`: it starts the 8B model and the router, then runs four `opencode run` tasks at the same time. Each task works in its own copy of the repo under `/tmp`.
+2. `scripts/capture_workload_d.sh`: it starts the 8B model and the router, then runs four `opencode run` tasks in two lanes of two, the second lane 30 s behind. Each task works in its own copy of the repo under `/tmp`.
 3. `bench/make_workload_d.py`: it checks each body with the server's own request model. It counts prompt tokens as the server does. It finds the sessions and turns, and it refuses a body with your home path.
 4. `bench/schema.py`: `TraceWorkload` and `TraceRequest` keep the messages and tools as the agent sent them.
 5. `bench/loadgen.py` and `bench/session.py`: a group with `pace: "recorded"` sends each request at its recorded time.

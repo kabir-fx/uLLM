@@ -7,7 +7,9 @@
 #     scripts/capture_workload_d.sh <out> [<commit>]
 #
 # opencode runs with HOME under /tmp/ullm-workload-d, so no body carries your home path or
-# your own agent instructions. Its bash tool may only list and read; it may edit the copies.
+# your own agent instructions. Its bash tool may only run ls, cat and grep, which can still read
+# outside the copies, so read the trace before you commit it. rg --pre runs a program and
+# git diff --output writes anywhere, so neither is allowed. It may edit the copies.
 set -euo pipefail
 
 OPENCODE_VERSION=1.19.6
@@ -63,7 +65,7 @@ cat >"$WORK/opencode.json" <<EOF
   "permission": {
     "edit": "allow",
     "webfetch": "deny",
-    "bash": {"*": "deny", "ls*": "allow", "cat *": "allow", "grep *": "allow", "rg *": "allow", "git diff*": "allow"}
+    "bash": {"*": "deny", "ls*": "allow", "cat *": "allow", "grep *": "allow"}
   }
 }
 EOF

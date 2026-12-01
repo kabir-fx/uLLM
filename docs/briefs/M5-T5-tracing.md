@@ -43,7 +43,7 @@ router SDK ──OTLP──▶ Jaeger :4318 ◀──OTLP── server SDK
 
 - You start Jaeger with the compose file. Then you run the router and replicas with `--otlp-endpoint http://127.0.0.1:4318`. You see each request as one trace at `http://127.0.0.1:16686`.
 - A Go test runs a real `ullm serve --fake` behind the router. It sends a streamed and a plain request, and it checks one connected trace for each. This is the O4 proof, and CI runs it.
-- Unit tests check `traceparent` parsing, the span tree, the phase times, retries, and dropped spans.
+- Unit tests check the span tree, the phase times, retries, a bad `traceparent`, and a client that leaves.
 
 What you do not get yet: traces for the real MLX engine behind the router. M5-T6 runs the real engine behind the router.
 

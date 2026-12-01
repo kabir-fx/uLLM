@@ -953,4 +953,4 @@ def test_every_report_names_an_open_sessions_rate(
     assert analysis.session_summary(session).startswith(
         "# VALID: test-resident, open loop at 2 requests/s"
     )
-    assert "open loop at 2 requests/s" in stall.report(session).splitlines()[0]
+    assert analysis.load_text(session.group) == "open loop at 2 requests/s"

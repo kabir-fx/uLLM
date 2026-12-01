@@ -37,21 +37,29 @@
 @dataclass(frozen=True, slots=True)
 class SetLimits:
     max_num_seqs: int  # checked: 1..MAX_OWNERS
+
+
 Ticket = Submit | Abort | SetLimits | Shutdown
+
 
 # ullm/core/scheduler.py
 class Scheduler:
     def set_max_num_seqs(self, n: int) -> None: ...
+
 
 # ullm/core/client.py
 @dataclass(frozen=True, slots=True)
 class EngineLimits:
     max_num_seqs: int
     max_in_flight: int
+
+
 class EngineClient:
     def limits(self) -> EngineLimits: ...
-    def set_limits(self, *, max_num_seqs: int | None = None,
-                   max_in_flight: int | None = None) -> EngineLimits: ...  # ValueError on bad values
+    def set_limits(
+        self, *, max_num_seqs: int | None = None, max_in_flight: int | None = None
+    ) -> EngineLimits: ...  # ValueError on bad values
+
 
 # ullm/telemetry/events.py
 class LimitsChanged(_Model):
@@ -59,11 +67,13 @@ class LimitsChanged(_Model):
     t: Ms
     limits: Limits
 
+
 # ullm/mcp/requests.py: pure, no I/O
 class Requests:
     def fold(self, frame: Frame) -> None: ...
     def view(self, limit: int, now_ms: float) -> RequestsView: ...
     def hello(self, tag: str) -> Hello | None: ...
+
 
 # ullm/mcp/server.py
 def build(url: str, bench_dir: Path, http: httpx2.AsyncClient) -> MCPServer: ...

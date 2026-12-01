@@ -269,10 +269,10 @@ readme: ## Regenerate the README's benchmark and quantization tables from commit
 COMPOSE := docker compose -f deploy/docker-compose.yml
 
 .PHONY: grafana grafana-down
-grafana: ## Prometheus and Grafana in Docker for `ullm serve` on :8000, or `ullm-router` on :8000 and replicas on :8001-8003; open http://127.0.0.1:3000/
+grafana: ## Prometheus, Grafana and Jaeger in Docker for `ullm serve` on :8000, or `ullm-router` on :8000 and replicas on :8001-8003; open http://127.0.0.1:3000/ and http://127.0.0.1:16686/
 	$(COMPOSE) up -d
 
-grafana-down: ## Stop the Prometheus and Grafana containers
+grafana-down: ## Stop the Prometheus, Grafana and Jaeger containers
 	$(COMPOSE) down
 
 .PHONY: test-mlx equivalence bench-smoke sim up verify

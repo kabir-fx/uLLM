@@ -8,6 +8,7 @@ export interface Frame {
   dropped: number;
   events: (
     | Hello
+    | LimitsChanged
     | ReqArrived
     | ReqAdmitted
     | ReqFirstToken
@@ -70,6 +71,17 @@ export interface Limits {
 export interface Machine {
   chip: string;
   memory_gb: number;
+}
+/**
+ * The engine applied new limits; they replace ``hello.limits`` (decision 0052).
+ *
+ * This interface was referenced by `Frame`'s JSON-Schema
+ * via the `definition` "LimitsChanged".
+ */
+export interface LimitsChanged {
+  limits: Limits;
+  t: number;
+  type: "limits";
 }
 /**
  * This interface was referenced by `Frame`'s JSON-Schema

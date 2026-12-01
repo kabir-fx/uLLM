@@ -90,6 +90,14 @@ class Hello(_Model):
     machine: Machine | None
 
 
+class LimitsChanged(_Model):
+    """The engine applied new limits; they replace ``hello.limits`` (decision 0052)."""
+
+    type: Literal["limits"] = "limits"
+    t: Ms
+    limits: Limits
+
+
 # --- request life cycle -----------------------------------------------------------
 
 
@@ -244,6 +252,7 @@ class RouterReplica(_Model):
 
 Event = Annotated[
     Hello
+    | LimitsChanged
     | ReqArrived
     | ReqAdmitted
     | ReqFirstToken

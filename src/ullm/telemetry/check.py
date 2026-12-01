@@ -28,6 +28,15 @@ class _Req:
 
 
 @dataclass
+class _Caps:
+    """``max_num_seqs`` binds at admission, so rows admitted under a higher cap may decode on
+    after a lower one (decision 0052): a step may hold up to the highest cap seen."""
+
+    now: int
+    peak: int
+
+
+@dataclass
 class TraceReport:
     problems: list[str] = field(default_factory=list)
     requests: int = 0
@@ -50,6 +59,7 @@ def check_trace(frames: Sequence[ev.Frame], *, complete: bool = True) -> TraceRe
     if not isinstance(first, ev.Hello):
         problem("the first event is not hello")
     hello = first if isinstance(first, ev.Hello) else None
+    caps = None if hello is None else _Caps(hello.limits.max_num_seqs, hello.limits.max_num_seqs)
 
     reqs: dict[str, _Req] = {}
     last_t = 0.0
@@ -65,7 +75,7 @@ def check_trace(frames: Sequence[ev.Frame], *, complete: bool = True) -> TraceRe
             if event.t > frame.t + _TOLERANCE_MS:
                 problem(f"{where}: event is later than its frame (t={frame.t})")
             last_t = max(last_t, event.t)
-            _apply(event, reqs, hello, where, problem, report)
+            _apply(event, reqs, hello, caps, where, problem, report)
 
     if complete:
         unfinished = sorted(
@@ -81,6 +91,7 @@ def _apply(
     event: ev.Event,
     reqs: dict[str, _Req],
     hello: ev.Hello | None,
+    caps: _Caps | None,
     where: str,
     problem: Problem,
     report: TraceReport,
@@ -89,6 +100,10 @@ def _apply(
         case ev.Hello():
             if hello is not None and event.replica != hello.replica:
                 problem(f"{where}: hello for another replica")
+        case ev.LimitsChanged():
+            if caps is not None:
+                caps.now = event.limits.max_num_seqs
+                caps.peak = max(caps.peak, caps.now)
         case ev.ReqArrived():
             if event.rid in reqs:
                 problem(f"{where}: {event.rid} arrived twice")
@@ -99,6 +114,9 @@ def _apply(
                 problem(f"{where}: {event.rid} admitted while {r.state}")
             if r:
                 r.state, r.prefilled = "admitted", False
+            admitted = sum(q.state in {"admitted", "running"} for q in reqs.values())
+            if caps is not None and admitted > caps.now:
+                problem(f"{where}: {event.rid} admitted over max_num_seqs {caps.now}")
         case ev.ReqFirstToken():
             r = _get(reqs, event.rid, where, problem)
             if r and (r.had_first_token or not r.prefilled):
@@ -132,11 +150,8 @@ def _apply(
                 r.state = "aborted"
         case ev.Step():
             report.steps += 1
-            if hello is not None and len(event.rids) > hello.limits.max_num_seqs:
-                problem(
-                    f"{where}: {len(event.rids)} rows, over max_num_seqs "
-                    f"{hello.limits.max_num_seqs}"
-                )
+            if caps is not None and len(event.rids) > caps.peak:
+                problem(f"{where}: {len(event.rids)} rows, over max_num_seqs {caps.peak}")
             _apply_step(event, reqs, where, problem)
         case ev.KvSnapshot():
             if (

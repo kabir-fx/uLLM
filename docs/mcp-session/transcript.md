@@ -23,13 +23,13 @@ You are connected to a running uLLM through the ullm MCP tools. Use only those t
 ### Tool result
 
 ```json
-{"url":"http://127.0.0.1:8000","router":[{"replica":"http://127.0.0.1:8001","healthy":true,"in_flight":1,"breaker":"closed"},{"replica":"http://127.0.0.1:8002","healthy":true,"in_flight":0,"breaker":"closed"}],"replicas":[{"replica":"http://127.0.0.1:8001","limits":{"max_num_seqs":16,"max_in_flight":64},"hello":{"type":"hello","t":38.166,"replica":"r1","model":"fake","source":"engine","version":"0.0.0","commit":null,"epoch_unix_ms":1796130076605,"limits":{"max_num_seqs":16,"max_prefill_tokens":4096,"max_model_len":4096},"kv":{"block_size":16,"num_blocks":2560,"capacity_tokens":40960},"machine":null}},{"replica":"http://127.0.0.1:8002","limits":{"max_num_seqs":16,"max_in_flight":64},"hello":{"type":"hello","t":38.563,"replica":"r1","model":"fake","source":"engine","version":"0.0.0","commit":null,"epoch_unix_ms":1796130076605,"limits":{"max_num_seqs":16,"max_prefill_tokens":4096,"max_model_len":4096},"kv":{"block_size":16,"num_blocks":2560,"capacity_tokens":40960},"machine":null}}]}
+{"url":"http://127.0.0.1:8000","router":[{"replica":"http://127.0.0.1:8001","healthy":true,"in_flight":1,"breaker":"closed"},{"replica":"http://127.0.0.1:8002","healthy":true,"in_flight":0,"breaker":"closed"}],"replicas":[{"replica":"http://127.0.0.1:8001","error":null,"limits":{"max_num_seqs":16,"max_in_flight":64},"hello":{"type":"hello","t":17.305,"replica":"r1","model":"fake","source":"engine","version":"0.0.0","commit":null,"epoch_unix_ms":1796144454574,"limits":{"max_num_seqs":16,"max_prefill_tokens":4096,"max_model_len":4096},"kv":{"block_size":16,"num_blocks":2560,"capacity_tokens":40960},"machine":null}},{"replica":"http://127.0.0.1:8002","error":null,"limits":{"max_num_seqs":16,"max_in_flight":64},"hello":{"type":"hello","t":17.25,"replica":"r1","model":"fake","source":"engine","version":"0.0.0","commit":null,"epoch_unix_ms":1796144454574,"limits":{"max_num_seqs":16,"max_prefill_tokens":4096,"max_model_len":4096},"kv":{"block_size":16,"num_blocks":2560,"capacity_tokens":40960},"machine":null}}]}
 ```
 
 ### Tool result
 
 ```json
-{"result":[{"replica":"http://127.0.0.1:8001","alive":true,"in_flight":1,"waiting":0,"running":1,"kv":{"num_blocks":2560,"block_size":16,"free":2555,"in_use":5,"cached":0,"empty_slots":9,"evictions":0}},{"replica":"http://127.0.0.1:8002","alive":true,"in_flight":0,"waiting":0,"running":0,"kv":{"num_blocks":2560,"block_size":16,"free":2560,"in_use":0,"cached":0,"empty_slots":0,"evictions":0}}]}
+{"result":[{"replica":"http://127.0.0.1:8001","error":null,"alive":true,"in_flight":1,"waiting":0,"running":1,"kv":{"num_blocks":2560,"block_size":16,"free":2548,"in_use":12,"cached":0,"empty_slots":3,"evictions":0}},{"replica":"http://127.0.0.1:8002","error":null,"alive":true,"in_flight":0,"waiting":0,"running":0,"kv":{"num_blocks":2560,"block_size":16,"free":2560,"in_use":0,"cached":0,"empty_slots":0,"evictions":0}}]}
 ```
 
 ### Tool call: `mcp__ullm__requests`
@@ -41,7 +41,7 @@ You are connected to a running uLLM through the ullm MCP tools. Use only those t
 ### Tool result
 
 ```json
-{"following":true,"active":[{"rid":"r1-3","replica":"http://127.0.0.1:8001","state":"running","prompt_tokens":11,"max_tokens":200,"age_ms":229.20499999999993}],"recent":[{"rid":"r1-2","replica":"http://127.0.0.1:8001","reason":"length","prompt_tokens":11,"completion_tokens":200,"cached_tokens":0,"ttft_ms":2.77,"e2e_ms":315.443}]}
+{"following":true,"active":[],"recent":[{"rid":"r1-2","replica":"http://127.0.0.1:8001","reason":"length","prompt_tokens":11,"completion_tokens":200,"cached_tokens":0,"ttft_ms":2.855,"e2e_ms":318.987},{"rid":"r1-1","replica":"http://127.0.0.1:8001","reason":"length","prompt_tokens":11,"completion_tokens":200,"cached_tokens":0,"ttft_ms":2.78,"e2e_ms":323.344}]}
 ```
 
 ### Tool call: `mcp__ullm__bench_summary`
@@ -80,43 +80,43 @@ You are connected to a running uLLM through the ullm MCP tools. Use only those t
 ### Tool result
 
 ```json
-{"url":"http://127.0.0.1:8000","router":[{"replica":"http://127.0.0.1:8001","healthy":true,"in_flight":0,"breaker":"closed"},{"replica":"http://127.0.0.1:8002","healthy":true,"in_flight":0,"breaker":"closed"}],"replicas":[{"replica":"http://127.0.0.1:8001","limits":{"max_num_seqs":16,"max_in_flight":64},"hello":{"type":"hello","t":38.166,"replica":"r1","model":"fake","source":"engine","version":"0.0.0","commit":null,"epoch_unix_ms":1796130076605,"limits":{"max_num_seqs":16,"max_prefill_tokens":4096,"max_model_len":4096},"kv":{"block_size":16,"num_blocks":2560,"capacity_tokens":40960},"machine":null}},{"replica":"http://127.0.0.1:8002","limits":{"max_num_seqs":4,"max_in_flight":64},"hello":{"type":"hello","t":38.563,"replica":"r1","model":"fake","source":"engine","version":"0.0.0","commit":null,"epoch_unix_ms":1796130076605,"limits":{"max_num_seqs":16,"max_prefill_tokens":4096,"max_model_len":4096},"kv":{"block_size":16,"num_blocks":2560,"capacity_tokens":40960},"machine":null}}]}
+{"url":"http://127.0.0.1:8000","router":[{"replica":"http://127.0.0.1:8001","healthy":true,"in_flight":1,"breaker":"closed"},{"replica":"http://127.0.0.1:8002","healthy":true,"in_flight":0,"breaker":"closed"}],"replicas":[{"replica":"http://127.0.0.1:8001","error":null,"limits":{"max_num_seqs":16,"max_in_flight":64},"hello":{"type":"hello","t":17.305,"replica":"r1","model":"fake","source":"engine","version":"0.0.0","commit":null,"epoch_unix_ms":1796144454574,"limits":{"max_num_seqs":16,"max_prefill_tokens":4096,"max_model_len":4096},"kv":{"block_size":16,"num_blocks":2560,"capacity_tokens":40960},"machine":null}},{"replica":"http://127.0.0.1:8002","error":null,"limits":{"max_num_seqs":4,"max_in_flight":64},"hello":{"type":"hello","t":17.25,"replica":"r1","model":"fake","source":"engine","version":"0.0.0","commit":null,"epoch_unix_ms":1796144454574,"limits":{"max_num_seqs":4,"max_prefill_tokens":4096,"max_model_len":4096},"kv":{"block_size":16,"num_blocks":2560,"capacity_tokens":40960},"machine":null}}]}
 ```
 
 ## Claude
 
+The second replica (`:8002`) now runs with `max_num_seqs` 4, and config confirms it.
+
 **1. Replicas and admission limits**
 
-The router at `http://127.0.0.1:8000` has two replicas. Both are healthy and their circuit breakers are closed.
+The router at `http://127.0.0.1:8000` sends traffic to two replicas. Both are healthy with their breaker closed.
 
-| Replica | max_num_seqs | max_in_flight | Model | KV size |
-|---|---|---|---|---|
-| `http://127.0.0.1:8001` | 16 | 64 | `fake` v0.0.0 | 2560 blocks × 16 = 40,960 tokens |
-| `http://127.0.0.1:8002` | 16 | 64 | `fake` v0.0.0 | 2560 blocks × 16 = 40,960 tokens |
+| Replica | In flight | max_num_seqs | max_in_flight | Model | KV size |
+|---|---|---|---|---|---|
+| `http://127.0.0.1:8001` | 1 | 16 | 64 | `fake` v0.0.0 | 2560 blocks × 16 = 40,960 tokens |
+| `http://127.0.0.1:8002` | 0 | 16 → **4** | 64 | `fake` v0.0.0 | 2560 blocks × 16 = 40,960 tokens |
 
-Both replicas also have max_prefill_tokens 4096 and max_model_len 4096.
-
-One thing looks wrong: both replicas identify themselves as `r1` with the same start time (`epoch_unix_ms`). Either they were started with the same replica ID, or 8002 is passing along 8001's details.
+Both replicas also allow 4096 prefill tokens per step and a context of up to 4096 tokens. Both report their name as `r1` and share the same start time. Only `:8002` changed when I set its limit, so they appear to be separate processes. Keep in mind that IDs like `r1-1` don't tell you which replica handled a request.
 
 **2. KV pools and requests**
 
-- **8001:** 5 of 2560 blocks in use (about 0.2%), 2555 free, 0 cached, 0 evictions. 1 request running, 0 waiting.
-- **8002:** 0 of 2560 blocks in use, all free, 0 cached, 0 evictions. Nothing running or waiting.
-- **Active:** `r1-3` on 8001 is running, with an 11-token prompt and max_tokens 200. It was 229 ms old.
-- **Ended recently:** `r1-2` on 8001 stopped because it reached its length limit (11 prompt tokens + 200 completion tokens, 0 cached). TTFT was 2.8 ms and end-to-end time was 315 ms.
-
-This list only covers requests that arrived while the tools were connected.
+- **`:8001`**: 12 of 2560 blocks in use (about 0.5%), 2548 free, 0 cached, 0 evictions. 1 request running, 0 waiting.
+- **`:8002`**: empty. All 2560 blocks free, nothing running or waiting.
+- **Active requests:** `requests` lists none, but `kv` and the router both count one running on `:8001`. That request probably started before this tool connected, since `requests` only sees requests that arrive while it is connected.
+- **Recently ended:** two, both on `:8001`, both stopped at the length limit:
+  - `r1-2`: 11 prompt tokens, 200 output tokens, 0 cached. Time to first token (TTFT) 2.86 ms, total time 319 ms.
+  - `r1-1`: 11 prompt tokens, 200 output tokens, 0 cached. TTFT 2.78 ms, total time 323 ms.
 
 **3. Latest committed benchmark (`m6/d`, started 2026-12-01 08:31 UTC, commit `d209ec2`)**
 
-This run is valid: it compared `ullm-cache-on` against a cache-off baseline and an identical cache-off "twin" at concurrency 8 on an Apple M4, and passed all checks (conditions, liveness with 0 of 270 requests failed, memory, and twin agreement within 0.0003). With the cache on, median time to first token dropped to about 0.25× the baseline (632 ms vs 6551 ms at p50) and end-to-end time to about 0.43×, while time per output token and throughput stayed about the same.
+This was a valid run at concurrency 8 on an Apple M4, comparing the engine with prefix cache on against cache off and an identical cache-off twin. All gates passed: 0 of 270 requests failed and the twin matched the baseline within 0.0003. Under peak load, turning the cache on cut median TTFT to 0.25× the baseline (p50 632 ms vs 6551 ms) and median end-to-end time to 0.43×. Time per output token and throughput stayed flat at about 1.01×, and time spent stalled in streams fell from 46% to 31%.
 
-**4. Change max_num_seqs on the second replica**
+**4. Change on `:8002`**
 
-I set `http://127.0.0.1:8002` to `max_num_seqs` 4. Running `config` again confirms its limits are now `{"max_num_seqs": 4, "max_in_flight": 64}`, and 8001 is still at 16. The startup record (`hello`) for 8002 still says 16 because it was recorded when the replica started; the setting in effect is the 4.
+`set_limits` returned `max_num_seqs: 4, max_in_flight: 64`. A fresh `config` shows `:8002` at `max_num_seqs` 4, both in its limits and in its startup info, while `:8001` stays at 16. The new limit doesn't stop anything already running; it only delays new admissions while 4 or more rows are running. `:8002` was idle, so nothing was affected.
 
 ## Session
 
 - num_turns: 7
-- duration_ms: 13690
+- duration_ms: 15262
 - is_error: False

@@ -4,12 +4,18 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -24,7 +30,7 @@ func handlerFor(t *testing.T, addrs ...string) (http.Handler, *routing.Pool) {
 	t.Helper()
 	pool := routing.NewPool(addrs, routing.DefaultBreaker)
 	m := metrics.New(pool)
-	return newHandler(pool, m, proxy.DefaultTimeouts, telemetry.Start(t.Context(), pool, http.DefaultClient, m)), pool
+	return newHandler(pool, m, proxy.DefaultTimeouts, telemetry.Start(t.Context(), pool, http.DefaultClient, m), nil), pool
 }
 
 func do(h http.Handler, method, host, path string) *httptest.ResponseRecorder {
@@ -201,7 +207,7 @@ func TestAReplicaThatPassesHealthButFailsRequestsLosesItsTraffic(t *testing.T) {
 	go func() { health.Run(ctx, pool, 50*time.Millisecond, &http.Client{}); close(checked) }()
 	defer func() { stop(); <-checked }()
 	m := metrics.New(pool)
-	router := httptest.NewServer(newHandler(pool, m, proxy.DefaultTimeouts, telemetry.Start(ctx, pool, http.DefaultClient, m)))
+	router := httptest.NewServer(newHandler(pool, m, proxy.DefaultTimeouts, telemetry.Start(ctx, pool, http.DefaultClient, m), nil))
 	defer router.Close()
 	for !pool.Replicas()[0].Healthy() || !pool.Replicas()[1].Healthy() {
 		time.Sleep(5 * time.Millisecond)
@@ -257,6 +263,23 @@ func TestAReplicaThatPassesHealthButFailsRequestsLosesItsTraffic(t *testing.T) {
 	}
 }
 
+func TestRecordRefusesAnExistingFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "trace.jsonl")
+	if err := os.WriteFile(path, []byte("an earlier trace\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var stderr strings.Builder
+	if code := run([]string{"--port", "18999", "--record", path}, &stderr); code != 2 {
+		t.Fatalf("exit %d, want 2; stderr %q", code, stderr.String())
+	}
+	if got, _ := os.ReadFile(path); string(got) != "an earlier trace\n" {
+		t.Fatalf("the earlier trace changed: %q", got)
+	}
+	if !strings.Contains(stderr.String(), "file exists") {
+		t.Fatalf("stderr %q does not name the cause", stderr.String())
+	}
+}
+
 func TestTheTelemetryStreamIsServed(t *testing.T) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -309,5 +332,61 @@ func TestTheTerminalMayCallTheRouterFromItsOrigin(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Header().Get("Access-Control-Allow-Origin") != "http://127.0.0.1:5173" || rec.Header().Get("Vary") != "Origin" {
 		t.Errorf("GET from the terminal: %v", rec.Header())
+	}
+}
+
+// With ULLM_ROUTER_ARGS set, the test binary is the router: TestAFailedTraceWriteExitsOne runs it so.
+func TestMain(m *testing.M) {
+	if args := os.Getenv("ULLM_ROUTER_ARGS"); args != "" {
+		os.Exit(run(strings.Fields(args), os.Stderr))
+	}
+	os.Exit(m.Run())
+}
+
+func TestAFailedTraceWriteExitsOne(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := l.Addr().(*net.TCPAddr).Port
+	l.Close()
+	trace := filepath.Join(t.TempDir(), "trace.jsonl")
+	// A file size limit of 0 makes the first trace write fail with EFBIG; Go ignores SIGXFSZ.
+	cmd := exec.Command("sh", "-c", `ulimit -f 0; exec "$0"`, os.Args[0])
+	cmd.Env = append(os.Environ(), "ULLM_ROUTER_ARGS=--port "+strconv.Itoa(port)+" --replica 127.0.0.1:1 --record "+trace)
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	base := "http://127.0.0.1:" + strconv.Itoa(port)
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		resp, err := http.Get(base + "/health")
+		if err == nil {
+			resp.Body.Close()
+			break
+		}
+		if time.Now().After(deadline) {
+			_ = cmd.Process.Kill()
+			t.Fatalf("the router never listened: %s", stderr.String())
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	resp, err := http.Post(base+"/v1/chat/completions", "application/json", strings.NewReader(`{"messages":[]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
+		t.Fatal(err)
+	}
+	err = cmd.Wait()
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) || exit.ExitCode() != 1 {
+		t.Fatalf("exit %v, want 1; stderr %q", err, stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "the record is incomplete") {
+		t.Fatalf("stderr %q does not say the record is incomplete", stderr.String())
 	}
 }

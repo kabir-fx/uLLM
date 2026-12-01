@@ -111,5 +111,6 @@ pythonpath = ["."]  # so tests can import the reference helpers in scripts/
 addopts = ["--import-mode=importlib", "--strict-markers", "-ra"]
 markers = [
     "mlx: needs MLX and a downloaded model (Apple Silicon only)",
+    "router: builds and runs the Go router (the router CI job)",
 ]
 xfail_strict = true

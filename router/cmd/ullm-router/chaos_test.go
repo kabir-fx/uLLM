@@ -222,7 +222,7 @@ func TestChaosAReplicaKilledMidRun(t *testing.T) {
 	healthDone := make(chan struct{})
 	go func() { health.Run(ctx, pool, interval, &http.Client{}); close(healthDone) }()
 	defer func() { stopHealth(); <-healthDone }()
-	router := httptest.NewServer(newHandler(pool, m, proxy.DefaultTimeouts, telemetry.Start(ctx, pool, &http.Client{}, m)))
+	router := httptest.NewServer(newHandler(pool, m, proxy.DefaultTimeouts, telemetry.Start(ctx, pool, &http.Client{}, m), nil))
 	defer router.Close()
 	waitFor(t, 2*interval, "every replica healthy", func() bool {
 		for _, r := range pool.Replicas() {

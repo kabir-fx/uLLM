@@ -57,19 +57,22 @@ type handler struct {
 	client    *http.Client
 	gap       time.Duration
 	seed      maphash.Seed
+	record    func(arrival time.Time, body []byte)
 }
 
-func New(pool *routing.Pool, m *metrics.Router, t Timeouts, decisions Recorder) http.Handler {
+// record, when not nil, gets each chat request's body before routing (R7, decision 0051).
+func New(pool *routing.Pool, m *metrics.Router, t Timeouts, decisions Recorder, record func(arrival time.Time, body []byte)) http.Handler {
 	transport := &http.Transport{
 		DialContext:           (&net.Dialer{Timeout: t.Connect}).DialContext,
 		ResponseHeaderTimeout: t.FirstByte,
 		DisableCompression:    true,
 		MaxIdleConnsPerHost:   64, // the engine's default max_in_flight; Go's default of 2 redials under load
 	}
-	return &handler{pool: pool, metrics: m, decisions: decisions, client: &http.Client{Transport: transport}, gap: t.Gap, seed: maphash.MakeSeed()}
+	return &handler{pool: pool, metrics: m, decisions: decisions, client: &http.Client{Transport: transport}, gap: t.Gap, seed: maphash.MakeSeed(), record: record}
 }
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	arrival := time.Now()
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBody))
 	var tooLarge *http.MaxBytesError
 	switch {
@@ -83,6 +86,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	var prefix []uint64
 	if r.URL.Path == "/v1/chat/completions" {
+		if h.record != nil {
+			h.record(arrival, body)
+		}
 		prefix = prefixKeys(h.seed, body)
 	}
 	rid := fmt.Sprintf("q%d", h.requests.Add(1)-1)

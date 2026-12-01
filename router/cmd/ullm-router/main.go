@@ -23,6 +23,7 @@ import (
 	"github.com/kabir-fx/uLLM/router/internal/health"
 	"github.com/kabir-fx/uLLM/router/internal/metrics"
 	"github.com/kabir-fx/uLLM/router/internal/proxy"
+	"github.com/kabir-fx/uLLM/router/internal/record"
 	"github.com/kabir-fx/uLLM/router/internal/routing"
 	"github.com/kabir-fx/uLLM/router/internal/telemetry"
 )
@@ -40,6 +41,7 @@ type config struct {
 	port     int
 	replicas []string
 	interval time.Duration
+	record   string
 }
 
 type addrs []string
@@ -65,6 +67,7 @@ func parse(args []string, stderr io.Writer) (config, error) {
 	port := fs.Int("port", 8000, "port on 127.0.0.1")
 	fs.Var(&replicas, "replica", "a replica, 127.0.0.1:<port>; repeat for each (default the three on 8001 to 8003)")
 	interval := fs.Duration("health-interval", 2*time.Second, "time between health checks of a replica")
+	record := fs.String("record", "", "a new file to write each chat request's body and arrival to, for workload D; it holds prompt text")
 	if err := fs.Parse(args); err != nil {
 		return config{}, err
 	}
@@ -88,12 +91,12 @@ func parse(args []string, stderr io.Writer) (config, error) {
 		}
 		ports[p] = true
 	}
-	return config{port: *port, replicas: replicas, interval: *interval}, nil
+	return config{port: *port, replicas: replicas, interval: *interval, record: *record}, nil
 }
 
-func newHandler(pool *routing.Pool, m *metrics.Router, t proxy.Timeouts, fan *telemetry.Fan) http.Handler {
+func newHandler(pool *routing.Pool, m *metrics.Router, t proxy.Timeouts, fan *telemetry.Fan, rec func(time.Time, []byte)) http.Handler {
 	mux := http.NewServeMux()
-	forward := proxy.New(pool, m, t, fan)
+	forward := proxy.New(pool, m, t, fan, rec)
 	mux.Handle("POST /v1/chat/completions", forward)
 	mux.Handle("GET /v1/models", forward)
 	mux.Handle("GET /telemetry/stream", fan)
@@ -165,6 +168,17 @@ func run(args []string, stderr io.Writer) int {
 		}
 		return 2
 	}
+	var rec *record.Recorder
+	var recordFunc func(time.Time, []byte)
+	if cfg.record != "" {
+		rec, err = record.Open(cfg.record, time.Now(), stderr)
+		if err != nil {
+			fmt.Fprintln(stderr, "ullm-router: --record:", err)
+			return 2
+		}
+		recordFunc = rec.Record
+		fmt.Fprintf(stderr, "ullm-router: recording request bodies to %s; the file holds prompt text\n", cfg.record)
+	}
 	pool := routing.NewPool(cfg.replicas, routing.DefaultBreaker)
 	m := metrics.New(pool)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -178,7 +192,7 @@ func run(args []string, stderr io.Writer) int {
 	// Local only (rule 13): no option binds another address.
 	srv := &http.Server{
 		Addr:              net.JoinHostPort("127.0.0.1", strconv.Itoa(cfg.port)),
-		Handler:           newHandler(pool, m, proxy.DefaultTimeouts, fan),
+		Handler:           newHandler(pool, m, proxy.DefaultTimeouts, fan, recordFunc),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	served := make(chan error, 1)
@@ -199,6 +213,14 @@ func run(args []string, stderr io.Writer) int {
 		cancel()
 	}
 	<-healthDone
+	if rec != nil {
+		n, err := rec.Close()
+		fmt.Fprintf(stderr, "ullm-router: recorded %d requests to %s\n", n, cfg.record)
+		if err != nil {
+			fmt.Fprintln(stderr, "ullm-router: the record is incomplete:", err)
+			code = 1
+		}
+	}
 	return code
 }
 

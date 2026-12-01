@@ -80,12 +80,13 @@ ci-core: ## CI core job: lint, format, types, every test that needs no model
 	$(UV) ruff check
 	$(UV) ruff format --check
 	$(UV) mypy
-	HYPOTHESIS_PROFILE=ci $(UV) pytest -m "not mlx"
+	HYPOTHESIS_PROFILE=ci $(UV) pytest -m "not mlx and not router"
 
 ci-router: ## CI router job: gofmt, go vet, tests with the race detector, the chaos test
 	test -z "$$(gofmt -l router)" || { gofmt -l router; exit 1; }
 	cd router && go vet ./... && go vet -tags chaos ./... && go test -race ./...
 	$(MAKE) chaos
+	$(UV) pytest -m router tests/integration
 
 ci-terminal: ## CI terminal job: Chromium's system libraries, then check-ts
 	pnpm -C terminal install --frozen-lockfile --silent
@@ -256,6 +257,16 @@ bench-m3-rest: models ## M3-T9 after the committed B and C sessions: the mlx-lm 
 		--prefixes 3072 && \
 	{ test ! -e $$tmp/c-c8-mlx || $(UV) python -m bench.stall $$tmp/c-c8-mlx; } && \
 	mv $$tmp/* $(M3)/
+
+.PHONY: bench-d
+bench-d: models ## M6-T4: replay workload D with the prefix cache on and off into bench/results/m6/d, then turns.md (decision 0051), on an idle Mac on AC power from a clean tree
+	test ! -e bench/results/m6/d || { echo "bench/results/m6/d exists"; exit 2; }
+	# Outside the tree until it ends, so its untracked results do not mark the tree dirty.
+	tmp=$$(mktemp -d) && \
+	$(UV) python -m bench.session bench/groups/m6-d.json --workload bench/workloads/d.json \
+		--settle 600 --out $$tmp/d && \
+	$(UV) python -m bench.turns $$tmp/d && \
+	mv $$tmp/d bench/results/m6/d
 
 .PHONY: readme
 readme: ## Regenerate the README's benchmark and quantization tables from committed results (decisions 0030, 0040)

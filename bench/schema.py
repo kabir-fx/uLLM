@@ -4,7 +4,7 @@ and the files of a session directory (decision 0016)."""
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter, model_validator
 
 CONFIG = "config.json"
 ENV = "env.json"
@@ -50,6 +50,9 @@ class WorkloadRequest(Frozen):
     max_tokens: int = Field(gt=0)
     prompt_tokens: int = Field(gt=0, description="the rendered prompt's length, thinking off")
 
+    def prompt_fields(self) -> dict[str, JsonValue]:
+        return {"messages": [m.model_dump() for m in self.messages]}
+
 
 class Source(Frozen):
     dataset: str
@@ -69,6 +72,66 @@ class Workload(Frozen):
 
 def load_workload(path: Path) -> Workload:
     return Workload.model_validate_json(path.read_text())
+
+
+class TraceRequest(Frozen):
+    """One request of a recorded agent session (decision 0051). The prompt fields are the
+    agent's, verbatim; ``ullm serve``'s request model checked them when the trace was
+    converted."""
+
+    id: str
+    session: int = Field(ge=1)
+    turn: int = Field(ge=1)
+    offset_s: float = Field(ge=0, description="arrival after the trace's first request")
+    messages: tuple[dict[str, JsonValue], ...] = Field(min_length=1)
+    tools: tuple[dict[str, JsonValue], ...] = ()
+    tool_choice: JsonValue = None
+    max_tokens: int = Field(gt=0)
+    prompt_tokens: int = Field(gt=0, description="the rendered prompt's length, thinking off")
+
+    def prompt_fields(self) -> dict[str, JsonValue]:
+        fields: dict[str, JsonValue] = {"messages": list(self.messages)}
+        if self.tools:
+            fields["tools"] = list(self.tools)
+        if self.tool_choice is not None:
+            fields["tool_choice"] = self.tool_choice
+        return fields
+
+
+class Capture(Frozen):
+    """How a trace was recorded: what to rerun to record another like it."""
+
+    agent: str
+    model: str
+    commit: str = Field(description="the uLLM commit the agent worked on")
+    tasks: tuple[str, ...]
+    script: str
+
+
+class TraceWorkload(Frozen):
+    """Workload D (B2): recorded agent sessions, replayed at their recorded offsets."""
+
+    kind: Literal["trace"]
+    name: str
+    capture: Capture
+    tokenizer: str = Field(description="the model repo and revision that counted prompt_tokens")
+    chat_template_kwargs: dict[str, bool]
+    requests: tuple[TraceRequest, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _in_arrival_order(self) -> Self:
+        offsets = [r.offset_s for r in self.requests]
+        if offsets != sorted(offsets):
+            raise ValueError("a trace lists its requests in arrival order")
+        return self
+
+
+AnyRequest = WorkloadRequest | TraceRequest
+_ANY_WORKLOAD: TypeAdapter[Workload | TraceWorkload] = TypeAdapter(Workload | TraceWorkload)
+
+
+def load_any(path: Path) -> Workload | TraceWorkload:
+    return _ANY_WORKLOAD.validate_json(path.read_text())
 
 
 class RunConfig(Frozen):
@@ -119,6 +182,7 @@ class RunEnv(Frozen):
 class Usage(Frozen):
     prompt_tokens: int
     completion_tokens: int
+    cached_tokens: int | None = Field(default=None, description="None: the target did not say")
 
 
 class Sent(Frozen):
@@ -194,6 +258,10 @@ class Group(Frozen):
     engines: tuple[EngineSpec, ...]
     gates: Gates
     in_order: InOrder | None = None
+    pace: Literal["closed", "recorded"] = Field(
+        default="closed",
+        description="recorded: each block sends a trace at its offsets; warm-ups stay closed",
+    )
 
     @model_validator(mode="after")
     def _names(self) -> Self:
@@ -202,6 +270,12 @@ class Group(Frozen):
             raise ValueError(f"engine names repeat: {names}")
         if any(n.endswith(TWIN) for n in names):
             raise ValueError(f"no engine name may end in {TWIN!r}: the session derives the twin")
+        return self
+
+    @model_validator(mode="after")
+    def _recorded_needs_in_order(self) -> Self:
+        if self.pace == "recorded" and self.in_order is None:
+            raise ValueError("a recorded pace replays the whole trace each block: set in_order")
         return self
 
     @model_validator(mode="after")

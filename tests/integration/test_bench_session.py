@@ -17,6 +17,7 @@ from typing import Literal
 import pytest
 from bench import analysis, conditions, memory, schema, stall, steps, turns
 from bench.analysis import _twin_gate
+from bench.loadgen import arrival_offsets
 from bench.paired import Estimate
 from bench.regimes import Regime
 from bench.schema import (
@@ -25,6 +26,7 @@ from bench.schema import (
     Message,
     Power,
     Probe,
+    SessionInfo,
     SessionRecord,
     Source,
     TraceRequest,
@@ -821,3 +823,81 @@ def test_a_recorded_pace_session_replays_the_trace_at_its_offsets(
     for engine in ("base", "base-twin", "other"):
         assert f"| 1 | {engine} | 2 | 0 |" in report
         assert f"| 2-4 | {engine} | 2 | 0 |" in report
+
+
+def _edited(tmp_path: Path, **changes: object) -> Path:
+    group = _group(tmp_path / "group.json", "per_chunk")
+    group.write_text(json.dumps({**json.loads(group.read_text()), **changes}))
+    return group
+
+
+def _run(group: Path, tmp_path: Path, *extra: str) -> tuple[int, Path]:
+    out = tmp_path / "session"
+    code = main(
+        [
+            str(group),
+            *("--workload", str(_workload(tmp_path / "w.json", 5))),
+            *("--settle", "0", "--out", str(out)),
+            *(extra or ("--ready-timeout", "30")),
+        ]
+    )
+    return code, out
+
+
+def test_an_open_block_sends_every_engine_the_same_poisson_arrivals(
+    tmp_path: Path, machine: int
+) -> None:
+    rate = 20.0
+    code, out = _run(_edited(tmp_path, pace="open", rate_per_s=rate), tmp_path)
+    assert code == 0
+    session = analysis.load_session(out)
+    plan = json.loads((out / schema.PLAN).read_text())
+    for block, ids in enumerate(plan["blocks"]):
+        expected = arrival_offsets(len(ids), rate, session.group.seed + block)
+        for engine in plan["orders"][block]:
+            sent = {r.sent.id: r.sent.sent_unix for r in session.measured(engine, [block])}
+            start = min(sent.values()) - expected[0]
+            offsets = [sent[i] - start for i in ids]
+            assert offsets == pytest.approx(expected, abs=0.05), (block, engine)
+
+
+def test_model_key_names_the_groups_model(tmp_path: Path, machine: int) -> None:
+    serve = f"{sys.executable} -m ullm.cli serve --fake --port {{port}}"
+    spec = {"launch": f"{serve} --served-model-name {{model_key}}", "model": None}
+    group = _edited(
+        tmp_path,
+        model="qwen3-1.7b-bf16",
+        baseline={"name": "base", "footprint_gb": 1.0, **spec},
+        engines=[{"name": "other", "footprint_gb": 1.0, **spec}],
+    )
+    out = _run(group, tmp_path, "--ready-timeout", "30", "--blocks", "1")[1]
+    info = SessionInfo.model_validate_json((out / schema.SESSION).read_text())
+    assert info.ended == "completed"
+    assert set(info.served_models.values()) == {"qwen3-1.7b-bf16"}
+
+
+def test_the_snapshot_is_the_groups_model(
+    tmp_path: Path, machine: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import scripts.fetch_models
+
+    asked: list[str] = []
+    monkeypatch.setattr(scripts.fetch_models, "local_path", lambda spec: asked.append(spec.key))
+    spec = {"launch": "serve --model {model}", "model": None, "footprint_gb": 1.0}
+    group = _edited(tmp_path, model="qwen3-1.7b-bf16", baseline={"name": "base", **spec})
+    assert _run(group, tmp_path)[0] == 2
+    assert asked == ["qwen3-1.7b-bf16"]
+
+
+@pytest.mark.parametrize(
+    ("health", "ended"), [("/v1/models", "completed"), ("/x", "failed request")]
+)
+def test_a_server_is_ready_when_its_health_path_answers(
+    tmp_path: Path, machine: int, health: str, ended: str
+) -> None:
+    spec = json.loads(_group(tmp_path / "group.json", "per_chunk").read_text())
+    for server in (spec["baseline"], *spec["engines"]):
+        server["health"] = health
+    group = _edited(tmp_path, baseline=spec["baseline"], engines=spec["engines"])
+    out = _run(group, tmp_path, "--ready-timeout", "5", "--blocks", "1")[1]
+    assert SessionInfo.model_validate_json((out / schema.SESSION).read_text()).ended == ended

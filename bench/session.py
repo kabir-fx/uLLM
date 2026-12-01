@@ -28,7 +28,7 @@ from typing import IO, Literal
 
 import httpx2
 from bench import analysis, conditions, schema
-from bench.loadgen import closed_loop, recorded_loop
+from bench.loadgen import closed_loop, open_loop, recorded_loop
 from bench.plan import Plan, in_order, plan
 from bench.schema import (
     AnyRequest,
@@ -47,6 +47,7 @@ from pydantic import JsonValue
 
 WORKLOAD = Path("bench/workloads/a.json")
 MODEL = "{model}"
+MODEL_KEY = "{model_key}"
 PORT = "{port}"
 OUT = "{out}"
 BLOCK = "{block}"
@@ -72,6 +73,13 @@ class Live:
     ) -> list[Sent]:
         return await closed_loop(
             self.client, self.served, requests, concurrency, kwargs, extra_body=self.extra_body
+        )
+
+    async def arrive(
+        self, requests: Sequence[AnyRequest], rate_per_s: float, seed: int, kwargs: dict[str, bool]
+    ) -> list[Sent]:
+        return await open_loop(
+            self.client, self.served, requests, rate_per_s, seed, kwargs, extra_body=self.extra_body
         )
 
     async def replay(self, requests: Sequence[TraceRequest], kwargs: dict[str, bool]) -> list[Sent]:
@@ -101,7 +109,7 @@ class Server:
         target = Target(launch, log)
         client = httpx2.AsyncClient(base_url=f"http://127.0.0.1:{self.port}", timeout=None)
         try:
-            served = await ready(client, target, timeout_s, self.model)
+            served = await ready(client, target, timeout_s, self.model, self.spec.health)
         except (SystemExit, asyncio.CancelledError) as e:
             await client.aclose()
             target.stop()
@@ -127,6 +135,7 @@ def _servers(group: Group, out: Path, model_dir: str | None) -> dict[str, Server
             spec.launch.replace(PORT, str(port))
             .replace(OUT, shlex.quote(str(out)))
             .replace(NAME, spec.name)
+            .replace(MODEL_KEY, group.model)
         )
         model = spec.model
         if model_dir is not None:
@@ -143,11 +152,11 @@ def _model_dir(group: Group) -> str | None:
         return None
     from scripts.fetch_models import local_path
 
-    from ullm.models import DEFAULT_MODEL
+    from ullm.models import MODELS
 
-    path = local_path(DEFAULT_MODEL)
+    path = local_path(MODELS[group.model])
     if path is None:
-        raise LookupError("no local snapshot of the default model: run make models")
+        raise LookupError(f"no local snapshot of {group.model}: run scripts/fetch_models.py")
     return str(path)
 
 
@@ -275,6 +284,10 @@ class Session:
                 trace = [r for r in requests if isinstance(r, TraceRequest)]
                 assert len(trace) == len(requests)  # _plan matched the pace to the workload
                 measured = await live.replay(trace, self.kwargs)
+            elif self.group.pace == "open":
+                assert self.group.rate_per_s is not None  # Group refuses an open pace without one
+                seed = self.group.seed + block
+                measured = await live.arrive(requests, self.group.rate_per_s, seed, self.kwargs)
             else:
                 measured = await live.send(requests, concurrency, self.kwargs)
             self.record(name, block, pos, "measure", measured)

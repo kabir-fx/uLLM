@@ -41,16 +41,20 @@ def port_in_use(base_url: str) -> bool:
 
 
 async def ready(
-    client: httpx2.AsyncClient, target: Target | None, timeout_s: float, model: str | None
+    client: httpx2.AsyncClient,
+    target: Target | None,
+    timeout_s: float,
+    model: str | None,
+    health: str = "/health",
 ) -> str:
-    """Wait for ``GET /health``, then return the model id to send: ``model`` when
+    """Wait for ``GET health``, then return the model id to send: ``model`` when
     ``GET /v1/models`` lists it, else the first id it lists."""
     deadline = time.monotonic() + timeout_s
     while True:
         if target is not None and target.proc.poll() is not None:
             raise SystemExit(f"the target exited with {target.proc.returncode} before it was ready")
         try:
-            healthy = (await client.get("/health")).status_code == 200
+            healthy = (await client.get(health)).status_code == 200
         except httpx2.TransportError:
             healthy = False
         if healthy:

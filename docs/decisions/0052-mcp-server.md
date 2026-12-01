@@ -16,7 +16,7 @@
 
 1. **Process.** `ullm mcp --url URL [--bench-dir bench/results]` serves MCP over stdio. `URL` is the router or one replica, `http://127.0.0.1:<port>` or `http://localhost:<port>`. Any other host exits 2, so no control call leaves the machine. The process talks to uLLM only through HTTP. It imports `ullm.telemetry.events` to parse frames, and nothing from `core` or `runner`.
 2. **Replicas.** Each tool call reads `URL/health`. A body with `replicas` is the router: the replicas are its `addr` values, each made `http://<addr>`. Otherwise `URL` is the only replica. An address that is not loopback is dropped and logged.
-3. **Telemetry follower.** The server's lifespan runs one task that reads `URL/telemetry/stream` and folds each frame into `Requests`. It keys state by the frame's `replica` tag. A `hello` for a tag clears that tag's active requests. `req.arrived` adds an active request, `req.admitted` marks it running, `req.finished` and `req.aborted` move it to `recent`, a ring of the newest 100. It keeps each tag's newest `hello` and `limits`. On a cut or a refused connection it waits 1 s and connects again. A request that arrived before the follower connected is not listed. The counts from `/health` stay exact.
+3. **Telemetry follower.** The server's lifespan runs one task that reads `URL/telemetry/stream` and folds each frame into `Requests`. At each connection it reads `URL/health` and folds each frame under its replica's URL: `http://<tag>` behind a router, `URL` for a lone replica, so every tool names a replica the same way. A `hello` for a replica clears its active requests. `req.arrived` adds an active request, `req.admitted` marks it running, `req.finished` and `req.aborted` move it to `recent`, a ring of the newest 100. It keeps each replica's newest `hello`. `config` reads current limits from `/admin/limits`, which also has `max_in_flight`. On a cut or a refused connection it waits 1 s and connects again. A request that arrived before the follower connected is not listed. The counts from `/health` stay exact.
 4. **Tools.** Six, each returning JSON (structured output):
    - `metrics(prefix="ullm_")`: every sample whose name starts with `prefix`, from the router's and each replica's `/metrics`, parsed with `prometheus_client.parser`, as `{target, name, labels, value}`.
    - `requests(limit=20)`: the active requests (rid, replica, `waiting` or `running`, prompt tokens, age in ms) and the newest `limit` of `recent` (rid, replica, reason, usage, timings), and whether the follower is connected.
@@ -27,7 +27,7 @@
 5. **Admin endpoint.** `ullm serve` adds `GET /admin/limits` and `POST /admin/limits`. Both return `{"max_num_seqs": n, "max_in_flight": m}`. The POST body is `{"max_num_seqs"?: int, "max_in_flight"?: int}`, at least one, no other field: `max_num_seqs` in 1 to `MAX_OWNERS`, `max_in_flight` at least 1. A bad body is 400 in OpenAI's error format. A content type other than `application/json` is refused, as for chat, so a page cannot post a simple form. The `Host` check (`_LocalHosts`) already applies. The router does not forward `/admin`.
 6. **Engine control path.** `EngineClient.set_limits(max_num_seqs=None, max_in_flight=None) -> EngineLimits` and `EngineClient.limits() -> EngineLimits`. `max_in_flight` changes on the API thread, where it is read. `max_num_seqs` goes to the engine thread as a new ticket, `SetLimits(max_num_seqs)`, so only the engine thread touches the scheduler (rule 2). The engine applies it at its next ticket drain, before its next schedule, through `Scheduler.set_max_num_seqs`. A lower `max_num_seqs` preempts nobody: admission waits until fewer rows run. A lower `max_in_flight` ends nobody: new requests get 503 `queue_full` until open requests fall below it. `limits()` returns the values last set, which the engine applies before its next step.
 7. **C2 `limits` event.** After it applies `SetLimits`, the engine emits `{"type": "limits", "t", "limits": Limits}` with the same `Limits` as `hello`. The Python `Hub` and the Go fan-in keep the newest `limits` since a replica's `hello` and replay it after `hello` (and `kv.snapshot`) to a late reader. The terminal store replaces `hello.limits` with it, so the batch cap follows. The schema stays v1: a reader that does not know `limits` was never written, since every reader is in this repo and regenerates its types. `check_trace` accepts it.
-8. **Proof.** A core-job test launches `ullm serve --fake` and `ullm mcp --url` over stdio with `mcp.Client`, lists the tools, and calls each one. A `router`-marked test does the same behind the real router with two fake replicas and checks that `set_limits` changes one replica's `/admin/limits` and its `limits` event. The recorded agent session: `claude -p` with `--mcp-config` pointing at `ullm mcp`, against `make up`'s fake fleet, answers questions and changes one limit. Its transcript is committed under `docs/mcp-session/`.
+8. **Proof.** A core-job test launches `ullm serve --fake` and `ullm mcp --url` over stdio with `mcp.Client`, lists the tools, and calls each one. A `router`-marked test does the same behind the real router with two fake replicas and checks that `set_limits` changes one replica's `/admin/limits` and its `limits` event. The recorded agent session: `claude -p` with `--mcp-config` pointing at `ullm mcp`, against two `ullm serve --fake` replicas behind the router with a client sending chat requests, answers questions and changes one limit. `scripts/record_mcp_session.sh` runs it with no built-in tools and no setting sources. `scripts/render_mcp_session.py` keeps only the messages and a short result, because the raw stream holds local paths, the account's rate limits and credential expiry. The script refuses output that holds the home path or user name. The session and its Markdown rendering are committed under `docs/mcp-session/`.
 9. **Dependency.** `mcp==2.3.0`. It brings `httpx2` (already a dev dependency, now a runtime one), `pyjwt`, `cryptography`, `sse-starlette`, `python-multipart`, `mcp-types`. The protocol and its version handshake are not the proof of work here, and its client drives the CI test.
 
 ## Sketch
@@ -71,12 +71,14 @@ class LimitsChanged(_Model):
 # ullm/mcp/requests.py: pure, no I/O
 class Requests:
     def fold(self, frame: Frame) -> None: ...
-    def view(self, limit: int, now_ms: float) -> RequestsView: ...
-    def hello(self, tag: str) -> Hello | None: ...
+    def active(self) -> list[ActiveRequest]: ...  # age at the replica's newest frame
+    def recent(self, limit: int) -> list[EndedRequest]: ...  # newest first
+    def hellos(self) -> dict[str, Hello]: ...  # by replica URL
 
 
 # ullm/mcp/server.py
 def build(url: str, bench_dir: Path, http: httpx2.AsyncClient) -> MCPServer: ...
+def local_url(url: str) -> str: ...  # ValueError off this machine
 def latest_run(bench_dir: Path) -> Run | None: ...
 ```
 

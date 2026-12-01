@@ -1,6 +1,6 @@
 # M6-T3: Structured output and its eval
 
-**State:** waiting for your approval. Answer the five questions in "What you approve", then type `/build M6-T3`.
+**State:** built; verdicts in. See Result.
 **Decision record:** [0048](../decisions/0048-structured-output.md) (the full design, for agents) · **Spec:** roadmap A3, Q6, task M6-T3
 
 ## The goal
@@ -132,3 +132,10 @@ It prefills the prompt and the 40 sampled tokens (decision 0038). The constraint
 </details>
 
 ## Result
+
+- **State:** built and checked. Proof VERIFIED at `9afa6eb`. Review READY at `83e81cf` after fixes. `make ci` green at `83e81cf`.
+- **What a client gets:** `response_format` `json_object` or `json_schema`, and `tool_choice` `required` or a named tool, enforced while the model samples. With the constraint, 171, 171 and 165 of 200 JSONSchemaBench schemas get valid JSON (bf16, 8-bit, 4-bit). None gets invalid JSON. 20 schemas get a 400, because llguidance cannot compile them. The rest stop at 512 tokens. Without it, none of the 200 replies parses: the model wraps its JSON in a markdown fence.
+- **Tool calls:** BFCL with `required` is valid in 599 of 600 for each quantization, against 564, 566 and 430 free.
+- **What it costs:** a masked 8-row decode step takes 24.24 ms at p50. With no masks it takes 23.41 ms. The grammar costs 29 µs per token on the engine thread at p50, and 242 µs at p99. Unconstrained replies do not change: `make equivalence` passes, and `make bench-smoke` gives 60.0 output tok/s against 59.9 before.
+- **What changed from the design:** each tool's `parameters` is its own JSON root, so `$ref` works. The first mask is computed at compile, off the engine thread. A client's `x-guidance` is dropped. You kept llguidance's default limits.
+- **Still open, your call:** a grammar that fails mid-reply returns 503 with `Retry-After`, the same as a failed step. `ok` also counts replies cut at `max_tokens`.

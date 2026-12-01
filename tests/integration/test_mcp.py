@@ -113,7 +113,7 @@ def test_a_client_lists_the_tools_and_calls_each_on_one_replica(replicas: list[s
             recent = (await _call(client, "requests", limit=5))["recent"]
             assert [(r["replica"], r["reason"]) for r in recent] == [(url, "length")]
 
-            samples = await _call(client, "metrics", prefix="ullm_requests")
+            samples = (await _call(client, "metrics", prefix="ullm_requests"))["samples"]
             assert samples
             assert {s["target"] for s in samples} == {url}
 
@@ -182,7 +182,7 @@ def test_behind_the_router_each_replica_is_listed_and_set_alone(
             assert [r["replica"] for r in config["replicas"]] == replicas
             assert all(r["hello"]["model"] == "fake" for r in config["replicas"])
 
-            targets = {s["target"] for s in await _call(client, "metrics")}
+            targets = {s["target"] for s in (await _call(client, "metrics"))["samples"]}
             assert targets == {"router", a, b}
 
             await _call(client, "set_limits", replica=b, max_num_seqs=2, max_in_flight=7)

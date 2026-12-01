@@ -92,6 +92,11 @@ class Sample(BaseModel):
     value: float | None  # None for NaN or an infinity, which JSON cannot carry
 
 
+class MetricsReport(BaseModel):
+    samples: list[Sample]
+    errors: dict[str, str]  # target -> why it could not be read
+
+
 class RequestsReport(BaseModel):
     following: bool  # connected to the telemetry stream now
     active: list[ActiveRequest]
@@ -100,11 +105,12 @@ class RequestsReport(BaseModel):
 
 class ReplicaKv(BaseModel):
     replica: str
-    alive: bool
-    in_flight: int
-    waiting: int
-    running: int
-    kv: dict[str, int]  # KvUsage: num_blocks, block_size, free, in_use, cached, ...
+    error: str | None = None  # set when the replica could not be read; the rest is then None
+    alive: bool | None = None
+    in_flight: int | None = None
+    waiting: int | None = None
+    running: int | None = None
+    kv: dict[str, int] | None = None  # KvUsage: num_blocks, block_size, free, in_use, ...
 
 
 class Limits(BaseModel):
@@ -114,7 +120,8 @@ class Limits(BaseModel):
 
 class ReplicaConfig(BaseModel):
     replica: str
-    limits: Limits
+    error: str | None = None  # set when the replica could not be read
+    limits: Limits | None
     hello: ev.Hello | None  # None until the stream has sent this replica's hello
 
 
@@ -231,19 +238,25 @@ def build(url: str, bench_dir: Path, http: httpx2.AsyncClient) -> MCPServer:
     server = MCPServer("ullm", instructions=INSTRUCTIONS, lifespan=lifespan)
 
     @server.tool(annotations=READ)
-    async def metrics(prefix: str = "ullm_") -> list[Sample]:
+    async def metrics(prefix: str = "ullm_") -> MetricsReport:
         """Prometheus samples whose name starts with `prefix`, from the router and each
-        replica. The router's own series start with `ullm_router_`."""
+        replica. The router's own series start with `ullm_router_`. A target that cannot be
+        read is listed in `errors`."""
         router, replicas = await fleet.replicas()
         targets = ([("router", url)] if router is not None else []) + [(r, r) for r in replicas]
-        out = []
+        out, errors = [], {}
         for target, base in targets:
-            for family in text_string_to_metric_families(await fleet.text(f"{base}/metrics")):
+            try:
+                text = await fleet.text(f"{base}/metrics")
+            except ToolError as e:
+                errors[target] = str(e)
+                continue
+            for family in text_string_to_metric_families(text):
                 for s in family.samples:
                     if s.name.startswith(prefix):
                         value = s.value if math.isfinite(s.value) else None
                         out.append(Sample(target=target, name=s.name, labels=s.labels, value=value))
-        return out
+        return MetricsReport(samples=out, errors=errors)
 
     @server.tool(name="requests", annotations=READ)
     async def list_requests(
@@ -258,11 +271,16 @@ def build(url: str, bench_dir: Path, http: httpx2.AsyncClient) -> MCPServer:
 
     @server.tool(annotations=READ)
     async def kv() -> list[ReplicaKv]:
-        """Each replica's KV block pool (free, in use, cached, evictions) and load."""
+        """Each replica's KV block pool (free, in use, cached, evictions) and load. A replica
+        that cannot be read has only `error`."""
         _, replicas = await fleet.replicas()
         out = []
         for replica in replicas:
-            h = await fleet.get(f"{replica}/health")
+            try:
+                h = await fleet.get(f"{replica}/health")
+            except ToolError as e:
+                out.append(ReplicaKv(replica=replica, error=str(e)))
+                continue
             out.append(
                 ReplicaKv(
                     replica=replica,
@@ -278,13 +296,19 @@ def build(url: str, bench_dir: Path, http: httpx2.AsyncClient) -> MCPServer:
     @server.tool(annotations=READ)
     async def config() -> Config:
         """The router's replicas with health and breaker, and each replica's model, version,
-        KV size and current admission limits. Replicas are named by URL."""
+        KV size and current admission limits. Replicas are named by URL. A replica that
+        cannot be read has `error` and no limits."""
         router, replicas = await fleet.replicas()
         hellos = requests.hellos()
         out = []
         for replica in replicas:
-            limits = Limits.model_validate(await fleet.get(f"{replica}/admin/limits"))
-            out.append(ReplicaConfig(replica=replica, limits=limits, hello=hellos.get(replica)))
+            hello = hellos.get(replica)
+            try:
+                limits = Limits.model_validate(await fleet.get(f"{replica}/admin/limits"))
+            except ToolError as e:
+                out.append(ReplicaConfig(replica=replica, error=str(e), limits=None, hello=hello))
+                continue
+            out.append(ReplicaConfig(replica=replica, limits=limits, hello=hello))
         return Config(url=url, router=router, replicas=out)
 
     @server.tool(annotations=READ)

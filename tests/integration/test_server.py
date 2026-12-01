@@ -500,3 +500,12 @@ def test_admin_limits_refuses_another_host(http: TestClient) -> None:
     response = http.post("/admin/limits", json={"max_num_seqs": 1}, headers={"host": "evil.test"})
     assert response.status_code == 400
     assert http.get("/admin/limits").json()["max_num_seqs"] == 16
+
+
+@pytest.mark.parametrize("origin", [TERMINAL, "http://evil.test"])
+def test_admin_limits_refuses_any_browser_origin(http: TestClient, origin: str) -> None:
+    headers = {"origin": origin}
+    response = http.post("/admin/limits", json={"max_in_flight": 1}, headers=headers)
+    assert error_of(response)[:2] == (400, "invalid_value")
+    assert http.get("/admin/limits", headers=headers).status_code == 400
+    assert http.get("/admin/limits").json()["max_in_flight"] == 64

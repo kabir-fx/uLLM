@@ -59,7 +59,7 @@ The next slice is M5-T6, the routing benchmark. Then `/gate M5` can check "one c
 
 You chose item 1. Items 2 to 4 stand unless you object before `/shiper`.
 
-1. The official OpenTelemetry SDKs in Go and Python. Our own exporter lost because we would own the wire format, batching, and retries. The cost is the router's first Go modules: 4 direct and 18 indirect. Python gets 13 new packages.
+1. The official OpenTelemetry SDKs in Go and Python. Our own exporter lost because we would own the wire format, batching, and retries. The cost is the router's first Go modules. Python gets 12 new packages.
 2. The engine thread makes no spans. It sends four times back on `Finished`. The API thread makes the spans. A span on the engine thread lost to rules 2 and 5.
 3. A preempted request keeps one span per phase, with a `preemptions` count. One span per admission lost because it needs more state in `Request`.
 4. The tracer is passed in, never global. So tests in one process do not share tracing state.

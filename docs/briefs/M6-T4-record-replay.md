@@ -18,7 +18,7 @@ The router can record the requests of real agent sessions. The bench replays the
 ## How it works
 
 ```
-opencode x4 ──▶ ullm-router --record trace.jsonl ──▶ mlx_lm.server (Qwen3-8B 4-bit)
+opencode x4 ──▶ ullm-router --record trace.jsonl ──▶ ullm serve (Qwen3-8B 4-bit)
                         │
                         ▼
 make_workload_d ──▶ bench/workloads/d.json ──▶ bench.session (pace "recorded")
@@ -61,11 +61,12 @@ After this slice, M6-T5 (the MCP server) is the last task of M6.
 
 ## What you approve
 
-The design is in decision 0050. The three questions below need your answer.
+The design is in decision 0050. You answered these questions.
 
 1. **Output length.** The agent recommends 256 tokens for each turn. The other option takes the length of the recorded reply. A fixed cap is simpler, and the reply length changes the hit rate very little.
 2. **What the session compares.** The agent recommends `ullm serve` with the cache on against the cache off, with no router. A router with two replicas is the work of M5-T6.
 3. **Installs on this Mac.** The capture needs opencode at a pinned version and Qwen3-8B 4-bit, about 4.6 GB. The agent recommends that it installs both and runs the capture. You then read the trace before the commit.
+4. **Capture replica.** The first capture used `mlx_lm.server`. It sends no headers during a long prefill. So the router's 30 s timeout cut the first requests, and no session started. You chose `ullm serve` with the 8B model instead.
 
 ## What can go wrong
 

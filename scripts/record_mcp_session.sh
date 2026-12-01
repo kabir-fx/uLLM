@@ -7,12 +7,11 @@
 #
 #     scripts/record_mcp_session.sh <out>
 #
-# The session runs in an empty directory under /tmp/ullm-mcp-session with no built-in tools
-# and no setting sources, so it reads none of your files or instructions. The script refuses
-# output that holds your home path or user name.
+# The session runs in an empty directory inside a new mktemp directory, removed at exit, with
+# no built-in tools and no setting sources, so it reads none of your files or instructions.
+# The script refuses output that holds your home path or user name.
 set -euo pipefail
 
-WORK=/tmp/ullm-mcp-session
 MODEL=claude-opus-5-5
 PROMPT="You are connected to a running uLLM through the ullm MCP tools. Use only those tools.
 1. Which replicas run behind the router, and with what admission limits?
@@ -28,12 +27,12 @@ for port in 8000 8001 8002; do
     echo "refusing: something listens on port $port" >&2; exit 2
   fi
 done
-rm -rf "$WORK"
+WORK=$(mktemp -d)
 mkdir -p "$WORK/cwd" "$out"
 out=$(cd "$out" && pwd)
 
 pids=()
-cleanup() { kill "${pids[@]}" 2>/dev/null || true; wait 2>/dev/null || true; }
+cleanup() { kill "${pids[@]}" 2>/dev/null || true; wait 2>/dev/null || true; rm -rf "$WORK"; }
 trap cleanup EXIT
 
 wait_for() { # wait_for <url> <text>

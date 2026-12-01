@@ -1,4 +1,5 @@
-"""``ullm serve``'s flags become the engine's config (decisions 0020, 0035, 0037 and 0049)."""
+"""``ullm serve``'s flags become the engine's config (decisions 0020, 0035, 0037 and 0049), and
+``--max-model-len`` the runner's (decision 0053)."""
 
 from typing import Any
 
@@ -6,24 +7,54 @@ import pytest
 import uvicorn
 
 from ullm import cli
+from ullm.runner.base import Runner
 from ullm.server.app import ServeConfig
 
 
-def _config(monkeypatch: pytest.MonkeyPatch, *flags: str) -> ServeConfig:
-    built: list[ServeConfig] = []
+def _built(monkeypatch: pytest.MonkeyPatch, *flags: str) -> tuple[Runner, ServeConfig]:
+    built: list[tuple[Runner, ServeConfig]] = []
 
     def create_app(
         runner: Any, tokenizer: Any, config: ServeConfig, emit: Any, grammars: Any, tracer: Any
     ) -> None:
         assert grammars is None  # the fake's text is never JSON, so it refuses structured output
         assert tracer is None  # no --otlp-endpoint, no spans (0052)
-        built.append(config)
+        built.append((runner, config))
 
     monkeypatch.setattr(cli, "create_app", create_app)
     monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: None)
     assert cli.main(["serve", "--fake", *flags]) == 0
-    (config,) = built
-    return config
+    (one,) = built
+    return one
+
+
+def _config(monkeypatch: pytest.MonkeyPatch, *flags: str) -> ServeConfig:
+    return _built(monkeypatch, *flags)[1]
+
+
+def test_max_model_len_caps_the_runners_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    runner, _ = _built(monkeypatch, "--max-model-len", "64")
+    assert runner.info().max_model_len == 64
+    runner, _ = _built(monkeypatch)
+    assert runner.info().max_model_len == cli.SIM_INFO.max_model_len
+
+
+@pytest.mark.parametrize("value", ["0", "-1"])
+def test_max_model_len_is_positive(
+    value: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: None)
+    with pytest.raises(SystemExit) as refused:
+        cli.main(["serve", "--fake", "--max-model-len", value])
+    assert refused.value.code == 2
+    assert "--max-model-len" in capsys.readouterr().err
+
+
+def test_max_model_len_is_at_most_the_models(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: None)
+    longer = str(cli.SIM_INFO.max_model_len + 1)
+    with pytest.raises(ValueError, match="the model's 4096"):
+        cli.main(["serve", "--fake", "--max-model-len", longer])
 
 
 def test_kv_pool_gib_is_binary_gigabytes(monkeypatch: pytest.MonkeyPatch) -> None:

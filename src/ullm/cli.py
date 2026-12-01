@@ -108,13 +108,14 @@ def _serve(args: argparse.Namespace) -> int:
     tokenizer: Tokenizer
     grammars = None  # the fake spells tokens as " t{i}", which is never JSON (0049)
     if args.fake:
-        runner, tokenizer = FakeRunner(SIM_INFO, SIM_LATENCY), FakeTokenizer()
+        info = SIM_INFO.capped(args.max_model_len)
+        runner, tokenizer = FakeRunner(info, SIM_LATENCY), FakeTokenizer()
         served = args.served_model_name or SIM_INFO.model_id
     else:
         from ullm.runner.mlx_runner import load_mlx  # MLX exists only on Apple Silicon
 
         spec = MODELS[args.model]
-        runner, mlx_tokenizer = load_mlx(spec)
+        runner, mlx_tokenizer = load_mlx(spec, args.max_model_len)
         info = runner.info()
         grammars = Grammars.from_json(
             mlx_tokenizer.tokenizer_json(), info.vocab_size, info.eos_token_ids
@@ -178,6 +179,13 @@ def _otlp_endpoint(value: str) -> str:
     return value
 
 
+def _positive(value: str) -> int:
+    n = int(value)
+    if n < 1:
+        raise argparse.ArgumentTypeError(f"{n} is not at least 1")
+    return n
+
+
 def _drop(event: ev.Event) -> None:
     """``--telemetry off``: M1's behaviour, the base for the overhead (decision 0023)."""
 
@@ -208,6 +216,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="memory for the KV block pool; default as many tokens as --max-kv-slots",
     )
     serve.add_argument("--max-in-flight", type=int, default=EngineConfig().max_in_flight)
+    serve.add_argument(
+        "--max-model-len",
+        type=_positive,
+        help="the longest prompt and reply, in tokens; default the model's. A shorter one "
+        "lets --kv-pool-gib go lower",
+    )
     serve.add_argument("--fake", action="store_true", help="FakeRunner and FakeTokenizer: no model")
     serve.add_argument("--telemetry", choices=["on", "off"], default="on")
     serve.add_argument(

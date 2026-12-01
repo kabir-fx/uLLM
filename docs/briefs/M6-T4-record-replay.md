@@ -1,6 +1,6 @@
 # M6-T4: Router record mode and workload D
 
-**State:** in build. You approved the design and the three recommended answers.
+**State:** built and checked. You approved the design and the recommended answers.
 **Decision record:** [0051](../decisions/0051-workload-d-record-replay.md) (the full design, for agents) · **Spec:** roadmap M6-T4 (R7, B2)
 
 ## The goal
@@ -28,7 +28,7 @@ make_workload_d ──▶ bench/workloads/d.json ──▶ bench.session (pace "
 ```
 
 1. `router/internal/record`: it writes one line for each chat request, before routing. The line has the time since start and the body.
-2. `scripts/capture_workload_d.sh`: it starts the 8B model and the router, then runs four `opencode run` tasks in two lanes of two, the second lane 30 s behind. Each task works in its own copy of the repo under `/tmp`.
+2. `scripts/capture_workload_d.sh`: it starts the 8B model and the router, then runs four `opencode run` tasks. They run in two lanes of two, the second 30 s behind. Each task works in its own copy of the repo under `/tmp`.
 3. `bench/make_workload_d.py`: it checks each body with the server's own request model. It counts prompt tokens as the server does. It finds the sessions and turns, and it refuses a body with your home path.
 4. `bench/schema.py`: `TraceWorkload` and `TraceRequest` keep the messages and tools as the agent sent them.
 5. `bench/loadgen.py` and `bench/session.py`: a group with `pace: "recorded"` sends each request at its recorded time.
@@ -100,3 +100,9 @@ The session compares the prompt length in each reply with the workload. Another 
 </details>
 
 ## Result
+
+- **State:** built and checked. Proof VERIFIED at `fa3734b`. Review READY at `2ea1fcd` after fixes. `make ci` green at `2ea1fcd`.
+- **What you get:** `ullm-router --record <file>`, workload D (22 requests in 9 opencode sessions), the recorded pace, and `turns.md`.
+- **What it showed:** the prefix cache serves 72.8% of workload D's prompt tokens on Qwen3-0.6B bf16. By turn: 32.1% at 1, 82.4% at 2-4, 97.8% at 5-9. Paired TTFT on ÷ off 0.250, E2E 0.432, TPOT 1.008. TTFT p50 falls from 6,551 ms to 632 ms. This is a lower bound, because the history holds the 8B model's replies.
+- **What changed from the design:** the capture ran on `ullm serve`, not `mlx_lm.server`. It ran in two lanes of two tasks. The bash tool lost `rg` and `git diff`, which could run a program or write a file. The replay had at most 2 requests in flight, not 8. The record is 0051, because #53 took 0050.
+- **Still open, your call:** an identical retry becomes a new session in the converter. A failed bind leaves an empty trace, which blocks the rerun. `summary.md` labels the group with its warm-up concurrency.

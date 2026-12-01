@@ -2,7 +2,7 @@
 with Qwen3's two tool-call tokens, so replies are real JSON and real calls (decision 0048)."""
 
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping, Sequence
 from typing import Any
 
 import jsonschema
@@ -12,7 +12,7 @@ from starlette.testclient import TestClient
 from tests.constraints import FailsOnCall
 from tests.prometheus import metric_totals
 
-from ullm.runner.base import Constraint, RunnerInfo
+from ullm.runner.base import Constraint, RunnerInfo, TemplateMessage
 from ullm.runner.detokenizer import ByteDetokenizer
 from ullm.runner.fake_runner import FakeRunner, FakeTokenizer, Latency
 from ullm.server.app import ServeConfig, create_app
@@ -40,8 +40,19 @@ class _Vocabulary:
         return [b + 1 for b in text]
 
 
-class _ByteTokenizer(FakeTokenizer):
-    def detokenizer(self) -> ByteDetokenizer:  # type: ignore[override]
+class _ByteTokenizer:
+    """FakeTokenizer's prompts, and replies spelled as the bytes they are."""
+
+    def render(
+        self,
+        messages: Sequence[TemplateMessage],
+        template_kwargs: Mapping[str, object],
+        *,
+        tools: Sequence[Mapping[str, object]],
+    ) -> tuple[int, ...]:
+        return FakeTokenizer().render(messages, template_kwargs, tools=tools)
+
+    def detokenizer(self) -> ByteDetokenizer:
         return ByteDetokenizer(TOKEN_BYTES)
 
     def token_bytes(self) -> tuple[bytes, ...]:

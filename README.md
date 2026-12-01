@@ -15,7 +15,7 @@ uLLM is a small, readable LLM inference engine for Apple Silicon, written from s
 - **Benchmarks**: paired sessions against `mlx_lm.server` under checked run conditions, with bootstrap intervals and a twin of the baseline as the noise floor ([claims 17 to 20](docs/CLAIMS.md)).
 - **MCP server**: `ullm mcp` lets a coding agent read metrics, requests, KV, configuration and the latest benchmark, and set a replica's admission limits ([claim 66](docs/CLAIMS.md)).
 - **Grafana**: `make grafana` runs pinned Prometheus and Grafana on 127.0.0.1 with one dashboard ([claim 37](docs/CLAIMS.md)).
-- **Tracing**: with `--otlp-endpoint`, the router and `ullm serve` send OpenTelemetry spans, and each request is one trace from `router.request` to `engine.decode`; `make grafana` also runs Jaeger on 127.0.0.1:16686 ([claim 66](docs/CLAIMS.md)).
+- **Tracing**: with `--otlp-endpoint`, the router and `ullm serve` send OpenTelemetry spans, and each request is one trace from `router.request` to `engine.decode`; `make grafana` also runs Jaeger on 127.0.0.1:16686 ([claim 65](docs/CLAIMS.md)).
 
 ## Architecture
 

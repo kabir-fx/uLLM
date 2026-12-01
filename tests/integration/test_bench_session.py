@@ -20,17 +20,21 @@ from bench.analysis import _twin_gate
 from bench.paired import Estimate
 from bench.regimes import Regime
 from bench.schema import (
+    Capture,
     Group,
     Message,
     Power,
     Probe,
     SessionRecord,
     Source,
+    TraceRequest,
+    TraceWorkload,
     Workload,
     WorkloadRequest,
 )
 from bench.session import main
 
+from ullm.runner.base import TemplateMessage
 from ullm.runner.fake_runner import FakeTokenizer
 from ullm.telemetry.check import check_trace
 from ullm.telemetry.events import ReqArrived
@@ -747,3 +751,67 @@ def test_the_stall_report_names_a_chunk_whose_requests_failed(tmp_path: Path, ma
     session = analysis.load_session(out)
     assert session.info.ended == "failed request"
     assert "1 of 4 requests failed" in stall.report(session)
+
+
+def _trace(path: Path) -> Path:
+    requests = []
+    for session in (1, 2):
+        history: list[TemplateMessage] = []
+        for turn in (1, 2):
+            history = [*history, {"role": "user", "content": f"session {session} turn {turn}"}]
+            prompt = FakeTokenizer().render(history, {}, tools=())
+            requests.append(
+                TraceRequest(
+                    id=f"d-s{session}-t{turn}",
+                    session=session,
+                    turn=turn,
+                    offset_s=0.2 * (2 * (turn - 1) + session - 1),
+                    messages=tuple({"role": m["role"], "content": m["content"]} for m in history),
+                    max_tokens=6,
+                    prompt_tokens=len(prompt),
+                )
+            )
+    workload = TraceWorkload(
+        kind="trace",
+        name="test-d",
+        capture=Capture(agent="none", model="none", commit="none", tasks=("t",), script="none"),
+        tokenizer="fake",
+        chat_template_kwargs={"enable_thinking": False},
+        requests=tuple(sorted(requests, key=lambda r: r.offset_s)),
+    )
+    path.write_text(workload.model_dump_json())
+    return path
+
+
+def test_a_recorded_pace_session_replays_the_trace_at_its_offsets(
+    tmp_path: Path, machine: int
+) -> None:
+    group = json.loads(_group(tmp_path / "group.json", "per_chunk").read_text())
+    warmup = _workload(tmp_path / "warm.json", 2, word="warm", ids="w")
+    group |= {"pace": "recorded", "in_order": {"blocks": 1, "warmup_workload": str(warmup)}}
+    (tmp_path / "group.json").write_text(json.dumps(group))
+    out = tmp_path / "session"
+    code = main(
+        [
+            str(tmp_path / "group.json"),
+            "--workload",
+            str(_trace(tmp_path / "d.json")),
+            "--settle",
+            "0",
+            "--ready-timeout",
+            "30",
+            "--out",
+            str(out),
+            "--smoke",
+        ]
+    )
+    session = analysis.load_session(out)
+    assert code == 1  # a smoke session is never valid
+    assert session.info.ended == "completed"
+    for engine in ("base", "base-twin", "other"):
+        measured = [r.sent for r in session.records if r.engine == engine and r.phase == "measure"]
+        assert [s.id for s in measured] == ["d-s1-t1", "d-s2-t1", "d-s1-t2", "d-s2-t2"]
+        assert all(s.error is None for s in measured)
+        start = measured[0].sent_unix
+        for i, s in enumerate(measured):
+            assert 0.2 * i <= s.sent_unix - start + 0.01 < 0.2 * i + 0.1

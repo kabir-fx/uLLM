@@ -119,7 +119,7 @@ def load_run(path: Path) -> Run:
     workload_path = Path(config.workload)
     if hashlib.sha256(workload_path.read_bytes()).hexdigest() != config.workload_sha256:
         raise SystemExit(f"{workload_path} is not the workload this run used: its SHA-256 differs")
-    workload = schema.load_workload(workload_path)
+    workload = schema.load_any(workload_path)
     prompt_tokens = {r.id: r.prompt_tokens for r in workload.requests}
     return Run(path, config, env, records, repeat_stats(records, prompt_tokens))
 
@@ -475,9 +475,7 @@ def load_session(path: Path) -> Session:
         workload_path,
         *([Path(plan["warmup_workload"])] if "warmup_workload" in plan else []),
     ]
-    prompt_tokens = {
-        r.id: r.prompt_tokens for w in workloads for r in schema.load_workload(w).requests
-    }
+    prompt_tokens = {r.id: r.prompt_tokens for w in workloads for r in schema.load_any(w).requests}
     records = [
         SessionRecord.model_validate_json(line)
         for line in (path / schema.RAW).read_text().splitlines()

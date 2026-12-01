@@ -1,10 +1,11 @@
 """The group file refuses what a session would only find out halfway (decision 0016)."""
 
+import json
 from pathlib import Path
 
 import pytest
 from bench.plan import in_order, plan
-from bench.schema import Group, load_workload
+from bench.schema import Group, TraceWorkload, Workload, load_any, load_workload
 from pydantic import ValidationError
 
 
@@ -156,3 +157,63 @@ def test_the_c_groups_run_ullm_alone_and_attempt_mlx_lm_in_one_block() -> None:
     assert MLX_NO_CACHE in mlx.launch
     assert attempt.in_order is not None
     assert attempt.in_order.blocks == 1
+
+
+def test_a_recorded_pace_needs_an_in_order_plan() -> None:
+    group = _group("per_chunk", "x", {})
+    with pytest.raises(ValidationError, match="in_order"):
+        Group.model_validate({**group, "pace": "recorded"})
+    in_order = {"blocks": 2, "warmup_workload": "bench/workloads/a.json"}
+    assert Group.model_validate({**group, "pace": "recorded", "in_order": in_order}).pace == (
+        "recorded"
+    )
+    assert Group.model_validate(group).pace == "closed"
+
+
+def test_load_any_tells_a_trace_from_a_dataset_workload(tmp_path: Path) -> None:
+    assert isinstance(load_any(Path("bench/workloads/a.json")), Workload)
+    trace = {
+        "kind": "trace",
+        "name": "D",
+        "capture": {"agent": "a", "model": "m", "commit": "c", "tasks": ["t"], "script": "s"},
+        "tokenizer": "fake",
+        "chat_template_kwargs": {"enable_thinking": False},
+        "requests": [
+            {
+                "id": "d-s1-t1",
+                "session": 1,
+                "turn": 1,
+                "offset_s": 0.0,
+                "messages": [{"role": "user", "content": "hi"}],
+                "max_tokens": 256,
+                "prompt_tokens": 9,
+            }
+        ],
+    }
+    path = tmp_path / "d.json"
+    path.write_text(json.dumps(trace))
+    assert isinstance(load_any(path), TraceWorkload)
+
+
+def test_a_trace_out_of_arrival_order_is_refused() -> None:
+    request = {
+        "session": 1,
+        "turn": 1,
+        "messages": [{"role": "user", "content": "hi"}],
+        "max_tokens": 256,
+        "prompt_tokens": 9,
+    }
+    with pytest.raises(ValidationError, match="arrival order"):
+        TraceWorkload.model_validate(
+            {
+                "kind": "trace",
+                "name": "D",
+                "capture": {"agent": "a", "model": "m", "commit": "c", "tasks": [], "script": "s"},
+                "tokenizer": "fake",
+                "chat_template_kwargs": {},
+                "requests": [
+                    {**request, "id": "b", "offset_s": 1.0},
+                    {**request, "id": "a", "offset_s": 0.5},
+                ],
+            }
+        )

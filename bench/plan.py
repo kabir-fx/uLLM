@@ -1,16 +1,17 @@
 """Which prompts each block holds and the order engines take their turns in (decision 0016)."""
 
+import json
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from bench.schema import WorkloadRequest
+from bench.schema import AnyRequest, WorkloadRequest
 
 
 @dataclass(frozen=True)
 class Plan:
-    blocks: tuple[tuple[WorkloadRequest, ...], ...]
-    warmup: tuple[WorkloadRequest, ...]
+    blocks: tuple[tuple[AnyRequest, ...], ...]
+    warmup: tuple[AnyRequest, ...]
     orders: tuple[tuple[str, ...], ...]
 
     def order(self, block: int) -> tuple[str, ...]:
@@ -60,15 +61,19 @@ def plan(
 
 
 def in_order(
-    requests: Sequence[WorkloadRequest],
-    warmup: Sequence[WorkloadRequest],
+    requests: Sequence[AnyRequest],
+    warmup: Sequence[AnyRequest],
     engines: Sequence[str],
     blocks: int,
 ) -> Plan:
     """Every block sends the whole workload in file order, so workload C's long prompt
     arrives while short chats decode. The warm-up comes from another workload: a measured
     prompt in it would start its block in the prefix cache (decision 0042)."""
-    measured = {r.messages for r in requests}
-    if repeated := [r.id for r in warmup if r.messages in measured]:
+    measured = {_prompt(r) for r in requests}
+    if repeated := [r.id for r in warmup if _prompt(r) in measured]:
         raise ValueError(f"the warm-up repeats measured prompts: {repeated}")
     return Plan(tuple(tuple(requests) for _ in range(blocks)), tuple(warmup), williams(engines))
+
+
+def _prompt(request: AnyRequest) -> str:
+    return json.dumps(request.prompt_fields(), sort_keys=True)

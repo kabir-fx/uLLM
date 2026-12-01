@@ -22,7 +22,7 @@ from typing import Literal
 import httpx2
 from bench import analysis, conditions, schema
 from bench.loadgen import TEMPERATURE, closed_loop
-from bench.schema import COMMON_FIELDS, RequestRecord, RunConfig, Sent, WorkloadRequest
+from bench.schema import COMMON_FIELDS, AnyRequest, RequestRecord, RunConfig, Sent
 from bench.target import Target, port_in_use, ready
 
 WORKLOAD = Path("bench/workloads/a.json")
@@ -47,7 +47,7 @@ def _record(
 
 async def _measure(
     args: argparse.Namespace,
-    requests: Sequence[WorkloadRequest],
+    requests: Sequence[AnyRequest],
     template_kwargs: dict[str, bool],
     target: Target | None,
     out: Path,
@@ -57,7 +57,7 @@ async def _measure(
         start = time.time()
 
         async def phase(
-            batch: Sequence[WorkloadRequest], name: Literal["warmup", "measure"], repeat: int
+            batch: Sequence[AnyRequest], name: Literal["warmup", "measure"], repeat: int
         ) -> list[RequestRecord]:
             sent = await closed_loop(
                 client,
@@ -88,7 +88,7 @@ def _out_dir(args: argparse.Namespace, started: datetime) -> Path:
 
 
 def run(args: argparse.Namespace) -> int:
-    workload = schema.load_workload(args.workload)
+    workload = schema.load_any(args.workload)
     requests = workload.requests[: args.requests] if args.requests else workload.requests
     if args.launch and port_in_use(args.base_url):
         print(f"refusing to launch: something already listens at {args.base_url}", file=sys.stderr)

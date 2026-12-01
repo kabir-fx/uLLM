@@ -189,8 +189,8 @@ describe("App modes", () => {
       ]),
     );
     const html = renderToStaticMarkup(<App store={store} />);
-    expect(html).toMatch(/aria-label="replicas"[\s\S]*data-replica="127.0.0.1:8001"[^>]*aria-selected="true"[\s\S]*>up<[\s\S]*>closed<[\s\S]*>5<[\s\S]*>2 \/ 3</);
-    expect(html).toMatch(/data-replica="127.0.0.1:8002"[^>]*aria-selected="false"[\s\S]*>down<[\s\S]*>open</);
+    expect(html).toMatch(/aria-label="replicas"[\s\S]*data-replica="127.0.0.1:8001"[^>]*><td><button[^>]*aria-current="true"[\s\S]*>up<[\s\S]*>closed<[\s\S]*>5<[\s\S]*>2 \/ 3</);
+    expect(html).toMatch(/data-replica="127.0.0.1:8002"[^>]*><td><button type="button" class="link">127.0.0.1:8002<[\s\S]*>down<[\s\S]*>open</);
     expect(html).toMatch(/aria-label="routing"[\s\S]*q1[\s\S]*prefix · 3 messages[\s\S]*retry[\s\S]*q0[\s\S]*least load/);
     expect(html).toContain("model-a");
     store.select(B);

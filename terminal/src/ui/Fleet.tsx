@@ -32,12 +32,11 @@ export function Replicas({ fleet }: { fleet: FleetStore }) {
                 <tr
                   key={r.replica}
                   data-replica={r.replica}
-                  aria-selected={selected}
                   data-selected={selected || undefined}
                   onClick={() => fleet.select(r.replica)}
                 >
                   <td>
-                    <button type="button" className="link">
+                    <button type="button" className="link" aria-current={selected || undefined}>
                       {r.replica}
                     </button>
                   </td>

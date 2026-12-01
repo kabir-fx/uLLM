@@ -39,6 +39,8 @@ export class FleetStore {
   version = 0;
 
   private status: SourceStatus = { kind: "connecting" };
+  /** Every replica names its requests r1-0, r1-1, …, so a pick keeps its replica. */
+  private pickedOn: { replica: string | null; rid: string } | null = null;
   private readonly idle: TelemetryStore;
   private routerSeq: number | null = null;
   private readonly listeners = new Set<() => void>();
@@ -68,6 +70,16 @@ export class FleetStore {
 
   select(replica: string): void {
     this.selected = replica;
+    this.changed();
+  }
+
+  /** The request the KV grid and the requests table highlight, on the shown replica only. */
+  picked(): string | null {
+    return this.pickedOn !== null && this.pickedOn.replica === this.selected ? this.pickedOn.rid : null;
+  }
+
+  pick(rid: string | null): void {
+    this.pickedOn = rid === null ? null : { replica: this.selected, rid };
     this.changed();
   }
 

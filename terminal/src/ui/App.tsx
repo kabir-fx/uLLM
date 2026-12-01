@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { Mode } from "../config";
 import type { FleetStore } from "../fleet";
 import { Feed } from "./Feed";
@@ -17,7 +16,8 @@ import { useStore } from "./useStore";
 export function App({ store: fleet, mode = null }: { store: FleetStore; mode?: Mode | null }) {
   useStore(fleet);
   const store = fleet.engine();
-  const [selected, setSelected] = useState<string | null>(null);
+  const picked = fleet.picked();
+  const pick = (rid: string | null) => fleet.pick(rid);
   return (
     <div className={["shell", mode && "with-side", fleet.routed && "routed"].filter(Boolean).join(" ")}>
       <Header store={store} mode={mode} />
@@ -26,9 +26,9 @@ export function App({ store: fleet, mode = null }: { store: FleetStore; mode?: M
       {fleet.routed && <Routing fleet={fleet} />}
       <StepChart store={store} />
       <BatchStrip store={store} />
-      <KvGrid store={store} selected={selected} onSelect={setSelected} />
+      <KvGrid store={store} selected={picked} onSelect={pick} />
       <Feed store={store} />
-      <RequestsTable store={store} selected={selected} onSelect={setSelected} />
+      <RequestsTable store={store} selected={picked} onSelect={pick} />
       {mode && (
         <aside className="side">
           {mode.kind === "live" ? (

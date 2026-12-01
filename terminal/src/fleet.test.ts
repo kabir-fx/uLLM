@@ -29,6 +29,20 @@ describe("FleetStore", () => {
     expect(f.engine()).toBe(f.engines.get(B));
   });
 
+  it("highlights a picked request only on the replica it was picked on", () => {
+    const f = fleet();
+    f.ingest(ev.tagged(A, 0, [ev.hello(), ev.arrived(1, "r1-0")]));
+    f.ingest(ev.tagged(B, 0, [ev.hello(), ev.arrived(1, "r1-0")]));
+    f.pick("r1-0");
+    expect(f.picked()).toBe("r1-0");
+    f.select(B);
+    expect(f.picked()).toBeNull();
+    f.select(A);
+    expect(f.picked()).toBe("r1-0");
+    f.pick(null);
+    expect(f.picked()).toBeNull();
+  });
+
   it("resets only the replica that says hello again", () => {
     const f = fleet();
     f.ingest(ev.tagged(A, 0, [ev.hello(), ev.arrived(1, "r1-0")]));

@@ -286,7 +286,7 @@ def test_a_tools_refs_resolve_against_its_own_parameters(
 
 @pytest.mark.parametrize(
     "guidance",
-    [{"lenient": True}, {"coerce_one_of": True}, {"whitespace_flexible": True}],
+    [{"lenient": True}, {"coerce_one_of": True}],
     ids=repr,
 )
 def test_a_clients_x_guidance_changes_nothing(http: TestClient, guidance: dict[str, Any]) -> None:

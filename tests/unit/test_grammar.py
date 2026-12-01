@@ -65,6 +65,14 @@ def test_a_schema_refuses_other_spellings_and_other_keys(grammars: Grammars, tex
         _accept_all(constraint, list(text.encode()))
 
 
+def test_a_clients_x_guidance_cannot_loosen_the_spelling(grammars: Grammars) -> None:
+    loose = PERSON | {"x-guidance": {"whitespace_flexible": True, "key_separator": ":"}}
+    constraint = grammars.compile(JsonSchema(loose))
+    with pytest.raises(ConstraintFailed):
+        _accept_all(constraint, list(b'{\n"name"'))
+    _write(grammars.compile(JsonSchema(loose)), '{"name": "Ada"}')
+
+
 def test_any_json_object_is_a_schema_of_type_object(grammars: Grammars) -> None:
     constraint = grammars.compile(JsonSchema({"type": "object"}))
     assert _allowed(constraint) == [ord("{")]

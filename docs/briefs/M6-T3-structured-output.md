@@ -1,6 +1,6 @@
 # M6-T3: Structured output and its eval
 
-**State:** built; verdicts in. See Result.
+**State:** built, with verdicts in. See Result.
 **Decision record:** [0048](../decisions/0048-structured-output.md) (the full design, for agents) · **Spec:** roadmap A3, Q6, task M6-T3
 
 ## The goal

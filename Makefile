@@ -71,7 +71,7 @@ chaos: ## Kill one of three `ullm serve --fake` replicas behind the router mid-r
 	cd router && go test -race -tags chaos -run Chaos -count=1 -v ./cmd/ullm-router/
 
 tracing: ## One connected trace per request through the router and `ullm serve --fake` (decision 0052)
-	cd router && go test -race -tags chaos -run Trace -count=1 -v ./cmd/ullm-router/
+	cd router && go test -race -tags chaos -run '^TestTrace' -count=1 -v ./cmd/ullm-router/
 
 # --- Full check: one target per CI job; ci.yml calls these -------------------
 

@@ -1,6 +1,6 @@
 # M6-T5: MCP server
 
-**State:** in build. You approved the design and the recommended answers.
+**State:** DONE at `be13ffa`. Read the Result, then type `/ship` in this chat.
 **Decision record:** [0052](../decisions/0052-mcp-server.md) (the full design, for agents) · **Spec:** roadmap M6-T5 (A4)
 
 ## The goal
@@ -103,3 +103,33 @@ Preemption throws away KV work and costs a new prefill. The cap only limits admi
 </details>
 
 ## Result
+
+**DONE.** The proof is VERIFIED at `d5b4b37`. The review is READY at `be13ffa`, and the fix commits after `d5b4b37` are covered. `make ci` passed at `86ccfb4`. The equivalence suite passed (21 tests), and the eval gate scored 20 of 20.
+
+Changes against the plan:
+
+- One unreachable replica no longer fails `kv`, `config` or `metrics`. That replica gets an `error` field, and `metrics` returns `samples` and `errors`. Both reviewers found this.
+- The `ullm_kv_max_concurrent_seqs` gauge now follows the `limits` event. A reviewer found that it stayed at the start value.
+- The MCP follower now applies each `limits` event to its `hello`. So `config` shows one cap, not two.
+- `set_limits` on a stopped engine raises `Unavailable`. `/admin/limits` then answers 503.
+- `/admin` refuses any request that carries `Origin`. Any page on the terminal port passes its CORS check. You chose this fix.
+- `requests` names each replica by its URL, as `config` does. The first recorded session showed the mismatch.
+- The recording script keeps only the messages. The raw stream holds your rate limits and credential expiry. The script now removes its work directory at exit.
+- `QUALITY.md` now counts `core` plus `runner` at 2,717 lines. You chose to update the figure.
+
+Not proven:
+
+- `/admin/limits` with a stopped engine was not tried on a live server. A client test covers it, and the code maps the error to 503.
+- No `make bench-smoke`. You agreed that the change adds no work for each step.
+
+Passes to later slices:
+
+- E16 adds the policy switch.
+- Every `ullm serve` reports the same replica name, `r1`. So rids such as `r1-2` repeat across replicas. The agent in the session noticed this. Add a `--replica` flag to `ullm serve`.
+
+Read these yourself:
+
+- `src/ullm/core/client.py` `set_limits`: no ticket is sent before every check passes.
+- `src/ullm/telemetry/check.py` `_Caps`: admissions are held to the current cap, and steps to the highest cap seen.
+- `router/internal/telemetry/hub.go` `kept` and `cached.keep`: a late reader gets the newest `kv.snapshot` and `limits` in arrival order.
+

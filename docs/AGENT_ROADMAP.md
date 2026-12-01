@@ -646,7 +646,7 @@ A milestone is done when its gate passes. Tags: `[design]` needs approval before
 - [x] **M6-T2** Tool-call eval across the three quantizations (Q6).
 - [x] **M6-T3** `[design]` Structured output and its eval (A3, Q6).
 - [x] **M6-T4** Router record mode; capture and replay workload D (R7, B2).
-- [ ] **M6-T5** MCP server (A4).
+- [x] **M6-T5** MCP server (A4).
 
 **Gate G6:** SDK tool round trip green; evals committed; workload D results committed; the MCP server used from a coding agent.
 

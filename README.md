@@ -88,6 +88,24 @@ Qwen3-0.6B in bf16, 8-bit and 4-bit (the pre-quantized mlx-community weights), e
 Perplexity ± its standard error (delta method, as mlx-lm's `eval_ppl`), over 298,716 tokens in 1,024-token windows. Exact match and tool-call validity ± their binomial standard error in points. Greedy, thinking off, one GSM8K prompt (decision 0036). A tool-call reply is valid when every call matches its tool's JSON Schema, BFCL `simple_python` and `multiple` (decision 0047). Output tok/s and the footprint come from the GSM8K run itself: through `ullm serve --max-num-seqs 1`, HTTP and prefill included. They are not a benchmark under B5. The footprint includes the KV blocks the prefix cache, on by default, holds after the 200 GSM8K prompts (decision 0047). Apple M4, 16 GB, macOS 27.2.1; mlx 0.32.4, mlx-lm 0.32.2; commit `81379bf`; on AC power, Low Power Mode off (decision 0040).
 <!-- evals.table: end -->
 
+## Structured output
+
+`response_format` with `json_object` or a JSON schema, `tool_choice: "required"` and a named tool are enforced while the model samples: llguidance turns the schema into a token mask for each step, and the sampler removes every token the mask forbids (decision 0048). The table is generated from the committed runs in [`evals/results/m6/`](evals/results/m6/) and [`bench/results/m6/t3-throughput`](bench/results/m6/t3-throughput/) by `make readme` ([claim 62](docs/CLAIMS.md)).
+
+<!-- evals.table structured: generated from evals/results/m6/t3-* and bench/results/m6/t3-throughput by `make readme` -->
+| Qwen3-0.6B | bf16 | 8-bit | 4-bit |
+|---|---|---|---|
+| JSONSchemaBench valid, 200 schemas, constrained | 85.5% ± 2.5 | 85.5% ± 2.5 | 82.5% ± 2.7 |
+| Refused / cut off / invalid, constrained | 20 / 9 / 0 | 20 / 9 / 0 | 20 / 15 / 0 |
+| The same schemas, free (`text`) | 0.0% ± 0.0 | 0.0% ± 0.0 | 0.0% ± 0.0 |
+| Free: valid inside a ```json fence / not JSON / cut off | 138 / 181 / 19 | 134 / 181 / 19 | 130 / 181 / 19 |
+| BFCL valid, `tool_choice: required`, 600 items | 99.8% ± 0.2 | 99.8% ± 0.2 | 99.8% ± 0.2 |
+
+Validity is the share of all 200 schemas whose reply parses and passes the schema's own JSON Schema draft, ± its binomial standard error in points; a schema the server refuses (llguidance cannot compile it) counts as not valid. The first 100 test schemas of JSONSchemaBench's Glaiveai2K and Github_medium, the benchmark's own instruction with no worked examples, greedy, thinking off, 512 tokens at most, one request at a time (decision 0048). A fenced reply does not count as valid: a client parsing it as JSON fails. Cost of the constraint, bf16, the same schemas from 8 clients to `--max-num-seqs 8`: output 179.1 tok/s constrained, 173.8 free; TPOT p50 32.5 and 42.8 ms, p99 86.8 and 64.3 ms (the free replies are a different length and content, so this is not a paired comparison). Apple M4, 16 GB, macOS 27.2.1; mlx 0.32.4, mlx-lm 0.32.2; commit `df3e258`; on AC power, Low Power Mode off (decision 0040).
+<!-- evals.table structured: end -->
+
+Measured on its own, paired on the same 8 sequences, a fully masked 8-row decode step takes 24.24 ms at p50 against 23.41 ms without masks, and the engine thread spends 29 µs per constrained token at p50 (242 µs at p99) advancing the grammar ([claim 63](docs/CLAIMS.md)).
+
 ## Verify it yourself
 
 On any Apple Silicon Mac with [uv](https://docs.astral.sh/uv/), Go 1.25, Node 24 and pnpm:

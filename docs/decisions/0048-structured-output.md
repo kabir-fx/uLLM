@@ -1,6 +1,6 @@
 # 0048: Structured output: llguidance masks, the request owns its constraint, the mask rides in the plan
 
-**Status:** proposed · **Task:** M6-T3 (A3, Q6)
+**Status:** accepted · **Task:** M6-T3 (A3, Q6)
 
 ## Context
 
@@ -18,7 +18,7 @@ Measured with a throwaway venv (Python 3.12, `mlx==0.32.4`, `transformers==5.23.
 | outlines-core 0.2.14 | yes | regex and JSON schema only; no token references | `{"type": "object"}` took 3.92 s to index, per request |
 | xgrammar 0.2.9 | pulls `torch==2.15.0` | | rejected for the dependency |
 
-llguidance on the Qwen3 vocabulary (151,936 logits, so 18,996 mask bytes):
+llguidance on the Qwen3 vocabulary (151,936 logits; llguidance's bitmask is 18,996 bytes, C3's 18,992, see As built):
 
 - Building the `LLTokenizer` from the Hugging Face tokenizer takes 1.8 s, once at startup.
 - Compiling a grammar takes 0.2 to 3.1 ms for the schemas tried, 36.6 ms for a 20,000-value `enum`.
@@ -158,13 +158,29 @@ What it does not do: speculative or jump-forward decoding (`compute_ff_tokens`),
 - **xgrammar:** needs torch.
 - **Check and resample** (no mask): unbounded retries, and greedy would repeat the same wrong token.
 
-## Open questions for the author
+## Questions the author settled
+
+The author approved the design as recommended: no `<think>` block, 400 for JSON with tools under `auto`, `strict` only where enforced, a failed grammar ends the reply, and step limits lowered only if a measured step passed 1 ms (it did not, see As built).
 
 1. With thinking on, may the model write a `<think>` block before the JSON? Recommended: no. The grammar starts at the first token, so `content` always parses.
 2. `response_format` JSON with tools offered under `auto`: refuse, or allow "JSON or calls"? Recommended: refuse with 400 for now.
 3. `strict: true` on a tool: accept it when `tool_choice` is `required` or named, where the schema is enforced, and keep the 400 under `auto`? Recommended: yes.
 4. A grammar failure in the middle of a reply: end the request with an error, or continue without the constraint? Recommended: end it.
 5. If a hostile schema makes one mask cost more than 1 ms, lower `step_lexer_fuel` and `step_max_items` so the request fails instead? Recommended: yes.
+
+## As built
+
+- **Mask length.** C3 keeps `4 * ceil(vocab_size / 32)` bytes (18,992 for Qwen3). llguidance 1.9.1 returns `vocab_size // 32 + 1` words (18,996 bytes); the adapter cuts the last word, whose bits name no token.
+- **First mask.** `Engine._arrive` calls `Request.constrain()` after the request is live and queued, so a `ConstraintFailed` there ends it with `Failed("error")` before the runner sees it.
+- **A finished request** accepts nothing: `Request.append` advances the constraint and takes the next mask only when the token did not finish the reply. A reply cut by `max_tokens` or a stop string cannot turn into an error.
+- **Plans without constraints are unchanged:** `DecodePlan.masks` is `()` unless a row has a mask, and the sampler builds today's graph for a row without one. `make equivalence` passes (21 tests), and `make bench-smoke` gives 60.0 output tok/s and TPOT p50 15.5 ms against the base's 59.9 and 15.7.
+- **MLX reads the mask** with `mx.array(memoryview(mask))`: MLX 0.32.4 accepts any buffer, though its stub lists only DLPack objects.
+- **`Grammars.from_json`** builds the `LLTokenizer` from `MLXTokenizer.tokenizer_json()`, the Hugging Face `tokenizer.json`, so llguidance stays out of the runner. Tests without a model build one from a 256-byte vocabulary through llguidance's `TokenizerWrapper`, with `<tool_call>` and `</tool_call>` added as special tokens, so the server tests run real grammars on `FakeRunner`.
+- **Q5, measured** on Qwen3's tokenizer with default limits, 60 random allowed tokens per walk, 3 walks each: a 20,000-value `enum`, 500 optional properties, 40 nested `anyOf` levels, a backtracking `pattern`, a 2,000-branch `pattern`, an array of 50-property `anyOf` objects. No step after the first passed 0.53 ms. The first mask in a process took 0.76 to 1.37 ms once; later grammars' first masks took 0.03 to 0.04 ms. So the limits stay at llguidance's defaults. 40 nested `anyOf` levels are refused at compile ("recursion limit exceeded"); 500 optional properties compile and then fail mid-reply on `max_items_in_row` (2,000), which ends the reply with an error (question 4).
+- **`oneOf` is refused** with a 400: llguidance does not implement it unless `coerce_one_of` treats it as `anyOf`, which can accept JSON that matches two branches. Refusing keeps "valid" exact.
+- **Eval prompt:** JSONSchemaBench's own system message, `core/messages.py` of `epfl-dlab/jsonschemabench` at `8003e84`, with none of its worked examples (its code adds two by default), then the schema. One more count beside the labels: free replies that are one ```` ```json ```` fence around valid JSON (`valid_in_fence`). They are not scored valid.
+- **On the real model,** greedy Qwen3-0.6B repeats inside an unbounded array until `max_tokens`; forced to call on "Hello!", it calls `get_weather` for city after city until `max_tokens`; and with thinking on, `json_object` gets its reasoning as one long string. Each reply matches the grammar.
+- **Results** (claims 62 and 63): constrained, 171, 171 and 165 of 200 schemas valid for bf16, 8-bit and 4-bit, none invalid, 20 refused (7 for `oneOf`, 6 for an unknown `format`, 5 for unimplemented keywords such as `dependencies`, 2 for `minProperties` or `maxProperties` with free keys), the rest cut off at 512 tokens; free, none parses, 130 to 138 are fenced valid JSON. BFCL with `required`, 599 of 600 for each. Paired cost: an 8-row decode step with every row masked is 24.24 ms at p50 against 23.41 ms (+3.5%); the grammar costs 29 µs per token at p50 and 242 µs at p99 on the engine thread. Three tokens of ordinary schemas take 1.0 to 1.4 ms, every run. The author kept the default limits: question 5's bound was for hostile schemas, and lowering the limits would end those three valid replies with an error. The 8-client run (179.1 against 173.8 output tok/s) is not a paired comparison: constrained replies are shorter and 20 are refused.
 
 ## First step
 

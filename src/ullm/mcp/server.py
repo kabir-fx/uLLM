@@ -158,6 +158,15 @@ class _Fleet:
             raise ToolError(f"cannot read {url}: {e!r}") from None
         return response.text
 
+    async def post(self, url: str, body: dict[str, int]) -> Any:
+        try:
+            response = await self._http.post(url, json=body, timeout=TIMEOUT_S)
+        except httpx2.HTTPError as e:
+            raise ToolError(f"cannot reach {url}: {e!r}") from None
+        if response.status_code != 200:
+            raise ToolError(f"{url} refused: {response.text[:200]}")
+        return response.json()
+
     async def router(self) -> list[RouterReplica] | None:
         health = await self.get(f"{self.url}/health")
         if not isinstance(health, dict) or "replicas" not in health:
@@ -305,14 +314,6 @@ def build(url: str, bench_dir: Path, http: httpx2.AsyncClient) -> MCPServer:
         }
         if not body:
             raise ToolError("set max_num_seqs, max_in_flight or both")
-        try:
-            response = await http.post(
-                f"{replica.rstrip('/')}/admin/limits", json=body, timeout=TIMEOUT_S
-            )
-        except httpx2.HTTPError as e:
-            raise ToolError(f"cannot reach {replica}: {e!r}") from None
-        if response.status_code != 200:
-            raise ToolError(f"{replica} refused: {response.text[:200]}")
-        return Limits.model_validate(response.json())
+        return Limits.model_validate(await fleet.post(f"{replica.rstrip('/')}/admin/limits", body))
 
     return server

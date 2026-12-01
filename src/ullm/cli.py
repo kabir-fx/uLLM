@@ -161,7 +161,7 @@ def _serve(args: argparse.Namespace) -> int:
 
 
 def _otlp_endpoint(value: str) -> str:
-    """A collector's base URL, as the router checks it (decision 0051): the exporter appends
+    """A collector's base URL, as the router checks it (decision 0052): the exporter appends
     ``/v1/traces``, and sends nowhere useful for anything else."""
     url = urlsplit(value)
     if (

@@ -16,7 +16,7 @@ def _config(monkeypatch: pytest.MonkeyPatch, *flags: str) -> ServeConfig:
         runner: Any, tokenizer: Any, config: ServeConfig, emit: Any, grammars: Any, tracer: Any
     ) -> None:
         assert grammars is None  # the fake's text is never JSON, so it refuses structured output
-        assert tracer is None  # no --otlp-endpoint, no spans (0051)
+        assert tracer is None  # no --otlp-endpoint, no spans (0052)
         built.append(config)
 
     monkeypatch.setattr(cli, "create_app", create_app)
@@ -57,7 +57,7 @@ def test_the_prefix_cache_is_on_unless_turned_off(monkeypatch: pytest.MonkeyPatc
 def test_otlp_endpoint_must_be_a_collectors_base_url(
     endpoint: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The same rule as the router's (decision 0051): the server must not start with spans
+    """The same rule as the router's (decision 0052): the server must not start with spans
     going nowhere."""
     monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: None)
     with pytest.raises(SystemExit) as refused:

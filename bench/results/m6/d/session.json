@@ -1,0 +1,14 @@
+{
+  "served_models": {
+    "ullm-cache-off": "mlx-community/Qwen3-0.6B-bf16",
+    "ullm-cache-off-twin": "mlx-community/Qwen3-0.6B-bf16",
+    "ullm-cache-on": "mlx-community/Qwen3-0.6B-bf16"
+  },
+  "smoke": false,
+  "settle_s": 600.0,
+  "started_unix": 1796113879.755571,
+  "ended_unix": 1796123481.80839,
+  "blocks_planned": 3,
+  "blocks_run": 3,
+  "ended": "completed"
+}

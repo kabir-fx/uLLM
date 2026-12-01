@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 CORE = Path(__file__).resolve().parents[2] / "src" / "ullm" / "core"
-# OpenTelemetry too: the engine thread makes no span (decision 0051).
+# OpenTelemetry too: the engine thread makes no span (decision 0052).
 FORBIDDEN_ROOTS = {"mlx", "mlx_lm", "opentelemetry"}
 
 

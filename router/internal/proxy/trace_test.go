@@ -42,7 +42,7 @@ func (h *headers) all() []string {
 	return append([]string(nil), h.got...)
 }
 
-func recorded(t *testing.T) (*tracetest.SpanRecorder, trace.Tracer) {
+func spanRecorder(t *testing.T) (*tracetest.SpanRecorder, trace.Tracer) {
 	t.Helper()
 	rec := tracetest.NewSpanRecorder()
 	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(rec))
@@ -88,7 +88,7 @@ func attr(s sdktrace.ReadOnlySpan, key string) attribute.Value {
 }
 
 func TestARequestIsOneRouterRequestSpanAndTheReplicaGetsItsForwardSpan(t *testing.T) {
-	rec, tracer := recorded(t)
+	rec, tracer := spanRecorder(t)
 	var h headers
 	up := h.replica(t)
 	r := routeTraced(t, routing.DefaultBreaker, tracer, up)
@@ -128,7 +128,7 @@ func TestARequestIsOneRouterRequestSpanAndTheReplicaGetsItsForwardSpan(t *testin
 }
 
 func TestARetryIsASecondForwardUnderTheSameRouterRequest(t *testing.T) {
-	rec, tracer := recorded(t)
+	rec, tracer := spanRecorder(t)
 	var h headers
 	r := routeTraced(t, routing.DefaultBreaker, tracer, refused(t), h.replica(t))
 
@@ -161,7 +161,7 @@ func TestARetryIsASecondForwardUnderTheSameRouterRequest(t *testing.T) {
 
 func TestAnInvalidTraceparentStartsANewTrace(t *testing.T) {
 	for _, header := range []string{"", "garbage", "00-" + strings.Repeat("0", 32) + "-" + clientSpan + "-01"} {
-		rec, tracer := recorded(t)
+		rec, tracer := spanRecorder(t)
 		var h headers
 		r := routeTraced(t, routing.DefaultBreaker, tracer, h.replica(t))
 		postWith(t, r.url, header)
@@ -183,7 +183,7 @@ func TestWithTracingOffTheReplicaGetsTheClientsHeaderUntouched(t *testing.T) {
 }
 
 func TestNoReplicaEndsTheRouterRequestWithAnError(t *testing.T) {
-	rec, tracer := recorded(t)
+	rec, tracer := spanRecorder(t)
 	r := routeTraced(t, routing.DefaultBreaker, tracer, refused(t))
 	if resp := postWith(t, r.url, traceparent); resp.StatusCode != 503 {
 		t.Fatalf("status %d", resp.StatusCode)
@@ -195,7 +195,7 @@ func TestNoReplicaEndsTheRouterRequestWithAnError(t *testing.T) {
 }
 
 func TestTheClientsTracestateIsDroppedWithAnInvalidTraceparent(t *testing.T) {
-	_, tracer := recorded(t)
+	_, tracer := spanRecorder(t)
 	var got []string
 	var mu sync.Mutex
 	up := serve(t, func(w http.ResponseWriter, r *http.Request) {

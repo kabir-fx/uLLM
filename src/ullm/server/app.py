@@ -94,7 +94,7 @@ def create_app(
     """With ``emit``, the engine's events go there and nothing streams or counts them; without,
     the app runs its own bus and serves ``/telemetry/stream`` and ``/metrics``. Without
     ``grammars``, structured output is refused (decision 0049). Without ``tracer``, spans
-    are not recorded, and a valid ``traceparent`` reaches the ticket in canonical form (0051)."""
+    are not recorded, and a valid ``traceparent`` reaches the ticket in canonical form (0052)."""
     info = runner.info()
     max_body = max_body_bytes(tokenizer.token_bytes(), info.max_model_len)
     created = int(time.time())

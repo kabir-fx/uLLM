@@ -47,7 +47,7 @@ class IllegalTransition(ValueError):
 @dataclass(frozen=True, slots=True)
 class Phases:
     """A finished request's phase times on the telemetry clock; the API thread turns them
-    into spans (decision 0051)."""
+    into spans (decision 0052)."""
 
     arrived_ms: float
     admitted_ms: float  # the first admission

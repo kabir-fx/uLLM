@@ -1,6 +1,6 @@
 //go:build chaos
 
-// The connected-trace test (O4, decision 0051): a real `ullm serve --fake` behind the router,
+// The connected-trace test (O4, decision 0052): a real `ullm serve --fake` behind the router,
 // both sending spans to one OTLP/HTTP receiver. `make tracing` runs it.
 package main
 
@@ -164,7 +164,7 @@ func TestTraceIsOneConnectedTracePerRequest(t *testing.T) {
 	healthDone := make(chan struct{})
 	go func() { health.Run(ctx, pool, interval, &http.Client{}); close(healthDone) }()
 	defer func() { cancel(); <-healthDone }()
-	router := httptest.NewServer(newHandler(pool, m, proxy.DefaultTimeouts, tracers.Tracer("ullm-router"), telemetry.Start(ctx, pool, &http.Client{}, m)))
+	router := httptest.NewServer(newHandler(pool, m, proxy.DefaultTimeouts, tracers.Tracer("ullm-router"), telemetry.Start(ctx, pool, &http.Client{}, m), nil))
 	defer router.Close()
 	waitFor(t, 5*interval, "the replica healthy", func() bool { return pool.Replicas()[0].Healthy() })
 

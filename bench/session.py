@@ -28,17 +28,19 @@ from typing import IO, Literal
 
 import httpx2
 from bench import analysis, conditions, schema
-from bench.loadgen import closed_loop
+from bench.loadgen import closed_loop, recorded_loop
 from bench.plan import Plan, in_order, plan
 from bench.schema import (
+    AnyRequest,
     EngineSpec,
     Group,
     Probe,
     Sent,
     SessionInfo,
     SessionRecord,
+    TraceRequest,
+    TraceWorkload,
     Workload,
-    WorkloadRequest,
 )
 from bench.target import Target, port_in_use, ready
 from pydantic import JsonValue
@@ -66,10 +68,15 @@ class Live:
     extra_body: dict[str, JsonValue]
 
     async def send(
-        self, requests: Sequence[WorkloadRequest], concurrency: int, kwargs: dict[str, bool]
+        self, requests: Sequence[AnyRequest], concurrency: int, kwargs: dict[str, bool]
     ) -> list[Sent]:
         return await closed_loop(
             self.client, self.served, requests, concurrency, kwargs, extra_body=self.extra_body
+        )
+
+    async def replay(self, requests: Sequence[TraceRequest], kwargs: dict[str, bool]) -> list[Sent]:
+        return await recorded_loop(
+            self.client, self.served, requests, kwargs, extra_body=self.extra_body
         )
 
     async def stop(self) -> None:
@@ -144,9 +151,12 @@ def _model_dir(group: Group) -> str | None:
     return str(path)
 
 
-def _plan(group: Group, workload: Workload) -> Plan:
+def _plan(group: Group, workload: Workload | TraceWorkload) -> Plan:
     names = [s.name for s in group.servers_in_order]
+    if isinstance(workload, TraceWorkload) != (group.pace == "recorded"):
+        raise ValueError(f"a {group.pace} pace cannot send workload {workload.name!r}")
     if group.in_order is None:
+        assert isinstance(workload, Workload)  # the pace check above
         return plan(
             workload.requests, names, group.prompts_per_chunk, group.warmup_per_chunk, group.seed
         )
@@ -178,7 +188,7 @@ class Session:
         self,
         group: Group,
         p: Plan,
-        workload: Workload,
+        workload: Workload | TraceWorkload,
         servers: dict[str, Server],
         out: Path,
         args: argparse.Namespace,
@@ -250,7 +260,7 @@ class Session:
             pass
 
     async def chunk(
-        self, block: int, pos: int, server: Server, warmup: Sequence[WorkloadRequest]
+        self, block: int, pos: int, server: Server, warmup: Sequence[AnyRequest]
     ) -> bool:
         """One engine's turn: start it if it runs per chunk, warm it up, send the block, probe.
         False when a request failed."""
@@ -260,7 +270,13 @@ class Session:
         try:
             warm = await live.send(warmup, concurrency, self.kwargs)
             self.record(name, block, pos, "warmup", warm)
-            measured = await live.send(self.plan.blocks[block], concurrency, self.kwargs)
+            requests = self.plan.blocks[block]
+            if self.group.pace == "recorded":
+                trace = [r for r in requests if isinstance(r, TraceRequest)]
+                assert len(trace) == len(requests)  # _plan matched the pace to the workload
+                measured = await live.replay(trace, self.kwargs)
+            else:
+                measured = await live.send(requests, concurrency, self.kwargs)
             self.record(name, block, pos, "measure", measured)
             self.probe(block, name, live)
         finally:
@@ -319,7 +335,7 @@ async def _run(session: Session) -> None:
 
 def run(args: argparse.Namespace) -> int:
     group = Group.model_validate_json(args.group.read_text())
-    workload = schema.load_workload(args.workload)
+    workload = schema.load_any(args.workload)
     try:
         p = _plan(group, workload)
     except ValueError as e:

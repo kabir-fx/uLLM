@@ -1,5 +1,5 @@
 # O3: Prometheus and Grafana for `ullm serve` on the Mac (decision 0029); O4: Jaeger for
-# traces (decision 0051). Engines never run here: Docker's Linux VM cannot reach the Metal
+# traces (decision 0052). Engines never run here: Docker's Linux VM cannot reach the Metal
 # GPU. Ports bind to 127.0.0.1 (rule 13).
 name: ullm-observe
 

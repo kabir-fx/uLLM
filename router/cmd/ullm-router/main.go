@@ -24,6 +24,7 @@ import (
 	"github.com/kabir-fx/uLLM/router/internal/health"
 	"github.com/kabir-fx/uLLM/router/internal/metrics"
 	"github.com/kabir-fx/uLLM/router/internal/proxy"
+	"github.com/kabir-fx/uLLM/router/internal/record"
 	"github.com/kabir-fx/uLLM/router/internal/routing"
 	"github.com/kabir-fx/uLLM/router/internal/telemetry"
 	"go.opentelemetry.io/otel/attribute"
@@ -48,6 +49,7 @@ type config struct {
 	replicas []string
 	interval time.Duration
 	otlp     string // a collector's base URL; "" sends no spans
+	record   string
 }
 
 type addrs []string
@@ -74,6 +76,7 @@ func parse(args []string, stderr io.Writer) (config, error) {
 	fs.Var(&replicas, "replica", "a replica, 127.0.0.1:<port>; repeat for each (default the three on 8001 to 8003)")
 	interval := fs.Duration("health-interval", 2*time.Second, "time between health checks of a replica")
 	otlp := fs.String("otlp-endpoint", "", "send traces as OTLP/HTTP to this collector, such as http://127.0.0.1:4318")
+	record := fs.String("record", "", "a new file to write each chat request's body and arrival to, for workload D; it holds prompt text")
 	if err := fs.Parse(args); err != nil {
 		return config{}, err
 	}
@@ -104,7 +107,7 @@ func parse(args []string, stderr io.Writer) (config, error) {
 		}
 		ports[p] = true
 	}
-	return config{port: *port, replicas: replicas, interval: *interval, otlp: *otlp}, nil
+	return config{port: *port, replicas: replicas, interval: *interval, otlp: *otlp, record: *record}, nil
 }
 
 // tracerProvider sends the router's spans to the collector at endpoint in batches from its
@@ -128,9 +131,9 @@ func tracerProvider(ctx context.Context, endpoint, instance string) (trace.Trace
 	return tp, tp.Shutdown, nil
 }
 
-func newHandler(pool *routing.Pool, m *metrics.Router, t proxy.Timeouts, tracer trace.Tracer, fan *telemetry.Fan) http.Handler {
+func newHandler(pool *routing.Pool, m *metrics.Router, t proxy.Timeouts, tracer trace.Tracer, fan *telemetry.Fan, rec func(time.Time, []byte)) http.Handler {
 	mux := http.NewServeMux()
-	forward := proxy.New(pool, m, t, fan, tracer)
+	forward := proxy.New(pool, m, t, fan, tracer, rec)
 	mux.Handle("POST /v1/chat/completions", forward)
 	mux.Handle("GET /v1/models", forward)
 	mux.Handle("GET /telemetry/stream", fan)
@@ -213,6 +216,18 @@ func run(args []string, stderr io.Writer) int {
 		return 1
 	}
 
+	var rec *record.Recorder
+	var recordFunc func(time.Time, []byte)
+	if cfg.record != "" {
+		rec, err = record.Open(cfg.record, time.Now(), stderr)
+		if err != nil {
+			fmt.Fprintln(stderr, "ullm-router: --record:", err)
+			return 2
+		}
+		recordFunc = rec.Record
+		fmt.Fprintf(stderr, "ullm-router: recording request bodies to %s; the file holds prompt text\n", cfg.record)
+	}
+
 	checks := &http.Client{Transport: &http.Transport{DialContext: (&net.Dialer{Timeout: time.Second}).DialContext}}
 	fan := telemetry.Start(ctx, pool, checks, m)
 	healthDone := make(chan struct{})
@@ -221,7 +236,7 @@ func run(args []string, stderr io.Writer) int {
 	// Local only (rule 13): no option binds another address.
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           newHandler(pool, m, proxy.DefaultTimeouts, tracers.Tracer("ullm-router"), fan),
+		Handler:           newHandler(pool, m, proxy.DefaultTimeouts, tracers.Tracer("ullm-router"), fan, recordFunc),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	served := make(chan error, 1)
@@ -242,6 +257,14 @@ func run(args []string, stderr io.Writer) int {
 		cancel()
 	}
 	<-healthDone
+	if rec != nil {
+		n, err := rec.Close()
+		fmt.Fprintf(stderr, "ullm-router: recorded %d requests to %s\n", n, cfg.record)
+		if err != nil {
+			fmt.Fprintln(stderr, "ullm-router: the record is incomplete:", err)
+			code = 1
+		}
+	}
 	grace, cancel := context.WithTimeout(context.Background(), ShutdownGrace)
 	defer cancel()
 	if err := shutdownTracing(grace); err != nil {

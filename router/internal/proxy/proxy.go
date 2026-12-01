@@ -54,7 +54,7 @@ type Recorder interface {
 }
 
 // traceContext reads and writes W3C traceparent, built here so no global or environment
-// setting changes it (decision 0051).
+// setting changes it (decision 0052).
 var traceContext = propagation.TraceContext{}
 
 type handler struct {
@@ -66,23 +66,26 @@ type handler struct {
 	client    *http.Client
 	gap       time.Duration
 	seed      maphash.Seed
+	record    func(arrival time.Time, body []byte)
 }
 
 // New makes the proxy. Each request is a router.request span and each attempt a
 // router.forward span under it, whose context the replica gets as its traceparent. With a
 // no-op tracer, a valid client traceparent and its tracestate reach the replica in canonical
-// form; an invalid traceparent reaches it as sent, without its tracestate (decision 0051).
-func New(pool *routing.Pool, m *metrics.Router, t Timeouts, decisions Recorder, tracer trace.Tracer) http.Handler {
+// form; an invalid traceparent reaches it as sent, without its tracestate (decision 0052).
+// record, when not nil, gets each chat request's body before routing (R7, decision 0051).
+func New(pool *routing.Pool, m *metrics.Router, t Timeouts, decisions Recorder, tracer trace.Tracer, record func(arrival time.Time, body []byte)) http.Handler {
 	transport := &http.Transport{
 		DialContext:           (&net.Dialer{Timeout: t.Connect}).DialContext,
 		ResponseHeaderTimeout: t.FirstByte,
 		DisableCompression:    true,
 		MaxIdleConnsPerHost:   64, // the engine's default max_in_flight; Go's default of 2 redials under load
 	}
-	return &handler{tracer: tracer, pool: pool, metrics: m, decisions: decisions, client: &http.Client{Transport: transport}, gap: t.Gap, seed: maphash.MakeSeed()}
+	return &handler{tracer: tracer, pool: pool, metrics: m, decisions: decisions, client: &http.Client{Transport: transport}, gap: t.Gap, seed: maphash.MakeSeed(), record: record}
 }
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	arrival := time.Now()
 	ctx, span := h.tracer.Start(traceContext.Extract(r.Context(), propagation.HeaderCarrier(r.Header)),
 		"router.request", trace.WithSpanKind(trace.SpanKindServer), trace.WithAttributes(attribute.String("path", r.URL.Path)))
 	defer span.End()
@@ -100,6 +103,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	var prefix []uint64
 	if r.URL.Path == "/v1/chat/completions" {
+		if h.record != nil {
+			h.record(arrival, body)
+		}
 		prefix = prefixKeys(h.seed, body)
 	}
 	rid := fmt.Sprintf("q%d", h.requests.Add(1)-1)

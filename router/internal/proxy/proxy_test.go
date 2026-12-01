@@ -105,7 +105,7 @@ func routeTraced(t *testing.T, b routing.Breaker, tracer trace.Tracer, ups ...*u
 	}
 	m := metrics.New(pool)
 	d := &decisions{}
-	srv := httptest.NewServer(New(pool, m, short, d, tracer))
+	srv := httptest.NewServer(New(pool, m, short, d, tracer, nil))
 	t.Cleanup(srv.Close)
 	return &router{url: srv.URL, metrics: m, pool: pool, decisions: d}
 }
@@ -816,5 +816,50 @@ func TestModelsGivesNoVerdict(t *testing.T) {
 		if got := rt.outcome(t); got != "NoVerdict" {
 			t.Fatalf("GET /v1/models answered %d: outcome %s", resp.StatusCode, got)
 		}
+	}
+}
+
+type recorded struct {
+	mu     sync.Mutex
+	bodies []string
+}
+
+func (r *recorded) record(_ time.Time, body []byte) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.bodies = append(r.bodies, string(body))
+}
+
+func TestEachChatRequestIsRecordedOnceBeforeRoutingAndModelsIsNot(t *testing.T) {
+	dead := refused(t)
+	ok := serve(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{}`)) })
+	pool := routing.NewPool([]string{dead.addr, ok.addr}, routing.DefaultBreaker)
+	for _, r := range pool.Replicas() {
+		r.SetHealthy(true)
+	}
+	rec := &recorded{}
+	srv := httptest.NewServer(New(pool, metrics.New(pool), short, &decisions{}, noop.NewTracerProvider().Tracer(""), rec.record))
+	t.Cleanup(srv.Close)
+
+	body := `{"model":"m","messages":[{"role":"user","content":"hi"}]}`
+	if resp := post(t, srv.URL, body); resp.StatusCode != 200 {
+		t.Fatalf("status %d", resp.StatusCode)
+	}
+	resp, err := http.Get(srv.URL + "/v1/models")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	for _, r := range pool.Replicas() {
+		r.SetHealthy(false)
+	}
+	if resp := post(t, srv.URL, `{"messages":[]}`); resp.StatusCode != 503 {
+		t.Fatalf("no replica: status %d", resp.StatusCode)
+	}
+
+	rec.mu.Lock()
+	defer rec.mu.Unlock()
+	if want := []string{body, `{"messages":[]}`}; fmt.Sprint(rec.bodies) != fmt.Sprint(want) {
+		t.Fatalf("recorded %q, want %q", rec.bodies, want)
 	}
 }

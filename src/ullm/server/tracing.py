@@ -1,4 +1,4 @@
-"""O4: ``api.request`` and the engine's phases as OpenTelemetry spans (decision 0051).
+"""O4: ``api.request`` and the engine's phases as OpenTelemetry spans (decision 0052).
 
 The engine thread makes no span. It returns the phase times on ``Finished``, and the API
 thread records them here, after the fact, with their real start and end times.

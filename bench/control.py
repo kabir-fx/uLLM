@@ -17,7 +17,7 @@ from typing import Annotated, Literal
 import httpx2
 import uvicorn
 from bench.loadgen import closed_loop, open_loop
-from bench.schema import Frozen, Sent, Workload, load_workload
+from bench.schema import Frozen, Sent, TraceWorkload, Workload, load_any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
@@ -82,11 +82,11 @@ def target_client(base_url: str) -> httpx2.AsyncClient:
 
 def create_control_app(target: httpx2.AsyncClient, workloads: Path) -> FastAPI:
     """``target`` has the server's base URL. Workloads are ``workloads/*.json``, named by stem."""
-    found = {path.stem: load_workload(path) for path in sorted(workloads.glob("*.json"))}
+    found = {path.stem: load_any(path) for path in sorted(workloads.glob("*.json"))}
     status = IDLE
     task: asyncio.Task[None] | None = None
 
-    async def run(spec: LoadSpec, workload: Workload) -> None:
+    async def run(spec: LoadSpec, workload: Workload | TraceWorkload) -> None:
         nonlocal status
         requests = [
             r.model_copy(update={"max_tokens": spec.max_tokens})

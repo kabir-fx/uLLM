@@ -14,7 +14,7 @@ uLLM is a small, readable LLM inference engine for Apple Silicon, written from s
 - **Terminal** (TypeScript, React, Canvas 2D): step chart, batch strip, KV block grid, requests table, load launcher and playground in live mode; replay of recorded runs, also as the hosted build; 60 fps under a stress trace ([claims 27 to 29, 39, 51, 52](docs/CLAIMS.md)).
 - **Benchmarks**: paired sessions against `mlx_lm.server` under checked run conditions, with bootstrap intervals and a twin of the baseline as the noise floor ([claims 17 to 20](docs/CLAIMS.md)).
 - **Grafana**: `make grafana` runs pinned Prometheus and Grafana on 127.0.0.1 with one dashboard ([claim 37](docs/CLAIMS.md)).
-- **Tracing**: with `--otlp-endpoint`, the router and `ullm serve` send OpenTelemetry spans, and each request is one trace from `router.request` to `engine.decode`; `make grafana` also runs Jaeger on 127.0.0.1:16686 ([claim 64](docs/CLAIMS.md)).
+- **Tracing**: with `--otlp-endpoint`, the router and `ullm serve` send OpenTelemetry spans, and each request is one trace from `router.request` to `engine.decode`; `make grafana` also runs Jaeger on 127.0.0.1:16686 ([claim 65](docs/CLAIMS.md)).
 
 ## Architecture
 
@@ -70,6 +70,19 @@ Why each gap exists, from uLLM's own step recordings and mlx-lm's source, is in 
 - **TTFT is lower, more so with concurrency.** uLLM prefills a waiting prompt at its next step. `mlx_lm.server` takes a new request only after a 0.5 s budget of batch steps (read in its source, not measured). The gap at concurrency 1 has no measured cause ([claim 30](docs/CLAIMS.md)).
 - **That costs some TPOT.** uLLM prefills one prompt per step, so running requests pause for other requests' prefill: 0.101, 0.218 and 0.311 of a decode span at concurrency 2, 4 and 8 ([claim 31](docs/CLAIMS.md)).
 - **Concurrency 16 has no ratio.** The baseline held 11.5 GiB and the Mac swapped, so both sessions were discarded ([claim 33](docs/CLAIMS.md)).
+
+### Agent sessions: workload D
+
+`ullm-router --record <file>` writes each chat request it receives, with its arrival time, to a trace (decision 0051). Workload D is four opencode 1.19.6 coding tasks recorded that way, with Qwen3-8B 4-bit behind `ullm serve`: 22 requests in 9 sessions, carrying tool schemas, tool calls and a history that grows each turn, with prompts of 561 to 15,370 tokens. `make bench-d` replays it at the recorded times against `ullm serve` on Qwen3-0.6B bf16, with the prefix cache on and off ([claim 64](docs/CLAIMS.md)).
+
+| Turns | Requests | Prompt tokens, mean | From the cache | TTFT p50, cache off → on (ms) | TTFT p99, cache off → on (ms) |
+|---|---|---|---|---|---|
+| 1 | 27 | 4,623 | 32.1% | 274 → 106 | 6,861 → 6,125 |
+| 2-4 | 33 | 11,474 | 82.4% | 10,151 → 897 | 14,023 → 7,950 |
+| 5-9 | 6 | 9,668 | 97.8% | 6,551 → 333 | 6,989 → 632 |
+| all | 66 | 8,507 | 72.8% | 6,551 → 632 | 14,023 → 7,950 |
+
+Paired by prompt, cache on ÷ off: TTFT 0.250 [0.249, 0.262], E2E 0.432 [0.412, 0.435], TPOT 1.008 [1.005, 1.017]; the twin is within 0.002 of the baseline. Turn 1 already reads from the cache because the sessions share opencode's system prompt and tool schemas. The history holds the 8B model's replies, so a turn can reuse the turn before's prompt but not its reply: the share from the cache is a lower bound on a live agent's. TTFT is the first text chunk, so the 18 replies that open with a tool call are counted but not timed. Three Peak blocks at the recorded times, at most 2 requests in flight (the group's concurrency 8 sets only the warm-up, so `summary.md`'s header says 8), 256 output tokens a turn, from [`bench/results/m6/d/`](bench/results/m6/d/) (`turns.md`, `summary.md`). Apple M4, 16 GB, macOS 27.2.1; mlx 0.32.4, mlx-lm 0.32.2; commit `d209ec2`; a VALID session (decision 0016).
 
 ## Quantization
 

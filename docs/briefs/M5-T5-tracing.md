@@ -1,7 +1,7 @@
 # M5-T5: Tracing across Go and Python
 
 **State:** DONE at `79c1222`. You run `/shiper` next.
-**Decision record:** [0051](../decisions/0051-tracing-across-go-and-python.md) (the full design, for agents) · **Spec:** roadmap M5-T5 (O4)
+**Decision record:** [0052](../decisions/0052-tracing-across-go-and-python.md) (the full design, for agents) · **Spec:** roadmap M5-T5 (O4)
 
 ## The goal
 

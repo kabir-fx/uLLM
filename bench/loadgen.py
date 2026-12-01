@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 import httpx2
-from bench.schema import COMMON_FIELDS, Sent, Usage, WorkloadRequest
+from bench.schema import COMMON_FIELDS, AnyRequest, Sent, TraceRequest, Usage
 
 TEMPERATURE = 0.0
 
@@ -36,9 +36,11 @@ class Reply:
                 self.error = json.dumps(event["error"])
                 return
             if usage := event.get("usage"):
+                details = usage.get("prompt_tokens_details") or {}
                 self.usage = Usage(
                     prompt_tokens=usage["prompt_tokens"],
                     completion_tokens=usage["completion_tokens"],
+                    cached_tokens=details.get("cached_tokens"),
                 )
             for choice in event.get("choices", []):
                 if choice.get("delta", {}).get("content"):
@@ -61,7 +63,7 @@ class Reply:
 async def send(
     client: httpx2.AsyncClient,
     model: str,
-    request: WorkloadRequest,
+    request: AnyRequest,
     template_kwargs: dict[str, bool],
     *,
     extra_body: Mapping[str, object],
@@ -73,7 +75,7 @@ async def send(
         raise ValueError(f"extra body fields replace fields every target gets: {clash}")
     body = {
         "model": model,
-        "messages": [m.model_dump() for m in request.messages],
+        **request.prompt_fields(),
         "max_tokens": request.max_tokens,
         "temperature": TEMPERATURE,
         "stream": True,
@@ -100,7 +102,7 @@ async def send(
 async def closed_loop(
     client: httpx2.AsyncClient,
     model: str,
-    requests: Sequence[WorkloadRequest],
+    requests: Sequence[AnyRequest],
     concurrency: int,
     template_kwargs: dict[str, bool],
     *,
@@ -138,7 +140,7 @@ def arrival_offsets(n: int, rate_per_s: float, seed: int) -> list[float]:
 async def open_loop(
     client: httpx2.AsyncClient,
     model: str,
-    requests: Sequence[WorkloadRequest],
+    requests: Sequence[AnyRequest],
     rate_per_s: float,
     seed: int,
     template_kwargs: dict[str, bool],
@@ -151,17 +153,37 @@ async def open_loop(
     loop = asyncio.get_running_loop()
     start = loop.time()
 
-    async def arrive(request: WorkloadRequest, offset: float) -> Sent:
+    async def arrive(request: AnyRequest, offset: float) -> Sent:
         await asyncio.sleep(start + offset - loop.time())
         return await _timed(client, model, request, template_kwargs, extra_body)
 
     return list(await asyncio.gather(*map(arrive, requests, offsets)))
 
 
+async def recorded_loop(
+    client: httpx2.AsyncClient,
+    model: str,
+    requests: Sequence[TraceRequest],
+    template_kwargs: dict[str, bool],
+    *,
+    extra_body: Mapping[str, object],
+) -> list[Sent]:
+    """Send each request at its recorded offset, however many are open (decision 0051).
+    Returns them in the order given."""
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+
+    async def arrive(request: TraceRequest) -> Sent:
+        await asyncio.sleep(start + request.offset_s - loop.time())
+        return await _timed(client, model, request, template_kwargs, extra_body)
+
+    return list(await asyncio.gather(*map(arrive, requests)))
+
+
 async def _timed(
     client: httpx2.AsyncClient,
     model: str,
-    request: WorkloadRequest,
+    request: AnyRequest,
     template_kwargs: dict[str, bool],
     extra_body: Mapping[str, object],
 ) -> Sent:

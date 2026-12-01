@@ -1,4 +1,4 @@
-# 0051: Tracing across Go and Python
+# 0052: Tracing across Go and Python
 
 **Status:** accepted · **Task:** M5-T5 (O4) · **Changes C4:** none in meaning: `traceparent` is still propagated and carried on the ticket. The engine's `Finished` output gains the request's phase times (Lane A sees the pull request, roadmap 3.5)
 

@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -20,7 +22,7 @@ import (
 func handlerFor(t *testing.T, addrs ...string) (http.Handler, *routing.Pool) {
 	t.Helper()
 	pool := routing.NewPool(addrs, routing.DefaultBreaker)
-	return newHandler(pool, metrics.New(pool), proxy.DefaultTimeouts), pool
+	return newHandler(pool, metrics.New(pool), proxy.DefaultTimeouts, nil), pool
 }
 
 func do(h http.Handler, method, host, path string) *httptest.ResponseRecorder {
@@ -196,7 +198,7 @@ func TestAReplicaThatPassesHealthButFailsRequestsLosesItsTraffic(t *testing.T) {
 	checked := make(chan struct{})
 	go func() { health.Run(ctx, pool, 50*time.Millisecond, &http.Client{}); close(checked) }()
 	defer func() { stop(); <-checked }()
-	router := httptest.NewServer(newHandler(pool, metrics.New(pool), proxy.DefaultTimeouts))
+	router := httptest.NewServer(newHandler(pool, metrics.New(pool), proxy.DefaultTimeouts, nil))
 	defer router.Close()
 	for !pool.Replicas()[0].Healthy() || !pool.Replicas()[1].Healthy() {
 		time.Sleep(5 * time.Millisecond)
@@ -249,5 +251,22 @@ func TestAReplicaThatPassesHealthButFailsRequestsLosesItsTraffic(t *testing.T) {
 	check("serving again", ask(4), 0, int64(failures+3), "closed")
 	if !pool.Replicas()[0].Healthy() {
 		t.Fatal("the health checks took the replica down, so the breaker was not tested alone")
+	}
+}
+
+func TestRecordRefusesAnExistingFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "trace.jsonl")
+	if err := os.WriteFile(path, []byte("an earlier trace\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var stderr strings.Builder
+	if code := run([]string{"--port", "18999", "--record", path}, &stderr); code != 2 {
+		t.Fatalf("exit %d, want 2; stderr %q", code, stderr.String())
+	}
+	if got, _ := os.ReadFile(path); string(got) != "an earlier trace\n" {
+		t.Fatalf("the earlier trace changed: %q", got)
+	}
+	if !strings.Contains(stderr.String(), "file exists") {
+		t.Fatalf("stderr %q does not name the cause", stderr.String())
 	}
 }

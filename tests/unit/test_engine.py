@@ -167,13 +167,14 @@ def test_every_submit_finishes_with_its_own_tokens() -> None:
     sampled = tokens_by_rid(ran.events, ran.runner.steps)
     for i in range(4):
         rid = f"r1-{i}"
-        last = _ends_once(ran.outputs[rid])
+        last = _finished(ran, rid)
         assert last == Finished(
             text=f" t{sampled[rid][-1]}",
             reason="length",
             prompt_tokens=2,
             completion_tokens=1 + 3 * i,
             cached_tokens=0,
+            phases=last.phases,
         )
         assert ran.text(rid) == "".join(f" t{t}" for t in sampled[rid])
         assert len(sampled[rid]) == 1 + 3 * i
@@ -918,8 +919,14 @@ def test_a_constrained_request_samples_only_what_its_constraint_allows() -> None
             _submit(rid="r1-1", max_tokens=20, sampling=_seeded(1)),
         ]
     )
-    assert _ends_once(ran.outputs["r1-0"]) == Finished(
-        text="", reason="stop", prompt_tokens=2, completion_tokens=5, cached_tokens=0
+    last = _finished(ran, "r1-0")
+    assert last == Finished(
+        text="",
+        reason="stop",
+        prompt_tokens=2,
+        completion_tokens=5,
+        cached_tokens=0,
+        phases=last.phases,
     )
     assert ran.text("r1-0") == " t7 t3 t9 t3"
     assert script.accepted == list(SCRIPT)  # the end token finishes it and is not accepted
@@ -977,3 +984,35 @@ def test_a_constraint_that_fails_at_once_ends_its_request_before_the_runner_sees
     assert isinstance(_ends_once(ran.outputs["r1-1"]), Finished)
     assert ran.runner.adds == ran.runner.releases == 1
     assert ran.report().problems == []
+
+
+# --- phase times for tracing (decision 0051) ------------------------------------------
+
+
+_Lifecycle = ev.ReqArrived | ev.ReqAdmitted | ev.ReqFirstToken | ev.ReqFinished
+
+
+def _first(events: list[ev.Event], kind: type[_Lifecycle], rid: str) -> float:
+    return next(e.t for e in events if isinstance(e, kind) and e.rid == rid)
+
+
+def test_finished_carries_the_phase_times_its_events_report() -> None:
+    submits = [_submit(rid=f"r1-{i}", prompt=(i + 1, 2), max_tokens=100) for i in range(4)]
+    ran = _run(
+        list(submits),
+        runner=FakeRunner(POOL_INFO, FAST, sleep=lambda s: None),
+        config=EngineConfig(max_num_seqs=4, kv_pool_bytes=256),
+        clock=_ticking(0.5),
+    )
+    preempted = [e.rid for e in ran.events if isinstance(e, ev.ReqPreempted)]
+    assert preempted
+    for i in range(4):
+        rid = f"r1-{i}"
+        phases = _finished(ran, rid).phases
+        assert phases.arrived_ms == _first(ran.events, ev.ReqArrived, rid)
+        assert phases.admitted_ms == _first(ran.events, ev.ReqAdmitted, rid)
+        assert phases.first_token_ms == _first(ran.events, ev.ReqFirstToken, rid)
+        assert phases.finished_ms == _first(ran.events, ev.ReqFinished, rid)
+        assert phases.arrived_ms < phases.admitted_ms < phases.first_token_ms
+        assert phases.first_token_ms < phases.finished_ms
+        assert phases.preemptions == preempted.count(rid)

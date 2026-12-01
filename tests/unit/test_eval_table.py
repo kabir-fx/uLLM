@@ -1,12 +1,23 @@
-"""M4-T2 and M6-T2: the quantization trade-off table, and the runs it refuses (decisions 0040,
-0047)."""
+"""M4-T2, M6-T2 and M6-T3: the quantization and structured-output tables, and the runs they
+refuse (decisions 0040, 0047 and 0048)."""
 
 from typing import Any, Literal
 
 import pytest
 from bench.schema import Power, RunEnv
-from evals.schema import EvalResult, ExactMatch, Perplexity, ToolCallValidity
-from evals.table import Run, table
+from evals.schema import (
+    EvalResult,
+    ExactMatch,
+    Latency,
+    Perplexity,
+    SchemaOutcome,
+    SchemaValidity,
+    StructuredResult,
+    StructuredThroughput,
+    ThroughputSide,
+    ToolCallValidity,
+)
+from evals.table import Run, StructuredRun, ThroughputRun, structured_table, table
 
 ENV = RunEnv(
     commit="abcdef0123456789",
@@ -201,3 +212,124 @@ def test_a_run_without_tool_calls_is_refused() -> None:
     runs[1] = Run(runs[1].result.model_copy(update={"tool_calls": None}), runs[1].env)
     with pytest.raises(SystemExit, match=r"qwen3-0\.6b-8bit has no tool-call results"):
         table(runs)
+
+
+# --- M6-T3: structured output (decision 0048) ---------------------------------------
+
+
+def _validity(valid: int, refused: int = 0, fenced: int = 0) -> SchemaValidity:
+    outcomes: dict[SchemaOutcome, int] = {
+        "valid": valid,
+        "invalid": 1,
+        "not_json": 199 - valid - refused,
+        "truncated": 0,
+        "refused": refused,
+    }
+    return SchemaValidity(
+        items=200,
+        valid=valid,
+        score=valid / 200,
+        outcomes=outcomes,
+        valid_in_fence=fenced,
+        output_tokens=20000,
+        wall_s=300.0,
+    )
+
+
+def _structured(dtype: Literal["bf16", "8bit", "4bit"], valid: int) -> StructuredRun:
+    tools = _result(dtype, 100, 23.0, 70.0, 1, 550).tool_calls
+    assert tools is not None
+    result = StructuredResult(
+        model=f"qwen3-0.6b-{dtype}",
+        repo=f"mlx-community/Qwen3-0.6B-{dtype}",
+        revision="0" * 40,
+        dtype=dtype,
+        datasets={"jsonschemabench/a.jsonl": "aa"},
+        system_prompt="You need to generate a JSON object that matches the schema below.",
+        max_tokens=512,
+        chat_template_kwargs={"enable_thinking": False},
+        constrained=_validity(valid, refused=4),
+        free=_validity(2, fenced=150),
+        tools_required=tools,
+    )
+    return StructuredRun(result, ENV)
+
+
+def _side(tok_s: float, p50: float) -> ThroughputSide:
+    return ThroughputSide(
+        requests=200,
+        output_tokens=30000,
+        wall_s=100.0,
+        output_tok_s=tok_s,
+        ttft=Latency(p50_ms=200.0, p99_ms=900.0),
+        tpot=Latency(p50_ms=p50, p99_ms=p50 * 2),
+        outcomes={"valid": 190, "invalid": 0, "not_json": 0, "truncated": 10, "refused": 0},
+    )
+
+
+THROUGHPUT = ThroughputRun(
+    StructuredThroughput(
+        model="qwen3-0.6b-bf16",
+        concurrency=8,
+        max_num_seqs=8,
+        max_tokens=512,
+        constrained=_side(250.0, 28.0),
+        free=_side(300.0, 25.0),
+    ),
+    ENV,
+)
+
+
+def _structured_runs() -> list[StructuredRun]:
+    return [_structured("bf16", 180), _structured("8bit", 178), _structured("4bit", 150)]
+
+
+def test_the_structured_table_has_one_column_per_quantization() -> None:
+    text = structured_table(_structured_runs(), THROUGHPUT)
+    header, _, *rows = text.splitlines()
+    assert header == "| Qwen3-0.6B | bf16 | 8-bit | 4-bit |"
+    assert rows[0] == (
+        "| JSONSchemaBench valid, 200 schemas, constrained | 90.0% ± 2.1 | 89.0% ± 2.2"
+        " | 75.0% ± 3.1 |"
+    )
+    assert (
+        rows[1]
+        == "| Refused / cut off / invalid, constrained | 4 / 0 / 1 | 4 / 0 / 1 | 4 / 0 / 1 |"
+    )
+    assert rows[2] == "| The same schemas, free (`text`) | 1.0% ± 0.7 | 1.0% ± 0.7 | 1.0% ± 0.7 |"
+    assert rows[3].startswith("| Free: valid inside a ```json fence / not JSON / cut off | 150 / ")
+    assert rows[4].startswith("| BFCL valid, `tool_choice: required`, 600 items | 91.7% ± 1.1 |")
+    assert "output 250.0 tok/s constrained, 300.0 free" in text
+    assert "TPOT p50 28.0 and 25.0 ms, p99 56.0 and 50.0 ms" in text
+    assert "commit `abcdef0`" in text
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"dirty": True}, "dirty"),
+        ({"power": ENV.power.model_copy(update={"on_ac": False})}, "AC power"),
+        ({"commit": "1234567"}, "one setup"),
+    ],
+)
+def test_a_structured_run_outside_the_conditions_or_the_setup_is_refused(
+    change: dict[str, Any], reason: str
+) -> None:
+    runs = _structured_runs()
+    runs[0] = StructuredRun(runs[0].result, ENV.model_copy(update=change))
+    with pytest.raises(SystemExit, match=reason):
+        structured_table(runs, THROUGHPUT)
+
+
+def test_a_throughput_run_from_another_commit_or_a_dirty_tree_is_refused() -> None:
+    other = ThroughputRun(THROUGHPUT.result, ENV.model_copy(update={"commit": "1234567"}))
+    with pytest.raises(SystemExit, match="commit and machine"):
+        structured_table(_structured_runs(), other)
+    dirty = ThroughputRun(THROUGHPUT.result, ENV.model_copy(update={"dirty": True}))
+    with pytest.raises(SystemExit, match="dirty"):
+        structured_table(_structured_runs(), dirty)
+
+
+def test_the_structured_table_needs_each_quantization_once() -> None:
+    with pytest.raises(SystemExit, match="bf16, 8bit, 4bit"):
+        structured_table(_structured_runs()[:2], THROUGHPUT)

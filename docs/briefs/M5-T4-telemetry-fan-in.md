@@ -77,8 +77,8 @@ Open questions:
 
 ## What can go wrong
 
-- A slow browser tab loses frames. You see a count of missed frames for that replica.
-- A lost `kv.snapshot` keeps that replica's grid old until its next change.
+- A slow browser tab loses frames. You see a count of missed frames for that replica. A repaired `hello` resets that count. `ullm_router_telemetry_dropped_total` keeps the total.
+- A lost frame's other events are gone for good. A lost `hello`, `kv.snapshot` or `router.replica` is sent again at the next tick.
 - The times of two replicas do not line up. Each panel reads one clock only.
 - Three real models share one GPU. Without a lower `--kv-pool-gib` in `UP_SERVE`, memory can run out.
 - A decision queue that fills drops decisions. `ullm_router_telemetry_dropped_total` counts them.

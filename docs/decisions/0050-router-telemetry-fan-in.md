@@ -44,7 +44,7 @@
    - On each tick it reads every replica's healthy flag, in-flight count and breaker from the pool, and emits a `router.replica` event for each replica whose values changed. With the queued decisions, they form one router frame.
 4. **Tagging.** `Frame.replica` on the router's stream is the replica's address (`127.0.0.1:8001`), the key `/health`, `/metrics` and `router.decision.replica` already use. The engine's own name stays inside its `hello`. The router's frames have `replica: "router"`, which no address can equal (0045's flag check), and `t` in ms since the router started. Upstream `t`, `dropped` and events pass through unchanged.
 5. **`seq` is per reader and per tag.** The hub numbers each tag's frames from 0 for each reader, as it queues them. A reader therefore sees contiguous numbers per replica, and a frame the router drops is a gap in that replica's numbers.
-6. **Backpressure.** Each reader has a queue of 64 frames; the hub is its only sender. When it is full, the hub takes the oldest frame out itself, then queues the new one, and counts the dropped frame's events in `ullm_router_telemetry_dropped_total`. When the dropped frame started with `hello`, the hub queues that replica's cached `hello` and snapshot again, so a reader never misses a replica's reset. A new reader first gets every cached `hello` and snapshot, then the current `router.replica` of every replica.
+6. **Backpressure.** Each reader has a queue of 64 frames; the hub is its only sender. When it is full, the hub takes the oldest frame out itself, then queues the new one, and counts the dropped frame's events in `ullm_router_telemetry_dropped_total`. The hub notes what a dropped frame held and repairs it at the next tick: a lost `hello` is sent again with the cached snapshot after it, a lost `kv.snapshot` is sent again alone, and a lost `router.replica` sends every replica's current `router.replica`. A reader never misses a replica's reset, a KV grid, or a replica's state. A new reader first gets every cached `hello` and snapshot, then the current `router.replica` of every replica.
 7. **New C2 event**, added to `events.py`, its schema and TypeScript types regenerated:
 
    ```python
@@ -89,5 +89,6 @@
 - A decision's rid does not join the engine's request rows; joining needs the engine to adopt a router id (Lane A).
 - Times are not aligned across replicas or with the router. Each panel reads one source's clock.
 - A recording of the router's stream would fail `ullm.telemetry.check`, which expects one replica. Nothing records it in this task.
-- A dropped `kv.snapshot` leaves that replica's grid stale until its next change.
+- A dropped frame loses its other events for good; only `hello`, `kv.snapshot` and `router.replica` are repaired.
+- A repaired `hello` resets that replica's store in the terminal, which zeroes its missed-frame count; `ullm_router_telemetry_dropped_total` keeps the total.
 - Three real replicas share one GPU and its memory; `UP_SERVE` must lower `--kv-pool-gib` for the real model.

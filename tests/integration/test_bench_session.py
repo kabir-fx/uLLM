@@ -942,3 +942,15 @@ def test_sweep_refuses_closed_and_open_sessions_together(valid: Path, tmp_path: 
     closed = _at_concurrency(valid, tmp_path, 2, engines=True)
     with pytest.raises(SystemExit, match="open"):
         analysis.main([str(closed), str(_at_rate(valid, tmp_path, 2.0)), "--sweep"])
+
+
+def test_every_report_names_an_open_sessions_rate(
+    valid: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    session = analysis.load_session(_at_rate(valid, tmp_path, 2.0))
+    assert analysis.main([str(session.path), "--compare"]) == 0
+    assert capsys.readouterr().out.startswith("### Peak: test-resident, open loop at 2 requests/s,")
+    assert analysis.session_summary(session).startswith(
+        "# VALID: test-resident, open loop at 2 requests/s"
+    )
+    assert "open loop at 2 requests/s" in stall.report(session).splitlines()[0]

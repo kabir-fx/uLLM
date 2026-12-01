@@ -697,7 +697,7 @@ def session_summary(session: Session) -> str:
     g, info = session.group, session.info
     counts = {r: sum(v is r for v in session.regimes.values()) for r in Regime}
     lines = [
-        f"# {session.verdict}: {g.name}, {_load_text(g)}",
+        f"# {session.verdict}: {g.name}, {load_text(g)}",
         "",
         f"- Baseline `{g.baseline.name}` and its twin; engines "
         + ", ".join(f"`{e.name}`" for e in g.engines)
@@ -753,8 +753,7 @@ def compare_sessions(sessions: Sequence[Session]) -> str:
                 continue
             g = session.group
             lines += [
-                f"### {regime.value}: {g.name}, concurrency {g.concurrency}, "
-                f"{_lifecycle(g)}, {session.verdict}",
+                f"### {regime.value}: {g.name}, {load_text(g)}, {_lifecycle(g)}, {session.verdict}",
                 "",
                 *_ratio_table(session, regime),
                 "",
@@ -766,7 +765,7 @@ def _load(group: Group) -> str:
     return f"{group.rate_per_s:.1f}/s" if group.rate_per_s is not None else f"c{group.concurrency}"
 
 
-def _load_text(group: Group) -> str:
+def load_text(group: Group) -> str:
     if group.rate_per_s is not None:
         return f"open loop at {group.rate_per_s:g} requests/s"
     return f"concurrency {group.concurrency}"

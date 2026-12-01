@@ -12,7 +12,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from bench.analysis import REGIMES, Session, load_session
+from bench.analysis import REGIMES, Session, load_session, load_text
 from bench.regimes import ChunkSpan
 
 from ullm.telemetry import events as ev
@@ -154,7 +154,7 @@ def _gib(slots: Sequence[int], bytes_per_token: int) -> str:
 def report(session: Session, bytes_per_token: int) -> str:
     g = session.group
     lines = [
-        f"# KV memory: {g.name}, concurrency {g.concurrency}, {session.verdict}",
+        f"# KV memory: {g.name}, {load_text(g)}, {session.verdict}",
         "",
         "From each uLLM chunk's recording, inside the client's measured span. E8 waste is the "
         "unwritten slots in each row's last block over the slots of the blocks in use, at "

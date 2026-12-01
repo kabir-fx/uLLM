@@ -187,6 +187,8 @@ def create_app(
             raise ApiError.from_validation(e) from None
         except ValueError as e:
             raise ApiError(400, "invalid_value", str(e)) from None
+        except Unavailable as e:
+            raise _unavailable(e.why) from None
         _log.info("admission limits set to %s", limits)
         return JSONResponse(asdict(limits))
 

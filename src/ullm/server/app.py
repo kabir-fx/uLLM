@@ -172,11 +172,13 @@ def create_app(
             return Response(body, media_type=CONTENT_TYPE_LATEST)
 
     @app.get("/admin/limits")
-    async def admin_limits() -> Response:
+    async def admin_limits(request: Request) -> Response:
+        _refuse_browser(request)
         return JSONResponse(asdict(running().limits()))
 
     @app.post("/admin/limits")
     async def set_admin_limits(request: Request) -> Response:
+        _refuse_browser(request)
         _require_json(request)
         try:
             update = LimitsUpdate.model_validate_json(await _read_body(request, ADMIN_BODY_BYTES))
@@ -286,6 +288,13 @@ def _json_cost(token: bytes) -> int:
     # and a multi-byte character costs at most 3 a byte. A client may spell any character as
     # a 6-byte escape; that is not covered.
     return sum(len(json.dumps(chr(b))) - 2 if b < 0x80 else 3 for b in token)
+
+
+def _refuse_browser(request: Request) -> None:
+    # Any page on the terminal's port passes its CORS check, and a browser always sends
+    # Origin; the controls are for local processes only (decision 0052).
+    if "origin" in request.headers:
+        raise ApiError(400, "invalid_value", "/admin refuses requests from a browser page")
 
 
 def _require_json(request: Request) -> None:

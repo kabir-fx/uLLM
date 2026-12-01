@@ -252,3 +252,53 @@ def test_a_grammar_that_fails_mid_reply_ends_it_with_an_error_and_is_counted() -
         assert response.status_code == 503
         assert response.json()["error"]["code"] == "engine_unavailable"
         assert _structured(http)[("json_object", "failed")] == 1
+
+
+ADDRESS = {
+    "type": "object",
+    "properties": {"home": {"$ref": "#/$defs/City"}, "work": {"$ref": "#/$defs/City"}},
+    "required": ["home", "work"],
+    "additionalProperties": False,
+    "$defs": {"City": {"enum": ["Paris", "Oslo"]}},
+}
+TREE = {
+    "type": "object",
+    "properties": {"leaf": {"enum": ["x", "y"]}, "child": {"$ref": "#"}},
+    "required": ["leaf"],
+    "additionalProperties": False,
+}
+
+
+@pytest.mark.parametrize(
+    ("parameters", "seeds"), [(ADDRESS, range(3)), (TREE, range(3))], ids=["defs", "recursive"]
+)
+def test_a_tools_refs_resolve_against_its_own_parameters(
+    http: TestClient, parameters: dict[str, Any], seeds: range
+) -> None:
+    """The SDK's pydantic_function_tool writes $defs, and a ref is relative to its root."""
+    tool = {"type": "function", "function": {"name": "where", "parameters": parameters}}
+    for seed in seeds:
+        named = {"type": "function", "function": {"name": "where"}}
+        choice = _choice(http, seed=seed, tools=[tool], tool_choice=named, max_tokens=2000)
+        (call,) = choice["message"]["tool_calls"]
+        jsonschema.validate(json.loads(call["function"]["arguments"]), parameters)
+
+
+@pytest.mark.parametrize(
+    "guidance",
+    [{"lenient": True}, {"coerce_one_of": True}, {"whitespace_flexible": True}],
+    ids=repr,
+)
+def test_a_clients_x_guidance_changes_nothing(http: TestClient, guidance: dict[str, Any]) -> None:
+    unimplemented = {"type": "object", "dependentSchemas": {"a": {}}, "x-guidance": guidance}
+    assert _error(http, response_format=_schema_format(unimplemented))[:2] == (
+        400,
+        "invalid_value",
+    )
+    overlapping = {"oneOf": [{"type": "integer"}, {"type": "number"}], "x-guidance": guidance}
+    assert _error(http, response_format=_schema_format(overlapping))[:2] == (400, "invalid_value")
+    tool = {
+        "type": "function",
+        "function": {"name": "f", "parameters": unimplemented | {"properties": {}}},
+    }
+    assert _error(http, tools=[tool], tool_choice="required")[:2] == (400, "invalid_value")

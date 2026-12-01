@@ -8,6 +8,8 @@ from bench.plan import in_order, plan
 from bench.schema import Group, TraceWorkload, Workload, load_any, load_workload
 from pydantic import ValidationError
 
+from ullm.models import DEFAULT_MODEL
+
 
 def _group(servers: str, launch: str, extra_body: dict[str, object]) -> dict[str, object]:
     spec = {"launch": "x", "model": None, "footprint_gb": 1.0}
@@ -239,3 +241,37 @@ def test_the_workload_d_group_replays_the_trace_with_the_cache_on_against_it_off
     warmup = load_workload(root / group.in_order.warmup_workload).requests
     names = [s.name for s in group.servers_in_order]
     in_order(workload.requests, warmup[: group.warmup_per_chunk], names, group.in_order.blocks)
+
+
+def test_an_open_pace_needs_a_rate_and_no_other_pace_takes_one() -> None:
+    group = _group("per_chunk", "x", {})
+    with pytest.raises(ValidationError, match="rate_per_s"):
+        Group.model_validate({**group, "pace": "open"})
+    with pytest.raises(ValidationError, match="rate_per_s"):
+        Group.model_validate({**group, "rate_per_s": 2.0})
+    with pytest.raises(ValidationError, match="rate_per_s"):
+        Group.model_validate({**group, "pace": "open", "rate_per_s": 0})
+    assert Group.model_validate({**group, "pace": "open", "rate_per_s": 2.0}).rate_per_s == 2.0
+
+
+def test_a_group_names_a_registry_model_and_defaults_to_the_default_one() -> None:
+    group = _group("per_chunk", "x", {})
+    assert Group.model_validate(group).model == DEFAULT_MODEL.key
+    assert Group.model_validate({**group, "model": "qwen3-1.7b-bf16"}).model == "qwen3-1.7b-bf16"
+    with pytest.raises(ValidationError, match="qwen9"):
+        Group.model_validate({**group, "model": "qwen9"})
+
+
+def test_an_engine_polls_health_unless_it_names_another_path() -> None:
+    group = _group("per_chunk", "x", {})
+    assert Group.model_validate(group).baseline.health == "/health"
+    spec = {"name": "base", "launch": "x", "model": None, "footprint_gb": 1.0, "health": "/"}
+    assert Group.model_validate({**group, "baseline": spec}).twin.health == "/"
+
+
+@pytest.mark.parametrize(
+    "path", sorted((Path(__file__).parents[2] / "bench/results").glob("*/*/group.json")), ids=str
+)
+def test_every_committed_session_group_still_loads(path: Path) -> None:
+    # Committed evidence is never rewritten (decision 0054): the schema must still read it.
+    Group.model_validate_json(path.read_text())

@@ -70,7 +70,8 @@ type handler struct {
 
 // New makes the proxy. Each request is a router.request span and each attempt a
 // router.forward span under it, whose context the replica gets as its traceparent. With a
-// no-op tracer, the replica gets the client's traceparent as it came (decision 0051).
+// no-op tracer, a valid client traceparent and its tracestate reach the replica in canonical
+// form; an invalid traceparent reaches it as sent, without its tracestate (decision 0051).
 func New(pool *routing.Pool, m *metrics.Router, t Timeouts, decisions Recorder, tracer trace.Tracer) http.Handler {
 	transport := &http.Transport{
 		DialContext:           (&net.Dialer{Timeout: t.Connect}).DialContext,
@@ -213,6 +214,8 @@ func (h *handler) send(ctx context.Context, rep *routing.Replica, in *http.Reque
 	for _, name := range hopByHop {
 		out.Header.Del(name)
 	}
+	// W3C drops a tracestate whose traceparent is invalid; Inject writes it back for a valid one.
+	out.Header.Del("tracestate")
 	traceContext.Inject(ctx, propagation.HeaderCarrier(out.Header))
 	return h.client.Do(out)
 }

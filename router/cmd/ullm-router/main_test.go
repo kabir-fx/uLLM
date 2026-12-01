@@ -321,7 +321,7 @@ func TestTheOtlpEndpointIsAnHTTPCollectorBaseURL(t *testing.T) {
 	if cfg, _ := parse(nil, io.Discard); cfg.otlp != "" {
 		t.Errorf("tracing is on by default: %q", cfg.otlp)
 	}
-	for _, bad := range []string{"127.0.0.1:4318", "ftp://127.0.0.1:4318", "http://", "http://127.0.0.1:4318/v1/traces", "http://127.0.0.1:4318?x=1"} {
+	for _, bad := range []string{"127.0.0.1:4318", "ftp://127.0.0.1:4318", "http://", "http://127.0.0.1:4318/v1/traces", "http://127.0.0.1:4318?x=1", "http://127.0.0.1:4318?", "http://127.0.0.1:4318#x", "http://user:pw@127.0.0.1:4318"} {
 		if _, err := parse([]string{"--otlp-endpoint", bad}, io.Discard); err == nil {
 			t.Errorf("%q: accepted", bad)
 		}

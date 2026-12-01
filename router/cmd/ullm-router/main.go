@@ -86,7 +86,7 @@ func parse(args []string, stderr io.Writer) (config, error) {
 	if *otlp != "" {
 		// The exporter keeps its default endpoint for a URL it cannot read, so it is read here.
 		u, err := url.Parse(*otlp)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || strings.Trim(u.Path, "/") != "" || u.RawQuery != "" {
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.User != nil {
 			return config{}, fmt.Errorf("--otlp-endpoint %q is not a collector's base URL, such as http://127.0.0.1:4318", *otlp)
 		}
 	}

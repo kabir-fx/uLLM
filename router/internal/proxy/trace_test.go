@@ -193,3 +193,31 @@ func TestNoReplicaEndsTheRouterRequestWithAnError(t *testing.T) {
 		t.Errorf("router.request status %v", req.Status())
 	}
 }
+
+func TestTheClientsTracestateIsDroppedWithAnInvalidTraceparent(t *testing.T) {
+	_, tracer := recorded(t)
+	var got []string
+	var mu sync.Mutex
+	up := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		got = append(got, r.Header.Get("tracestate"))
+		mu.Unlock()
+	})
+	r := routeTraced(t, routing.DefaultBreaker, tracer, up)
+	for _, header := range []string{"garbage", traceparent} {
+		req, _ := http.NewRequest("POST", r.url+"/v1/chat/completions", strings.NewReader(`{}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("traceparent", header)
+		req.Header.Set("tracestate", "vendor=abc")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(got) != 2 || got[0] != "" || got[1] != "vendor=abc" {
+		t.Errorf("the replica got tracestate %q, want none after an invalid traceparent and vendor=abc after a valid one", got)
+	}
+}

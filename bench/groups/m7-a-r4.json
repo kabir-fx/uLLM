@@ -24,13 +24,6 @@
       "footprint_gb": 9
     },
     {
-      "name": "mlx-lm-batched",
-      "launch": "uv run --locked python scripts/mlx_lm_server.py --model {model} --port {port}",
-      "model": "{model}",
-      "extra_body": {},
-      "footprint_gb": 14
-    },
-    {
       "name": "vllm-mlx",
       "launch": "uv run --locked --project bench/baselines/vllm-mlx vllm-mlx serve {model} --host 127.0.0.1 --port {port} --continuous-batching --max-num-seqs 16",
       "model": "{model}",

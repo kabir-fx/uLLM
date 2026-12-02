@@ -1,6 +1,6 @@
 # M5-T6: Routing benchmark
 
-**State:** in build. You ran `make bench-routing` on an idle Mac on AC power.
+**State:** built, not shipped. You ran `make bench-routing` on an idle Mac on AC power.
 **Decision record:** [0054](../decisions/0054-routing-benchmark.md) (the full design, for agents) · **Spec:** roadmap M5-T6 (R5, B2, B5)
 
 ## The goal
@@ -42,7 +42,7 @@ What you do not get yet: three replicas, and workload D through the router. Both
 ## Where this puts the project
 
 ```
-M5  T1 █  T2 █  T3 █  T4 █  T5 █  T6 ▓
+M5  T1 █  T2 █  T3 █  T4 █  T5 █  T6 █
 ```
 
 After this slice, `/gate M5` can run.
@@ -53,7 +53,7 @@ You can still change these before `/shiper`.
 
 - Two replicas, from the measured 5.8 GiB peak.
 - Concurrency 4, the low end of B's 4 to 8 (B2). At 8, two capped replicas peaked at 12.5 GB.
-- Each replica runs at `--max-model-len 8192 --kv-pool-gib 2.1875`. You chose to add `--max-model-len` to `ullm serve`: a pool must hold one request of the model's full 40,960 tokens, 4.375 GiB, so the pool could not shrink without it.
+- Each replica runs at `--max-model-len 8192 --kv-pool-gib 2.1875`. You chose to add `--max-model-len` to `ullm serve`. A pool must hold one request of the model's full 40,960 tokens, 4.375 GiB. Without the flag the pool could not shrink.
 - The 8-prompt variant assigns prompts in a seeded random order. A cyclic order would give round-robin a perfect hit rate by chance.
 - Hit rate is the share of prompt tokens that the engine reports as cached. It is the measure that `turns.md` uses.
 - `PrefixSlack` stays at 4. The benchmark measures it and does not tune it.
@@ -86,3 +86,34 @@ Every request shares the first key, so the owner of that key takes each request.
 </details>
 
 ## Result
+
+**DONE.** The proof is VERIFIED at `64b2452`. The review was NOT READY at `64b2452`. Each Critical and Required finding is fixed in a later commit without a design change. So the verdict is READY. `make ci` passed at `6331e3e`: the equivalence suite passed (21 tests), and the eval gate scored 20 of 20.
+
+The results ([`bench/results/m5/`](../../bench/results/m5/)):
+
+- **B, VALID** (claim 67). The cache share is 99.2% under both policies. Prefix-aware routing gives TTFT 0.764 [0.731, 0.809] of round-robin's. TTFT p50 is 215.5 against 281.0 ms, and p99 is 491.7 against 429.9 ms.
+- **B over 8 prompts, DISCARDED** (claim 68). Swap grew 1,018.5 MB with the round-robin stack at 10.8 GB, and the twin's TPOT was off by 3.55%. You chose to claim its cache shares only. They are 70.3% under prefix-aware routing, and 45.3% and 43.1% under round-robin and its twin.
+
+Changes against the plan:
+
+- Concurrency 4, not 8, and a new `ullm serve --max-model-len`. You chose the flag after two replicas at the defaults swapped.
+- On B, prefix-aware routing sends every request to one replica: `PrefixSlack` 4 is never reached at concurrency 4. The TTFT ratio is that one replica against round-robin's split, and claim 67 and the README now say so. The reviewer found the earlier wording false.
+- `scripts/routed.sh` refuses a replica port that is already in use. Before the fix it used a stale server on that port as its replica. The reviewer found this.
+- The `routing.md` test checks each cell against figures from `raw.jsonl`. The first version passed with an engine's row showing the baseline's figures.
+- `main` took decision 0053 and claim 66 during this build. So this task has decision 0054 and claims 67 and 68.
+
+Not proven:
+
+- Which replica served each real-engine request: `raw.jsonl` does not record it. The one-replica split was shown with `--fake` replicas and follows from `Pool.Pick`.
+- No TTFT on 8 prompts. It needs a session that does not swap: smaller pools, or a Mac with more memory.
+
+Passes to later slices:
+
+- `ullm serve --max-model-len` above the model's own exits with a traceback, after the weights load. A value under 1 gets argparse's error.
+- The README's Limitations still say the router is a stub (lines "No router yet" and the repository table). This was stale before this task.
+
+Read these yourself:
+
+- `router/internal/routing/pool.go` `Pick`: the round-robin branch reads no load and records no prefix.
+- `scripts/routed.sh`: the busy-port check, and `stop`, which waits for every child so the next chunk can bind the ports.
+- `docs/CLAIMS.md` rows 67 and 68: the wording against `bench/results/m5/*/summary.md`.

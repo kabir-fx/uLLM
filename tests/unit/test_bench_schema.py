@@ -270,7 +270,7 @@ def test_an_engine_polls_health_unless_it_names_another_path() -> None:
 
 
 @pytest.mark.parametrize(
-    "path", sorted((Path(__file__).parents[2] / "bench/results").glob("*/*/group.json")), ids=str
+    "path", sorted((Path(__file__).parents[2] / "bench/results").rglob("group.json")), ids=str
 )
 def test_every_committed_session_group_still_loads(path: Path) -> None:
     # Committed evidence is never rewritten (decision 0054): the schema must still read it.

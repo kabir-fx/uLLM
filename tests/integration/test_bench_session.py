@@ -847,7 +847,7 @@ def _run(group: Path, tmp_path: Path, *extra: str) -> tuple[int, Path]:
 def test_an_open_block_sends_every_engine_the_same_poisson_arrivals(
     tmp_path: Path, machine: int
 ) -> None:
-    rate = 20.0
+    rate = 2.0
     code, out = _run(_edited(tmp_path, pace="open", rate_per_s=rate), tmp_path)
     assert code == 0
     session = analysis.load_session(out)

@@ -276,11 +276,11 @@ M7 := bench/results/m7
 M7_A := c1 c2 c4 c8 c16 r1 r2 r3 r4 r5
 
 .PHONY: bench-m7
-bench-m7: ## M7-T1: workloads A to D on Qwen3-1.7B against every baseline (decision 0054), on an idle Mac on AC power from a clean tree, after scripts/baselines.sh
+bench-m7: ## M7-T1: workloads A to D on Qwen3-1.7B against every baseline (decision 0055), on an idle Mac on AC power from a clean tree, after scripts/baselines.sh
 	test ! -e $(M7) || { echo "$(M7) exists"; exit 2; }
 	$(UV) python scripts/fetch_models.py qwen3-1.7b-bf16
 	# Outside the tree until every run ends: one run's untracked results would mark the next dirty.
-	# A judged session writes summary.md; the mlx-lm attempts may fail on a 16 GB Mac (decision 0054).
+	# A judged session writes summary.md; the mlx-lm attempts may fail on a 16 GB Mac (decision 0055).
 	tmp=$$(mktemp -d) && \
 	for r in $(M7_A); do \
 		$(UV) python -m bench.session bench/groups/m7-a-$$r.json --settle 600 --out $$tmp/a-$$r; \
@@ -298,7 +298,7 @@ bench-m7: ## M7-T1: workloads A to D on Qwen3-1.7B against every baseline (decis
 		--settle 0 --out $$tmp/c-c8-mlx; \
 	  $(UV) python -m bench.session bench/groups/m7-d-mlx.json --workload bench/workloads/d.json \
 		--settle 0 --blocks 1 --out $$tmp/d-mlx; \
-	  echo "the three mlx-lm attempts may fail on a 16 GB Mac (decision 0054)"; } && \
+	  echo "the three mlx-lm attempts may fail on a 16 GB Mac (decision 0055)"; } && \
 	$(UV) python -m bench.steps $$tmp/a-c1 $$tmp/a-c2 $$tmp/a-c4 $$tmp/a-c8 $$tmp/a-c16 && \
 	$(UV) python -m bench.analysis $$tmp/a-c1 $$tmp/a-c2 $$tmp/a-c4 $$tmp/a-c8 --sweep \
 		> $$tmp/closed.md && \

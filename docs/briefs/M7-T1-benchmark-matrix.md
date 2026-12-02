@@ -1,7 +1,7 @@
 # M7-T1: Final benchmark matrix
 
 **State:** in build. You approved the design and the recommended answers.
-**Decision record:** [0054](../decisions/0054-final-benchmark-matrix.md) (the full design, for agents) · **Spec:** roadmap M7-T1 (B2, B3, B4, B5, B6)
+**Decision record:** [0055](../decisions/0055-final-benchmark-matrix.md) (the full design, for agents) · **Spec:** roadmap M7-T1 (B2, B3, B4, B5, B6)
 
 ## The goal
 

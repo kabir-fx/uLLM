@@ -969,7 +969,7 @@ def _longer_prompts(engine: str) -> Callable[[SessionRecord], SessionRecord]:
 def test_only_an_engine_with_its_own_template_is_excused_from_the_prompt_check(
     valid: Path, tmp_path: Path
 ) -> None:
-    # Decision 0054: Ollama renders its own template, so its prompt counts differ by design.
+    # Decision 0055: Ollama renders its own template, so its prompt counts differ by design.
     copy = _rewritten(valid, tmp_path, _longer_prompts("other"))
     assert _failed_apart_from_twin(copy) == ["Liveness"]
     group = json.loads((copy / schema.GROUP).read_text())

@@ -273,7 +273,7 @@ def test_an_engine_polls_health_unless_it_names_another_path() -> None:
     "path", sorted((Path(__file__).parents[2] / "bench/results").rglob("group.json")), ids=str
 )
 def test_every_committed_session_group_still_loads(path: Path) -> None:
-    # Committed evidence is never rewritten (decision 0054): the schema must still read it.
+    # Committed evidence is never rewritten (decision 0055): the schema must still read it.
     Group.model_validate_json(path.read_text())
 
 
@@ -287,7 +287,7 @@ def _m7_a(concurrency: int) -> Group:
 
 @pytest.mark.parametrize("concurrency", [1, 2, 4, 8, 16])
 def test_each_m7_workload_a_group_runs_every_baseline_on_qwen3_1_7b(concurrency: int) -> None:
-    # Decision 0054: workload A runs the B4 engines at c1 to c16 on Qwen3-1.7B.
+    # Decision 0055: workload A runs the B4 engines at c1 to c16 on Qwen3-1.7B.
     group = _m7_a(concurrency)
     assert group.model == "qwen3-1.7b-bf16"
     assert group.concurrency == concurrency
@@ -323,7 +323,7 @@ def test_m7_workload_a_up_to_c8_runs_against_the_mlx_lm_baseline(concurrency: in
 
 
 def test_m7_workload_a_at_c16_runs_against_ullm_without_mlx_lm() -> None:
-    # Decision 0054: at c16 the mlx-lm baseline swaps on 16 GB; mlx-lm-batched runs out of memory.
+    # Decision 0055: at c16 the mlx-lm baseline swaps on 16 GB; mlx-lm-batched runs out of memory.
     group = _m7_a(16)
     assert group.baseline.name == "ullm"
     assert "--record {out}/{name}-{block}.jsonl.gz" in group.baseline.launch
@@ -331,7 +331,7 @@ def test_m7_workload_a_at_c16_runs_against_ullm_without_mlx_lm() -> None:
 
 
 def test_m7_open_loop_groups_sweep_five_fractions_of_ullm_c16_rate() -> None:
-    # Decision 0054: 0.25 to 1.25 times the 0.411 requests/s that ullm reached at c16 in the smoke.
+    # Decision 0055: 0.25 to 1.25 times the 0.411 requests/s that ullm reached at c16 in the smoke.
     groups = [
         Group.model_validate_json(
             (Path(__file__).parents[2] / "bench" / "groups" / f"m7-a-r{i}.json").read_text()

@@ -324,7 +324,7 @@ class Slo:
     tpot_ms: float
 
 
-SLO = Slo(ttft_ms=1000.0, tpot_ms=50.0)  # the author's goodput targets (decision 0054)
+SLO = Slo(ttft_ms=1000.0, tpot_ms=50.0)  # the author's goodput targets (decision 0055)
 SLO_TEXT = f"TTFT ≤ {SLO.ttft_ms:g} ms and TPOT ≤ {SLO.tpot_ms:g} ms"
 
 

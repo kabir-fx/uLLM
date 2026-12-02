@@ -1,4 +1,4 @@
-# 0054: The final benchmark matrix: open-loop sessions, goodput, and the rest of B4
+# 0055: The final benchmark matrix: open-loop sessions, goodput, and the rest of B4
 
 **Status:** accepted (the author chose the recommended answer to every question before any logic was written) · **Task:** M7-T1 (B2, B3, B4, B5, B6) · **Follows:** 0014, 0016, 0028, 0042, 0051
 

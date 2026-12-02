@@ -834,3 +834,37 @@ def test_the_routing_report_has_a_row_for_each_engine_in_each_regime(valid: Path
         rows = [line for line in report.splitlines() if line.startswith(f"| {spec.name} |")]
         assert len(rows) == len(regimes)
     assert "no throughput claim" in report
+
+
+def test_each_routing_row_holds_its_own_engines_figures(valid: Path) -> None:
+    session = analysis.load_session(valid)
+    sections = routing.report(session).split("\n## ")[1:]
+    assert sections
+    for section in sections:
+        regime = Regime(section.split(",", 1)[0])
+        blocks = {b for b, r in session.regimes.items() if r == regime}
+        cells = {
+            line.split(" | ")[0].removeprefix("| "): line.strip("| ").split(" | ")[1:]
+            for line in section.splitlines()
+            if line.startswith("| ") and not line.startswith("| Engine")
+        }
+        assert len({tuple(c) for c in cells.values()}) > 1
+        for spec in session.group.servers_in_order:
+            sent = [
+                r.sent
+                for r in session.records
+                if r.engine == spec.name and r.phase == "measure" and r.block in blocks
+            ]
+            ok = [s for s in sent if s.error is None and s.usage is not None]
+            ttfts = sorted(t for s in ok if (t := analysis.per_request("TTFT", s)) is not None)
+            prompt = [s.usage.prompt_tokens for s in ok if s.usage is not None]
+            cached = [s.usage.cached_tokens for s in ok if s.usage is not None]
+            share = "n/a" if None in cached else f"{sum(c or 0 for c in cached) / sum(prompt):.1%}"
+            assert cells[spec.name] == [
+                str(len(sent)),
+                str(len(sent) - len(ok)),
+                f"{sum(prompt) / len(prompt):,.0f}",
+                share,
+                f"{analysis.nearest_rank(ttfts, 50):.0f}",
+                f"{analysis.nearest_rank(ttfts, 99):.0f}",
+            ]

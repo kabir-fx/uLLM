@@ -929,10 +929,10 @@ def test_sweep_puts_each_rate_in_a_column_with_a_goodput_table(
     valid: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     low = _at_rate(valid, tmp_path, 2.0)
-    high = _at_rate(valid, tmp_path, 0.5)
+    high = _at_rate(valid, tmp_path, 0.103)
     assert analysis.main([str(low), str(high), "--sweep"]) == 0
     out = capsys.readouterr().out
-    assert "| Engine | 0.5/s | 2.0/s |" in out
+    assert "| Engine | 0.103/s | 2/s |" in out
     table = out.split("### Peak: Goodput")[1].split("###")[0]
     assert "TTFT ≤ 1000 ms and TPOT ≤ 50 ms" in table
     assert "| base-twin |" in table

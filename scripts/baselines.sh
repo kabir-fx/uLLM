@@ -6,7 +6,10 @@
 #     scripts/baselines.sh
 set -euo pipefail
 
+OLLAMA_VERSION=0.40.17
 OLLAMA_MODEL=qwen3:1.7b-fp16
+OLLAMA_WEIGHTS=sha256:ac95b7f076ba3ec24ddfd1a8c201edace65f77117dfc8ee3923beae48a4279c6
+OLLAMA_MANIFEST=$HOME/.ollama/models/manifests/registry.ollama.ai/library/qwen3/1.7b-fp16
 OLLAMA_PORT=8199
 
 for project in bench/baselines/vllm-mlx bench/baselines/vllm-metal; do
@@ -14,6 +17,8 @@ for project in bench/baselines/vllm-mlx bench/baselines/vllm-metal; do
 done
 
 command -v ollama >/dev/null || { echo "ollama is not installed: brew install ollama" >&2; exit 2; }
+ollama --version 2>&1 | grep -q "version is $OLLAMA_VERSION\$" ||
+  { echo "decision 0054 pins Ollama $OLLAMA_VERSION: $(ollama --version 2>&1 | tail -1)" >&2; exit 2; }
 log=$(mktemp)
 OLLAMA_HOST=127.0.0.1:$OLLAMA_PORT ollama serve >"$log" 2>&1 &
 server=$!
@@ -23,3 +28,5 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 OLLAMA_HOST=127.0.0.1:$OLLAMA_PORT ollama pull "$OLLAMA_MODEL"
+grep -q "\"$OLLAMA_WEIGHTS\"" "$OLLAMA_MANIFEST" ||
+  { echo "$OLLAMA_MODEL is not the weights decision 0054 measured ($OLLAMA_WEIGHTS)" >&2; exit 2; }

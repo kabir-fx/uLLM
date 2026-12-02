@@ -90,6 +90,24 @@ def test_the_router_picks_by_the_policy_it_was_given(policy: str, want: dict[str
         assert {k: after[k] - before[k] for k in after} == want
 
 
+def test_a_replica_port_already_in_use_is_refused() -> None:
+    port, free = _port(), _port()
+    with socket.socket() as stale:
+        stale.bind(("127.0.0.1", 0))
+        stale.listen()
+        busy = stale.getsockname()[1]
+        done = subprocess.run(
+            ["scripts/routed.sh", str(port), "prefix", str(free), str(busy), "--", "--fake"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    assert done.returncode == 1
+    assert f"port {busy} is already in use" in done.stderr
+    assert not any(_listening(p) for p in (port, free))
+
+
 def test_stopping_the_group_frees_every_port() -> None:
     with _stack("round-robin") as (_, ports):
         assert all(_listening(p) for p in ports)

@@ -272,6 +272,43 @@ bench-d: models ## M6-T4: replay workload D with the prefix cache on and off int
 	$(UV) python -m bench.turns $$tmp/d && \
 	mv $$tmp/d bench/results/m6/d
 
+M7 := bench/results/m7
+M7_A := c1 c2 c4 c8 c16 r1 r2 r3 r4 r5
+
+.PHONY: bench-m7
+bench-m7: ## M7-T1: workloads A to D on Qwen3-1.7B against every baseline (decision 0054), on an idle Mac on AC power from a clean tree, after scripts/baselines.sh
+	test ! -e $(M7) || { echo "$(M7) exists"; exit 2; }
+	$(UV) python scripts/fetch_models.py qwen3-1.7b-bf16
+	# Outside the tree until every run ends: one run's untracked results would mark the next dirty.
+	# A judged session writes summary.md; the mlx-lm attempts may fail on a 16 GB Mac (decision 0054).
+	tmp=$$(mktemp -d) && \
+	for r in $(M7_A); do \
+		$(UV) python -m bench.session bench/groups/m7-a-$$r.json --settle 600 --out $$tmp/a-$$r; \
+		test -e $$tmp/a-$$r/summary.md || exit 1; \
+	done && \
+	{ $(UV) python -m bench.session bench/groups/m7-b-c8.json --workload bench/workloads/b-session.json \
+		--settle 600 --out $$tmp/b-c8; test -e $$tmp/b-c8/summary.md; } && \
+	{ $(UV) python -m bench.session bench/groups/m7-c-c8.json --workload bench/workloads/c.json \
+		--settle 600 --out $$tmp/c-c8; test -e $$tmp/c-c8/summary.md; } && \
+	{ $(UV) python -m bench.session bench/groups/m7-d.json --workload bench/workloads/d.json \
+		--settle 600 --out $$tmp/d; test -e $$tmp/d/summary.md; } && \
+	{ $(UV) python -m bench.session bench/groups/m7-b-c8-mlx-cache.json \
+		--workload bench/workloads/b-session.json --settle 0 --blocks 1 --out $$tmp/b-c8-mlx-cache; \
+	  $(UV) python -m bench.session bench/groups/m7-c-c8-mlx.json --workload bench/workloads/c.json \
+		--settle 0 --out $$tmp/c-c8-mlx; \
+	  $(UV) python -m bench.session bench/groups/m7-d-mlx.json --workload bench/workloads/d.json \
+		--settle 0 --blocks 1 --out $$tmp/d-mlx; \
+	  echo "the three mlx-lm attempts may fail on a 16 GB Mac (decision 0054)"; } && \
+	$(UV) python -m bench.steps $$tmp/a-c1 $$tmp/a-c2 $$tmp/a-c4 $$tmp/a-c8 $$tmp/a-c16 && \
+	$(UV) python -m bench.analysis $$tmp/a-c1 $$tmp/a-c2 $$tmp/a-c4 $$tmp/a-c8 --sweep \
+		> $$tmp/closed.md && \
+	$(UV) python -m bench.analysis $$tmp/a-r1 $$tmp/a-r2 $$tmp/a-r3 $$tmp/a-r4 $$tmp/a-r5 --sweep \
+		> $$tmp/open.md && \
+	$(UV) python -m bench.stall $$tmp/c-c8 && \
+	$(UV) python -m bench.memory $$tmp/b-c8 $$tmp/c-c8 && \
+	$(UV) python -m bench.turns $$tmp/d && \
+	mkdir -p $(M7) && mv $$tmp/* $(M7)/
+
 .PHONY: readme
 readme: ## Regenerate the README's benchmark and quantization tables from committed results (decisions 0030, 0040)
 	$(UV) python -m bench.readme

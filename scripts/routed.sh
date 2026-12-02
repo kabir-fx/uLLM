@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A routed stack for bench.session (decision 0053): one `ullm serve` replica per port, then
+# A routed stack for bench.session (decision 0054): one `ullm serve` replica per port, then
 # the router on PORT with --policy POLICY once every replica answers /health. The session
 # stops the stack as one process group, as it stops any target.
 #

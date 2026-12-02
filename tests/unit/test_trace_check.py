@@ -166,3 +166,37 @@ def test_a_step_with_more_rows_than_max_num_seqs_is_caught() -> None:
     events.append(step(3, "decode", *rids))
     found = problems(*events, complete=False)
     assert any("max_num_seqs" in p for p in found), found
+
+
+def limits(t: float, max_num_seqs: int) -> ev.LimitsChanged:
+    new = HELLO.limits.model_copy(update={"max_num_seqs": max_num_seqs})
+    return ev.LimitsChanged(t=t, limits=new)
+
+
+def _running(t: float, *rids: str) -> list[ev.Event]:
+    events: list[ev.Event] = []
+    for rid in rids:
+        events += [
+            arrived(t, rid),
+            admitted(t, rid),
+            step(t, "prefill", rid),
+            ev.ReqFirstToken(t=t, rid=rid, ttft_ms=0),
+        ]
+    return events
+
+
+def test_rows_admitted_before_a_lowered_max_num_seqs_may_keep_decoding() -> None:
+    events = [*_running(2, "a", "b", "c"), limits(3, 1), step(4, "decode", "a", "b", "c")]
+    assert problems(*events, complete=False) == []
+
+
+def test_an_admission_over_a_lowered_max_num_seqs_is_caught() -> None:
+    events = [*_running(2, "a", "b"), limits(3, 2), *_running(4, "c")]
+    found = problems(*events, complete=False)
+    assert any("admitted over max_num_seqs 2" in p for p in found), found
+
+
+def test_a_raised_max_num_seqs_allows_more_rows_than_hello_said() -> None:
+    rids = [f"r{i}" for i in range(HELLO.limits.max_num_seqs + 1)]
+    events = [limits(1, len(rids)), *_running(2, *rids), step(3, "decode", *rids)]
+    assert problems(*events, complete=False) == []

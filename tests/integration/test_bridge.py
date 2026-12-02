@@ -8,7 +8,7 @@ from collections.abc import Awaitable, Callable
 import pytest
 from tests.recording import RecordingRunner, tokens_by_rid
 
-from ullm.core.client import EngineClient, RequestStream, Unavailable
+from ullm.core.client import EngineClient, EngineLimits, RequestStream, Unavailable
 from ullm.core.engine import Delta, EngineConfig, Failed, Finished, Output
 from ullm.runner.base import RunnerInfo, SamplingParams
 from ullm.runner.fake_runner import FakeDetokenizer, FakeRunner, Latency
@@ -220,3 +220,83 @@ def test_close_fails_open_streams_with_shutdown_and_refuses_new_ones() -> None:
 
     _run(main)
     assert check_trace(frames_from(events, "r1")).problems == []
+
+
+def test_set_limits_changes_max_in_flight_at_once_and_ends_nobody() -> None:
+    runner = RecordingRunner(FakeRunner(INFO, SLOW_PREFILL))
+    events: list[ev.Event] = []
+
+    async def main() -> None:
+        engine = _start(runner, events, EngineConfig(max_in_flight=2))
+        open_ = [engine.submit((1,), GREEDY, max_tokens=1) for _ in range(2)]
+        assert engine.set_limits(max_in_flight=1) == EngineLimits(16, 1)
+        with pytest.raises(Unavailable):
+            engine.submit((1,), GREEDY, max_tokens=1)
+        outputs = await asyncio.gather(*(_drain(s) for s in open_))
+        assert all(isinstance(o[-1], Finished) for o in outputs)
+        engine.set_limits(max_in_flight=3)
+        streams = [engine.submit((1,), GREEDY, max_tokens=1) for _ in range(3)]
+        await asyncio.gather(*(_drain(s) for s in streams))
+        await engine.close()
+
+    _run(main)
+
+
+def test_set_limits_sends_max_num_seqs_to_the_engine_and_reports_it() -> None:
+    runner = RecordingRunner(FakeRunner(INFO, FAST))
+    events: list[ev.Event] = []
+
+    async def main() -> None:
+        engine = _start(runner, events, EngineConfig(max_num_seqs=4, max_in_flight=8))
+        assert engine.limits() == EngineLimits(4, 8)
+        assert engine.set_limits(max_num_seqs=2) == EngineLimits(2, 8)
+        assert engine.limits() == EngineLimits(2, 8)
+        await asyncio.gather(
+            *(_drain(engine.submit((1, 2), GREEDY, max_tokens=8)) for _ in range(4))
+        )
+        await engine.close()
+
+    _run(main)
+    changed = [e for e in events if isinstance(e, ev.LimitsChanged)]
+    assert [c.limits.max_num_seqs for c in changed] == [2]
+    assert max(len(e.rids) for e in events if isinstance(e, ev.Step)) == 2
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {},
+        {"max_num_seqs": 0},
+        {"max_num_seqs": ev.MAX_OWNERS + 1},
+        {"max_in_flight": 0},
+        {"max_in_flight": True},
+        {"max_num_seqs": 2, "max_in_flight": 0},
+    ],
+    ids=repr,
+)
+def test_set_limits_refuses_bad_values_and_changes_nothing(changes: dict[str, int]) -> None:
+    runner = RecordingRunner(FakeRunner(INFO, FAST))
+    events: list[ev.Event] = []
+
+    async def main() -> None:
+        engine = _start(runner, events)
+        with pytest.raises(ValueError, match=r"max_num_seqs|max_in_flight"):
+            engine.set_limits(**changes)
+        assert engine.limits() == EngineLimits(16, 64)
+        await engine.close()
+
+    _run(main)
+    assert not any(isinstance(e, ev.LimitsChanged) for e in events)
+
+
+def test_set_limits_after_the_engine_stopped_is_unavailable() -> None:
+    runner = RecordingRunner(FakeRunner(INFO, FAST))
+
+    async def main() -> None:
+        engine = _start(runner, [])
+        await engine.close()
+        with pytest.raises(Unavailable):
+            engine.set_limits(max_num_seqs=2)
+        assert engine.limits() == EngineLimits(16, 64)
+
+    _run(main)

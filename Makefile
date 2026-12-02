@@ -275,7 +275,7 @@ bench-d: models ## M6-T4: replay workload D with the prefix cache on and off int
 M5 := bench/results/m5
 
 .PHONY: bench-routing
-bench-routing: models ## M5-T6: round-robin against prefix-aware routing over two replicas, on workload B and its 8-prompt variant, then routing.md (decision 0053), on an idle Mac on AC power from a clean tree
+bench-routing: models ## M5-T6: round-robin against prefix-aware routing over two replicas, on workload B and its 8-prompt variant, then routing.md (decision 0054), on an idle Mac on AC power from a clean tree
 	@for r in b b-multi; do \
 		test ! -e $(M5)/$$r || { echo "$(M5)/$$r exists"; exit 2; }; \
 	done

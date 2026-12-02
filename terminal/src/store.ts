@@ -124,6 +124,9 @@ export class TelemetryStore {
         this.hello = event;
         this.kv = event.kv.num_blocks === null ? null : idlePool(event.kv.num_blocks);
         return;
+      case "limits":
+        if (this.hello) this.hello = { ...this.hello, limits: event.limits };
+        return;
       case "req.arrived":
         this.requests.set(event.rid, {
           rid: event.rid,

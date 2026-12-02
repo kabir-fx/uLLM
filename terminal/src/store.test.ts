@@ -119,6 +119,13 @@ describe("TelemetryStore frames", () => {
     expect(store.missedFrames).toBe(0);
   });
 
+  it("takes new limits without starting a new session (decision 0053)", () => {
+    const limits = { ...ev.hello().limits, max_num_seqs: 2 };
+    const store = storeOf(ev.frames([[ev.hello(), ev.arrived(1, "a")], [{ type: "limits", t: 2, limits }]]));
+    expect(store.hello?.limits).toEqual(limits);
+    expect(store.feed().map((r) => r.rid)).toEqual(["a"]);
+  });
+
   it("tracks trace time as the newest frame's t", () => {
     const store = storeOf(ev.frames([[ev.hello()], [ev.arrived(250, "a")]]));
     expect(store.nowT).toBe(250);

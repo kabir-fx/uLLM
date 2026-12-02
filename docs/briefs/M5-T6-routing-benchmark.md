@@ -1,7 +1,7 @@
 # M5-T6: Routing benchmark
 
 **State:** in build. You ran `make bench-routing` on an idle Mac on AC power.
-**Decision record:** [0053](../decisions/0053-routing-benchmark.md) (the full design, for agents) · **Spec:** roadmap M5-T6 (R5, B2, B5)
+**Decision record:** [0054](../decisions/0054-routing-benchmark.md) (the full design, for agents) · **Spec:** roadmap M5-T6 (R5, B2, B5)
 
 ## The goal
 
@@ -34,7 +34,7 @@ bench.session ──▶ scripts/routed.sh ──┬─▶ ullm serve  (replica 1
 ## What you get at the end
 
 - `bench/results/m5/b` and `bench/results/m5/b-multi`, each with `summary.md` and `routing.md`.
-- A claims row for each result, and decision 0053.
+- A claims row for each result, and decision 0054.
 - Tests: round-robin order, skips and breaker in `pool_test.go`. The `--policy` flag in `main_test.go`. `routed.sh` behind the router with fake replicas. `ready` waits for `/v1/models`. The `routing.md` table.
 
 What you do not get yet: three replicas, and workload D through the router. Both need more memory than this Mac has for the models in use.

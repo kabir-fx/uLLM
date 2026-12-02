@@ -1,4 +1,4 @@
-"""The routing benchmark's table (decision 0053): for each policy, the share of prompt tokens
+"""The routing benchmark's table (decision 0054): for each policy, the share of prompt tokens
 from the replicas' prefix caches, and TTFT.
 
     uv run python -m bench.routing bench/results/m5/b bench/results/m5/b-multi   # routing.md

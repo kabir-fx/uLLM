@@ -45,7 +45,7 @@ async def ready(
 ) -> str:
     """Wait for ``GET /health`` and ``GET /v1/models`` to answer 200, then return the model id
     to send: ``model`` when the list holds it, else its first id. A router answers ``/health``
-    before any replica is healthy, and ``/v1/models`` with 503 until one is (decision 0053)."""
+    before any replica is healthy, and ``/v1/models`` with 503 until one is (decision 0054)."""
     deadline = time.monotonic() + timeout_s
     while True:
         if target is not None and target.proc.poll() is not None:

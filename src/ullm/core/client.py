@@ -25,6 +25,7 @@ from ullm.core.engine import (
     Finished,
     Load,
     Output,
+    SetLimits,
     Shutdown,
     Submit,
     Ticket,
@@ -52,6 +53,12 @@ class Health:
     kv: KvUsage
 
 
+@dataclass(frozen=True, slots=True)
+class EngineLimits:
+    max_num_seqs: int
+    max_in_flight: int
+
+
 class EngineClient:
     def __init__(
         self,
@@ -70,6 +77,7 @@ class EngineClient:
         self._idle = Load(0, 0, KvUsage.idle(pool_blocks(config, info), info.block_size))
         self._load = self._idle
         self._submitted = 0
+        self._limits = EngineLimits(config.max_num_seqs, config.max_in_flight)
         self._closing = False
         self._exited = asyncio.Event()
 
@@ -127,13 +135,38 @@ class EngineClient:
             )
         if self._closing or self._exited.is_set():
             raise Unavailable("stopped")
-        if len(self._open) >= self._config.max_in_flight:
+        if len(self._open) >= self._limits.max_in_flight:
             raise Unavailable("full")
         self._submitted += 1
         queue: asyncio.Queue[Output] = asyncio.Queue()
         self._open[rid] = queue
         self._inbound.put(ticket)
         return RequestStream(self, rid, queue)
+
+    def limits(self) -> EngineLimits:
+        """The values last set; the engine applies ``max_num_seqs`` before its next step."""
+        return self._limits
+
+    def set_limits(
+        self, *, max_num_seqs: int | None = None, max_in_flight: int | None = None
+    ) -> EngineLimits:
+        """A lower limit ends and preempts nobody: it binds at the next admission or submit
+        (decision 0053). Raises ``ValueError`` and changes nothing on a bad value, and
+        ``Unavailable`` once the engine has stopped."""
+        if max_num_seqs is None and max_in_flight is None:
+            raise ValueError("set max_num_seqs, max_in_flight or both")
+        ticket = None if max_num_seqs is None else SetLimits(max_num_seqs)
+        if max_in_flight is not None and (type(max_in_flight) is not int or max_in_flight < 1):
+            raise ValueError(f"max_in_flight must be an int >= 1, got {max_in_flight!r}")
+        if self._closing or self._exited.is_set():
+            raise Unavailable("stopped")
+        if ticket is not None:
+            self._inbound.put(ticket)
+        self._limits = EngineLimits(
+            ticket.max_num_seqs if ticket else self._limits.max_num_seqs,
+            self._limits.max_in_flight if max_in_flight is None else max_in_flight,
+        )
+        return self._limits
 
     def health(self) -> Health:
         """Reads only loop-thread state, so it never waits on the engine."""

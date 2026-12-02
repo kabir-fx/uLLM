@@ -1,4 +1,4 @@
-# 0053: Routing benchmark
+# 0054: Routing benchmark
 
 **Status:** accepted · **Task:** M5-T6 (R5, B2, B5) · **Follows:** 0016, 0035, 0042, 0045, 0046, 0048, 0050, 0051
 

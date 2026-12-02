@@ -9,7 +9,7 @@ in file order, from the same pinned revision as workload A, and use no dialogue 
 Decision 0041 has the reasons. ``b-session.json`` is B for benchmark sessions: B's system
 prompt with ``COUNT_B_SESSION`` questions drawn after C's, so b.json and c.json stay as
 M3-T8 recorded them (decision 0042). ``b-multi.json`` is B over ``PREFIXES`` system prompts
-built as B's, drawn after everything else, for the routing benchmark (decision 0053).
+built as B's, drawn after everything else, for the routing benchmark (decision 0054).
 """
 
 import random
@@ -151,7 +151,7 @@ def build() -> dict[str, Workload]:
 
     # Drawn last, so the three files above stay as M3-T8 and M3-T9 recorded them. A shuffled
     # order, not a cycle: 8 prompts in turn over 2 round-robin replicas would pin each prompt
-    # to one replica (decision 0053).
+    # to one replica (decision 0054).
     systems = [_system_prompt(tokenizer, source) for _ in range(PREFIXES)]
     order = [s for s in systems for _ in range(COUNT_B_MULTI // PREFIXES)]
     rng.shuffle(order)

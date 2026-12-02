@@ -1,4 +1,4 @@
-"""``scripts/routed.sh`` (decision 0053) with two ``ullm serve --fake`` replicas: the router
+"""``scripts/routed.sh`` (decision 0054) with two ``ullm serve --fake`` replicas: the router
 it starts picks by the policy it names, and stopping the process group as ``bench.target``
 does frees every port. Needs Go: ``make ci-router``."""
 

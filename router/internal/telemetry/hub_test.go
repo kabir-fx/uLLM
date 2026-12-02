@@ -115,6 +115,32 @@ func TestANewReaderGetsEachReplicasNewestHelloAndSnapshotFirst(t *testing.T) {
 	}
 }
 
+func TestANewReaderGetsTheNewestLimitsAndSnapshotInTheOrderTheyCame(t *testing.T) {
+	h, _, _ := newTestHub(t, "a:1")
+	h.upstream("a:1", upFrame(0, ev("hello"), ev("limits", "n", "1"), ev("kv.snapshot", "n", "1")))
+	h.upstream("a:1", upFrame(1, ev("limits", "n", "2")))
+	got := queued(t, h.join())
+	want := []string{`{"type":"hello"}`, `{"type":"kv.snapshot","n":1}`, `{"type":"limits","n":2}`}
+	if len(got) != 1 || len(got[0].Events) != len(want) {
+		t.Fatalf("got %+v, want one frame of %v", got, want)
+	}
+	for i, e := range got[0].Events {
+		if string(e) != want[i] {
+			t.Fatalf("event %d is %s, want %s", i, e, want[i])
+		}
+	}
+}
+
+func TestANewHelloForgetsTheOldLimits(t *testing.T) {
+	h, _, _ := newTestHub(t, "a:1")
+	h.upstream("a:1", upFrame(0, ev("hello", "n", "1"), ev("limits")))
+	h.upstream("a:1", upFrame(1, ev("hello", "n", "2")))
+	got := queued(t, h.join())
+	if len(got) != 1 || !slices.Equal(types(got[0]), []string{"hello"}) {
+		t.Fatalf("got %+v, want only the new hello", got)
+	}
+}
+
 func TestASlowReaderLosesItsOldestFramesAsAGap(t *testing.T) {
 	h, _, m := newTestHub(t, "a:1")
 	r := h.join()
@@ -138,6 +164,7 @@ func TestALostHelloOrSnapshotIsSentAgainAtTheNextTick(t *testing.T) {
 	}{
 		{"hello", []json.RawMessage{ev("hello"), ev("kv.snapshot")}, []string{"hello", "kv.snapshot"}},
 		{"snapshot", []json.RawMessage{ev("kv.snapshot")}, []string{"kv.snapshot"}},
+		{"limits", []json.RawMessage{ev("limits")}, []string{"limits"}},
 		{"neither", []json.RawMessage{ev("step")}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

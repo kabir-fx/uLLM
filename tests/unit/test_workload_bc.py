@@ -1,7 +1,7 @@
 """B2: the committed workloads B, B's session file and C have the shapes the catalog sets,
 and on the pinned tokenizer every prompt renders to its stored length, sanitized or not
 (decisions 0041, 0042). B's multi-prefix file spreads B's shape over 8 system prompts
-(decision 0053)."""
+(decision 0054)."""
 
 from pathlib import Path
 from typing import TYPE_CHECKING

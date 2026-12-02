@@ -143,7 +143,7 @@ class RunnerInfo:
     prefix_caching: bool = True  # a first prefill may start after shared blocks (0037)
 
     def capped(self, max_model_len: int | None) -> "RunnerInfo":
-        """This info with a shorter context, so a smaller KV pool is legal (decision 0053).
+        """This info with a shorter context, so a smaller KV pool is legal (decision 0054).
         None keeps the model's."""
         if max_model_len is None:
             return self

@@ -118,7 +118,7 @@ type Policy int
 
 const (
 	PrefixAware Policy = iota // the owner of the longest prefix, else least load (decision 0048)
-	RoundRobin                // each in turn, blind to load and prefixes: M5-T6's baseline (decision 0053)
+	RoundRobin                // each in turn, blind to load and prefixes: M5-T6's baseline (decision 0054)
 )
 
 var policyNames = [...]string{PrefixAware: "prefix", RoundRobin: "round-robin"}

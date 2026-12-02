@@ -1,6 +1,6 @@
 # M5-T6: Routing benchmark
 
-**State:** in build. You will run `make bench-routing` on an idle Mac on AC power when the code is ready.
+**State:** in build. You ran `make bench-routing` on an idle Mac on AC power.
 **Decision record:** [0053](../decisions/0053-routing-benchmark.md) (the full design, for agents) · **Spec:** roadmap M5-T6 (R5, B2, B5)
 
 ## The goal
@@ -52,7 +52,8 @@ After this slice, `/gate M5` can run.
 You can still change these before `/shiper`.
 
 - Two replicas, from the measured 5.8 GiB peak.
-- Concurrency 8, the top of B's 4 to 8 (B2).
+- Concurrency 4, the low end of B's 4 to 8 (B2). At 8, two capped replicas peaked at 12.5 GB.
+- Each replica runs at `--max-model-len 8192 --kv-pool-gib 2.1875`. You chose to add `--max-model-len` to `ullm serve`: a pool must hold one request of the model's full 40,960 tokens, 4.375 GiB, so the pool could not shrink without it.
 - The 8-prompt variant assigns prompts in a seeded random order. A cyclic order would give round-robin a perfect hit rate by chance.
 - Hit rate is the share of prompt tokens that the engine reports as cached. It is the measure that `turns.md` uses.
 - `PrefixSlack` stays at 4. The benchmark measures it and does not tune it.

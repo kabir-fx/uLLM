@@ -84,6 +84,17 @@ Why each gap exists, from uLLM's own step recordings and mlx-lm's source, is in 
 
 Paired by prompt, cache on ÷ off: TTFT 0.250 [0.249, 0.262], E2E 0.432 [0.412, 0.435], TPOT 1.008 [1.005, 1.017]; the twin is within 0.002 of the baseline. Turn 1 already reads from the cache because the sessions share opencode's system prompt and tool schemas. The history holds the 8B model's replies, so a turn can reuse the turn before's prompt but not its reply: the share from the cache is a lower bound on a live agent's. TTFT is the first text chunk, so the 18 replies that open with a tool call are counted but not timed. Three Peak blocks at the recorded times, at most 2 requests in flight (the group's concurrency 8 sets only the warm-up, so `summary.md`'s header says 8), 256 output tokens a turn, from [`bench/results/m6/d/`](bench/results/m6/d/) (`turns.md`, `summary.md`). Apple M4, 16 GB, macOS 27.2.1; mlx 0.32.4, mlx-lm 0.32.2; commit `d209ec2`; a VALID session (decision 0016).
 
+### Routing: workload B
+
+`ullm-router --policy prefix|round-robin` in front of two `ullm serve` replicas, each with the prefix cache on, `--max-model-len 8192` and a 2.1875 GiB KV pool. Round-robin is the baseline, prefix-aware routing the engine, at concurrency 4. Both replicas share one GPU, so this measures routing, not throughput (decision 0053).
+
+| Workload | Session | From the cache: round-robin, twin → prefix | TTFT, prefix ÷ round-robin | TTFT p50, round-robin → prefix (ms) |
+|---|---|---|---|---|
+| B, one system prompt | VALID | 99.2%, 99.2% → 99.2% | 0.764 [0.731, 0.809] | 281.0 → 215.5 |
+| B over 8 system prompts | DISCARDED | 45.3%, 43.1% → 70.3% | not claimed | not claimed |
+
+With one shared prompt, each chunk's 8 warm-up requests leave it on both replicas, so the cache share cannot differ; prefix-aware routing still gives lower TTFT p50, though its p99 is higher (491.7 against 429.9 ms) ([claim 66](docs/CLAIMS.md)). With 8 prompts, round-robin sends each prompt to both replicas, so each 2.1875 GiB pool must hold all 8 prompts (about 2.7 GiB of KV) instead of about 4. That session swapped (the round-robin stack peaked at 10.8 GB) and failed the twin gate, so only its cache shares are claimed ([claim 67](docs/CLAIMS.md)). Each chunk starts both replicas cold. From [`bench/results/m5/`](bench/results/m5/) (`routing.md`, `summary.md`). Apple M4, 16 GB, macOS 27.2.1; mlx 0.32.4, mlx-lm 0.32.2; commit `a06fde8`.
+
 ## Quantization
 
 Qwen3-0.6B in bf16, 8-bit and 4-bit (the pre-quantized mlx-community weights), each scored by `make evals-quant` on the same machine and commit. This table is generated from the committed runs in [`evals/results/m6/`](evals/results/m6/) by `make readme`, and CI fails if it drifts from them ([claim 61](docs/CLAIMS.md)).

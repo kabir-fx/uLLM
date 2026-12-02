@@ -29,7 +29,7 @@ import (
 
 func handlerFor(t *testing.T, addrs ...string) (http.Handler, *routing.Pool) {
 	t.Helper()
-	pool := routing.NewPool(addrs, routing.DefaultBreaker)
+	pool := routing.NewPool(addrs, routing.DefaultBreaker, routing.PrefixAware)
 	m := metrics.New(pool)
 	return newHandler(pool, m, proxy.DefaultTimeouts, noop.NewTracerProvider().Tracer(""), telemetry.Start(t.Context(), pool, http.DefaultClient, m), nil), pool
 }
@@ -153,8 +153,19 @@ func TestTheDefaultsAreThePortTableAndR2sInterval(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"127.0.0.1:8001", "127.0.0.1:8002", "127.0.0.1:8003"}
-	if strings.Join(cfg.replicas, " ") != strings.Join(want, " ") || cfg.port != 8000 || cfg.interval != 2*time.Second {
+	if strings.Join(cfg.replicas, " ") != strings.Join(want, " ") || cfg.port != 8000 || cfg.interval != 2*time.Second ||
+		cfg.policy != routing.PrefixAware {
 		t.Fatalf("%+v", cfg)
+	}
+}
+
+func TestThePolicyFlagNamesAPolicy(t *testing.T) {
+	cfg, err := parse([]string{"--policy", "round-robin"}, io.Discard)
+	if err != nil || cfg.policy != routing.RoundRobin {
+		t.Fatalf("%+v, %v", cfg, err)
+	}
+	if _, err := parse([]string{"--policy", "least-load"}, io.Discard); err == nil {
+		t.Fatal("accepted a policy that does not exist")
 	}
 }
 
@@ -202,7 +213,7 @@ func TestAReplicaThatPassesHealthButFailsRequestsLosesItsTraffic(t *testing.T) {
 	defer good.Close()
 
 	b := routing.Breaker{Failures: routing.DefaultBreaker.Failures, Cooldown: 300 * time.Millisecond}
-	pool := routing.NewPool([]string{strings.TrimPrefix(bad.URL, "http://"), strings.TrimPrefix(good.URL, "http://")}, b)
+	pool := routing.NewPool([]string{strings.TrimPrefix(bad.URL, "http://"), strings.TrimPrefix(good.URL, "http://")}, b, routing.PrefixAware)
 	ctx, stop := context.WithCancel(context.Background())
 	checked := make(chan struct{})
 	go func() { health.Run(ctx, pool, 50*time.Millisecond, &http.Client{}); close(checked) }()

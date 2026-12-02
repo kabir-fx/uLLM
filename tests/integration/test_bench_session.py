@@ -9,13 +9,13 @@ import shutil
 import socket
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
 import pytest
-from bench import analysis, conditions, memory, schema, stall, steps, turns
+from bench import analysis, conditions, memory, routing, schema, stall, steps, turns
 from bench.analysis import _twin_gate
 from bench.paired import Estimate
 from bench.regimes import Regime
@@ -821,3 +821,73 @@ def test_a_recorded_pace_session_replays_the_trace_at_its_offsets(
     for engine in ("base", "base-twin", "other"):
         assert f"| 1 | {engine} | 2 | 0 |" in report
         assert f"| 2-4 | {engine} | 2 | 0 |" in report
+
+
+def test_the_routing_report_has_a_row_for_each_engine_in_each_regime(valid: Path) -> None:
+    session = analysis.load_session(valid)
+    report = routing.report(session)
+    regimes = set(session.regimes.values()) - {Regime.TRANSITION}
+    assert regimes
+    for regime in regimes:
+        assert f"## {regime.value}," in report
+    for spec in session.group.servers_in_order:
+        rows = [line for line in report.splitlines() if line.startswith(f"| {spec.name} |")]
+        assert len(rows) == len(regimes)
+    assert "no throughput claim" in report
+
+
+def _apart(names: Sequence[str]) -> Callable[[SessionRecord], SessionRecord]:
+    """Each engine's replies later and more cached than the one before, so rows differ."""
+
+    def change(r: SessionRecord) -> SessionRecord:
+        if r.phase != "measure" or r.sent.usage is None:
+            return r
+        k = names.index(r.engine) + 1
+        usage = r.sent.usage.model_copy(
+            update={"cached_tokens": r.sent.usage.prompt_tokens // (k + 1)}
+        )
+        sent = r.sent.model_copy(
+            update={
+                "chunk_ms": tuple(t * 10**k for t in r.sent.chunk_ms),
+                "end_ms": r.sent.end_ms * 10**k,
+                "usage": usage,
+            }
+        )
+        return r.model_copy(update={"sent": sent})
+
+    return change
+
+
+def test_each_routing_row_holds_its_own_engines_figures(valid: Path, tmp_path: Path) -> None:
+    names = [s.name for s in analysis.load_session(valid).group.servers_in_order]
+    session = analysis.load_session(_rewritten(valid, tmp_path, _apart(names)))
+    sections = routing.report(session).split("\n## ")[1:]
+    assert sections
+    for section in sections:
+        regime = Regime(section.split(",", 1)[0])
+        blocks = {b for b, r in session.regimes.items() if r == regime}
+        cells = {
+            line.split(" | ")[0].removeprefix("| "): line.strip("| ").split(" | ")[1:]
+            for line in section.splitlines()
+            if line.startswith("| ") and not line.startswith("| Engine")
+        }
+        assert len({tuple(c) for c in cells.values()}) == len(names)
+        for spec in session.group.servers_in_order:
+            sent = [
+                r.sent
+                for r in session.records
+                if r.engine == spec.name and r.phase == "measure" and r.block in blocks
+            ]
+            ok = [s for s in sent if s.error is None and s.usage is not None]
+            ttfts = sorted(t for s in ok if (t := analysis.per_request("TTFT", s)) is not None)
+            prompt = [s.usage.prompt_tokens for s in ok if s.usage is not None]
+            cached = [s.usage.cached_tokens for s in ok if s.usage is not None]
+            share = "n/a" if None in cached else f"{sum(c or 0 for c in cached) / sum(prompt):.1%}"
+            assert cells[spec.name] == [
+                str(len(sent)),
+                str(len(sent) - len(ok)),
+                f"{sum(prompt) / len(prompt):,.0f}",
+                share,
+                f"{analysis.nearest_rank(ttfts, 50):.0f}",
+                f"{analysis.nearest_rank(ttfts, 99):.0f}",
+            ]

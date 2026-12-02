@@ -43,22 +43,25 @@ def port_in_use(base_url: str) -> bool:
 async def ready(
     client: httpx2.AsyncClient, target: Target | None, timeout_s: float, model: str | None
 ) -> str:
-    """Wait for ``GET /health``, then return the model id to send: ``model`` when
-    ``GET /v1/models`` lists it, else the first id it lists."""
+    """Wait for ``GET /health`` and ``GET /v1/models`` to answer 200, then return the model id
+    to send: ``model`` when the list holds it, else its first id. A router answers ``/health``
+    before any replica is healthy, and ``/v1/models`` with 503 until one is (decision 0054)."""
     deadline = time.monotonic() + timeout_s
     while True:
         if target is not None and target.proc.poll() is not None:
             raise SystemExit(f"the target exited with {target.proc.returncode} before it was ready")
         try:
-            healthy = (await client.get("/health")).status_code == 200
+            models = None
+            if (await client.get("/health")).status_code == 200:
+                models = await client.get("/v1/models")
         except httpx2.TransportError:
-            healthy = False
-        if healthy:
+            models = None
+        if models is not None and models.status_code == 200:
             break
         if time.monotonic() > deadline:
-            raise SystemExit(f"the target was not healthy after {timeout_s:g} s")
+            raise SystemExit(f"the target was not ready after {timeout_s:g} s")
         await asyncio.sleep(0.5)
-    served = [str(m["id"]) for m in (await client.get("/v1/models")).json()["data"]]
+    served = [str(m["id"]) for m in models.json()["data"]]
     if model is None:
         return served[0]
     if model not in served:

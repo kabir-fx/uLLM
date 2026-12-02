@@ -235,7 +235,7 @@ func TestChaosAReplicaKilledMidRun(t *testing.T) {
 
 	// The kill can open the victim's breaker. A cooldown of one check keeps the test from
 	// depending on how long the restart takes.
-	pool := routing.NewPool(addrs, routing.Breaker{Failures: routing.DefaultBreaker.Failures, Cooldown: interval})
+	pool := routing.NewPool(addrs, routing.Breaker{Failures: routing.DefaultBreaker.Failures, Cooldown: interval}, routing.PrefixAware)
 	m := metrics.New(pool)
 	ctx, stopHealth := context.WithCancel(context.Background())
 	healthDone := make(chan struct{})

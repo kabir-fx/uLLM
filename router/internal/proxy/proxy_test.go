@@ -99,7 +99,7 @@ func routeTraced(t *testing.T, b routing.Breaker, tracer trace.Tracer, ups ...*u
 	for _, u := range ups {
 		addrs = append(addrs, u.addr)
 	}
-	pool := routing.NewPool(addrs, b)
+	pool := routing.NewPool(addrs, b, routing.PrefixAware)
 	for _, r := range pool.Replicas() {
 		r.SetHealthy(true)
 	}
@@ -833,7 +833,7 @@ func (r *recorded) record(_ time.Time, body []byte) {
 func TestEachChatRequestIsRecordedOnceBeforeRoutingAndModelsIsNot(t *testing.T) {
 	dead := refused(t)
 	ok := serve(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{}`)) })
-	pool := routing.NewPool([]string{dead.addr, ok.addr}, routing.DefaultBreaker)
+	pool := routing.NewPool([]string{dead.addr, ok.addr}, routing.DefaultBreaker, routing.PrefixAware)
 	for _, r := range pool.Replicas() {
 		r.SetHealthy(true)
 	}

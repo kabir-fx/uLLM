@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/kabir-fx/uLLM/router/internal/routing"
 )
 
 var testSeed = maphash.MakeSeed()
@@ -101,7 +103,7 @@ func TestTheSecondTurnGoesToTheFirstTurnsReplica(t *testing.T) {
 		t.Fatal("want one prefix decision and one least-load decision")
 	}
 	got := rt.decisions.all()
-	if len(got) != 2 || got[0].ByPrefix || got[0].Matched != 0 || !got[1].ByPrefix || got[1].Matched != 2 {
+	if len(got) != 2 || got[0].Rule != routing.ByLeastLoad || got[0].Matched != 0 || got[1].Rule != routing.ByPrefix || got[1].Matched != 2 {
 		t.Fatalf("reported %+v, want least load, then the prefix rule matching turn 1's 2 messages", got)
 	}
 }

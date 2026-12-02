@@ -212,6 +212,16 @@ def test_load_reports_the_models_own_limits(mlx_loaded: "tuple[MLXRunner, MLXTok
     )
 
 
+def test_load_caps_the_context_when_asked(mlx_loaded: "tuple[MLXRunner, MLXTokenizer]") -> None:
+    from ullm.models import DEFAULT_MODEL
+    from ullm.runner.mlx_runner import load_mlx
+
+    runner, _ = load_mlx(DEFAULT_MODEL, max_model_len=8192)
+    assert runner.info() == dataclasses.replace(mlx_loaded[0].info(), max_model_len=8192)
+    with pytest.raises(ValueError, match="the model's 40960"):
+        load_mlx(DEFAULT_MODEL, max_model_len=40_961)
+
+
 def test_the_block_store_holds_the_reported_kv_bytes_for_each_token(
     mlx_loaded: "tuple[MLXRunner, MLXTokenizer]",
 ) -> None:

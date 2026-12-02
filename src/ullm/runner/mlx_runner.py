@@ -40,8 +40,11 @@ from ullm.runner.sampler import SampleRow, sample, unpack
 CACHE_LIMIT = 256 * 2**20
 
 
-def load_mlx(spec: ModelSpec) -> tuple["MLXRunner", "MLXTokenizer"]:
-    """Load weights, tokenizer and chat template once, at engine startup."""
+def load_mlx(
+    spec: ModelSpec, max_model_len: int | None = None
+) -> tuple["MLXRunner", "MLXTokenizer"]:
+    """Load weights, tokenizer and chat template once, at engine startup. ``max_model_len``
+    caps the model's context (``RunnerInfo.capped``)."""
     mx.set_cache_limit(CACHE_LIMIT)
     loaded = load(spec.repo, revision=spec.revision)
     model, wrapped = loaded[0], loaded[1]
@@ -51,7 +54,7 @@ def load_mlx(spec: ModelSpec) -> tuple["MLXRunner", "MLXTokenizer"]:
         eos_token_ids=frozenset(wrapped.eos_token_ids),
         max_model_len=model.args.max_position_embeddings,
         kv_bytes_per_token=_kv_bytes_per_token(model),
-    )
+    ).capped(max_model_len)
     return MLXRunner(model, info), MLXTokenizer(wrapped, info.vocab_size)
 
 

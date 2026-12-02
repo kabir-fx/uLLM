@@ -1,0 +1,14 @@
+{
+  "served_models": {
+    "round-robin": "mlx-community/Qwen3-0.6B-bf16",
+    "round-robin-twin": "mlx-community/Qwen3-0.6B-bf16",
+    "prefix": "mlx-community/Qwen3-0.6B-bf16"
+  },
+  "smoke": false,
+  "settle_s": 600.0,
+  "started_unix": 1796163563.6815832,
+  "ended_unix": 1796168055.0650592,
+  "blocks_planned": 10,
+  "blocks_run": 10,
+  "ended": "completed"
+}

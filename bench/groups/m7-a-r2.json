@@ -51,7 +51,7 @@
       "extra_body": {
         "reasoning_effort": "none"
       },
-      "footprint_gb": 8,
+      "footprint_gb": 11,
       "health": "/",
       "own_template": true
     }

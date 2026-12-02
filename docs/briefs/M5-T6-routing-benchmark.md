@@ -1,6 +1,6 @@
 # M5-T6: Routing benchmark
 
-**State:** built, not shipped. You ran `make bench-routing` on an idle Mac on AC power.
+**State:** DONE at `6331e3e`, shipped as #57. You ran `make bench-routing` on an idle Mac on AC power.
 **Decision record:** [0054](../decisions/0054-routing-benchmark.md) (the full design, for agents) · **Spec:** roadmap M5-T6 (R5, B2, B5)
 
 ## The goal

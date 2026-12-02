@@ -39,6 +39,15 @@ trap stop EXIT
 trap 'exit 130' INT TERM
 (cd router && go build -o "$bin/ullm-router" ./cmd/ullm-router)
 
+# A replica that cannot bind exits, but a stale server on its port would answer /health in
+# its place.
+for p in "${replicas[@]}"; do
+  if (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
+    echo "routed.sh: port $p is already in use" >&2
+    exit 1
+  fi
+done
+
 flags=()
 for p in "${replicas[@]}"; do
   .venv/bin/ullm serve --port "$p" ${serve[@]+"${serve[@]}"} &

@@ -1,6 +1,6 @@
 # M7-T1: Final benchmark matrix
 
-**State:** in build. You approved the design and the recommended answers.
+**State:** harness built, verified and reviewed. The task stays open until `make bench-m7` runs after the gates.
 **Decision record:** [0055](../decisions/0055-final-benchmark-matrix.md) (the full design, for agents) · **Spec:** roadmap M7-T1 (B2, B3, B4, B5, B6)
 
 ## The goal
@@ -90,3 +90,10 @@ A paired comparison needs the same work. Each engine gets the same prompts at th
 <details><summary>Answer</summary>Every engine finishes the requests as fast as they arrive. The output rate is the offered rate, whatever the engine.</details>
 
 ## Result
+
+- 16 groups on Qwen3-1.7B: workload A at c1, c2, c4, c8, c16 and at 0.103, 0.205, 0.308, 0.411 and 0.514 requests/s; B, C and D at c8; three mlx-lm attempts. `make bench-m7` runs them all.
+- Every baseline installs and serves. vllm-metal needed the release wheels and `--max-model-len 8192`. Ollama needed `reasoning_effort: none` to stop thinking and `OLLAMA_CONTEXT_LENGTH=2048` to fit.
+- At c16 the mlx-lm baseline swaps on 16 GB, so c16 compares against uLLM, as you chose. mlx-lm-batched leaves c16, 0.411/s and 0.514/s after it ran out of memory.
+- Not known yet: whether the idle Mac stays out of swap with mlx-lm at 12.2 to 12.5 GB. A session that swaps is DISCARDED and kept.
+- Proof: VERIFIED (8 of 8 claims). Review: six should-fix items, all fixed.
+- The full findings are in [0055](../decisions/0055-final-benchmark-matrix.md).

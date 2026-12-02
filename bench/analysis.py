@@ -772,7 +772,7 @@ def compare_sessions(sessions: Sequence[Session]) -> str:
 
 
 def _load(group: Group) -> str:
-    return f"{group.rate_per_s:.1f}/s" if group.rate_per_s is not None else f"c{group.concurrency}"
+    return f"{group.rate_per_s:g}/s" if group.rate_per_s is not None else f"c{group.concurrency}"
 
 
 def load_text(group: Group) -> str:

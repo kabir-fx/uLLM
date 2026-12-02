@@ -156,3 +156,22 @@ def test_a_chunk_counts_only_what_falls_inside_its_span(tmp_path: Path) -> None:
     assert got.padding == [1 - 41 / 256]
     assert got.working_slots == 256
     assert (got.cached_tokens, got.prompt_tokens, got.max_rows) == (32, 40, 1)
+
+
+def test_kv_bytes_per_token_come_from_the_sessions_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+    from types import SimpleNamespace
+
+    from bench.memory import bytes_per_token
+
+    from ullm.models import MODELS
+
+    loaded = []
+
+    def load_mlx(spec: object) -> tuple[object, None]:
+        loaded.append(spec)
+        return SimpleNamespace(info=lambda: SimpleNamespace(kv_bytes_per_token=7)), None
+
+    monkeypatch.setitem(sys.modules, "ullm.runner.mlx_runner", SimpleNamespace(load_mlx=load_mlx))
+    assert bytes_per_token("qwen3-1.7b-bf16") == 7
+    assert loaded == [MODELS["qwen3-1.7b-bf16"]]

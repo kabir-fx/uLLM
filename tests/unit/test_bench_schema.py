@@ -275,3 +275,74 @@ def test_an_engine_polls_health_unless_it_names_another_path() -> None:
 def test_every_committed_session_group_still_loads(path: Path) -> None:
     # Committed evidence is never rewritten (decision 0054): the schema must still read it.
     Group.model_validate_json(path.read_text())
+
+
+M7_A = ["ullm", "mlx-lm-batched", "vllm-mlx", "vllm-metal", "ollama"]
+
+
+def _m7_a(concurrency: int) -> Group:
+    path = Path(__file__).parents[2] / "bench" / "groups" / f"m7-a-c{concurrency}.json"
+    return Group.model_validate_json(path.read_text())
+
+
+@pytest.mark.parametrize("concurrency", [1, 2, 4, 8, 16])
+def test_each_m7_workload_a_group_runs_every_baseline_on_qwen3_1_7b(concurrency: int) -> None:
+    # Decision 0054: workload A runs the B4 engines at c1 to c16 on Qwen3-1.7B.
+    group = _m7_a(concurrency)
+    assert group.model == "qwen3-1.7b-bf16"
+    assert group.concurrency == concurrency
+    engines = {e.name: e for e in (group.baseline, *group.engines)}
+    assert "--model {model_key}" in engines["ullm"].launch
+    assert engines["ollama"].model == "qwen3:1.7b-fp16"
+    assert engines["ollama"].health == "/"
+    assert "OLLAMA_NUM_PARALLEL=16 OLLAMA_CONTEXT_LENGTH=2048" in engines["ollama"].launch
+    assert engines["ollama"].extra_body == {"reasoning_effort": "none"}
+    assert engines["ollama"].own_template
+    assert not any(e.own_template for e in engines.values() if e.name != "ollama")
+    assert "--max-model-len 8192" in engines["vllm-metal"].launch
+    for name in ("vllm-mlx", "vllm-metal"):
+        assert f"--project bench/baselines/{name} " in engines[name].launch
+        assert "--max-num-seqs 16" in engines[name].launch
+
+
+def test_the_baseline_may_not_render_its_own_template() -> None:
+    group = _group("per_chunk", "x", {})
+    spec = {"name": "base", "launch": "x", "model": None, "footprint_gb": 1.0}
+    with pytest.raises(ValidationError, match="own template"):
+        Group.model_validate({**group, "baseline": {**spec, "own_template": True}})
+    other = {**spec, "name": "other", "own_template": True}
+    assert Group.model_validate({**group, "engines": [other]}).engines[0].own_template
+
+
+@pytest.mark.parametrize("concurrency", [1, 2, 4, 8])
+def test_m7_workload_a_up_to_c8_runs_against_the_mlx_lm_baseline(concurrency: int) -> None:
+    group = _m7_a(concurrency)
+    assert group.baseline.name == "mlx-lm-batched-no-cache"
+    sequential = ["mlx-lm-sequential-no-cache"] if concurrency == 1 else []
+    assert [e.name for e in group.engines] == M7_A + sequential
+
+
+def test_m7_workload_a_at_c16_runs_against_ullm_without_mlx_lm() -> None:
+    # Decision 0054: at c16 the mlx-lm baseline swaps on 16 GB; mlx-lm-batched runs out of memory.
+    group = _m7_a(16)
+    assert group.baseline.name == "ullm"
+    assert "--record {out}/{name}-{block}.jsonl.gz" in group.baseline.launch
+    assert [e.name for e in group.engines] == ["vllm-mlx", "vllm-metal", "ollama"]
+
+
+def test_m7_open_loop_groups_sweep_five_fractions_of_ullm_c16_rate() -> None:
+    # Decision 0054: 0.25 to 1.25 times the 0.411 requests/s that ullm reached at c16 in the smoke.
+    groups = [
+        Group.model_validate_json(
+            (Path(__file__).parents[2] / "bench" / "groups" / f"m7-a-r{i}.json").read_text()
+        )
+        for i in range(1, 6)
+    ]
+    assert [g.rate_per_s for g in groups] == [0.103, 0.205, 0.308, 0.411, 0.514]
+    c8 = _m7_a(8)
+    for g in groups:
+        assert g.pace == "open"
+        assert g.prompts_per_chunk == 24
+        assert [(e.name, e.launch) for e in (g.baseline, *g.engines)] == [
+            (e.name, e.launch) for e in (c8.baseline, *c8.engines)
+        ]

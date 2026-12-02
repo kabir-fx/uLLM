@@ -9,7 +9,7 @@ import shutil
 import socket
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -836,8 +836,31 @@ def test_the_routing_report_has_a_row_for_each_engine_in_each_regime(valid: Path
     assert "no throughput claim" in report
 
 
-def test_each_routing_row_holds_its_own_engines_figures(valid: Path) -> None:
-    session = analysis.load_session(valid)
+def _apart(names: Sequence[str]) -> Callable[[SessionRecord], SessionRecord]:
+    """Each engine's replies later and more cached than the one before, so rows differ."""
+
+    def change(r: SessionRecord) -> SessionRecord:
+        if r.phase != "measure" or r.sent.usage is None:
+            return r
+        k = names.index(r.engine) + 1
+        usage = r.sent.usage.model_copy(
+            update={"cached_tokens": r.sent.usage.prompt_tokens // (k + 1)}
+        )
+        sent = r.sent.model_copy(
+            update={
+                "chunk_ms": tuple(t * 10**k for t in r.sent.chunk_ms),
+                "end_ms": r.sent.end_ms * 10**k,
+                "usage": usage,
+            }
+        )
+        return r.model_copy(update={"sent": sent})
+
+    return change
+
+
+def test_each_routing_row_holds_its_own_engines_figures(valid: Path, tmp_path: Path) -> None:
+    names = [s.name for s in analysis.load_session(valid).group.servers_in_order]
+    session = analysis.load_session(_rewritten(valid, tmp_path, _apart(names)))
     sections = routing.report(session).split("\n## ")[1:]
     assert sections
     for section in sections:
@@ -848,7 +871,7 @@ def test_each_routing_row_holds_its_own_engines_figures(valid: Path) -> None:
             for line in section.splitlines()
             if line.startswith("| ") and not line.startswith("| Engine")
         }
-        assert len({tuple(c) for c in cells.values()}) > 1
+        assert len({tuple(c) for c in cells.values()}) == len(names)
         for spec in session.group.servers_in_order:
             sent = [
                 r.sent

@@ -344,7 +344,7 @@ def test_m7_open_loop_groups_sweep_five_fractions_of_ullm_c16_rate() -> None:
         assert g.pace == "open"
         assert g.prompts_per_chunk == 24
         # mlx-lm-batched ran out of memory in the 0.411/s and 0.514/s smokes.
-        dropped = {"mlx-lm-batched"} if g.rate_per_s >= 0.411 else set()
+        dropped = {"mlx-lm-batched"} if g.name in ("m7-a-r4", "m7-a-r5") else set()
         assert [(e.name, e.launch) for e in (g.baseline, *g.engines)] == [
             (e.name, e.launch) for e in (c8.baseline, *c8.engines) if e.name not in dropped
         ]

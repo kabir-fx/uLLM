@@ -61,7 +61,7 @@ You can still change these before `/shiper`.
 ## What can go wrong
 
 - Each chunk starts a new stack, so each chunk starts with cold caches. The benchmark measures this cold start, not a long-lived fleet.
-- Swap growth makes a session invalid. Then the summary says so, and the result is not a claim.
+- Swap growth makes a session invalid. Then the summary says so, and none of its timings is a claim. You decided that its cache shares, which are counts, can still be claimed, as claim 55 does with footprints.
 
 ## Words
 

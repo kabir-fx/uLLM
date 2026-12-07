@@ -50,6 +50,7 @@ One short file per design decision, numbered in order (roadmap 3.3). A decision 
 | [0052](0052-tracing-across-go-and-python.md) | Tracing (O4): the official OpenTelemetry SDKs, injected, never global; `router.request` and `router.forward` in Go, `api.request` and the engine's phases (`queue.wait`, `engine.prefill`, `engine.decode`) made on the API thread from `Finished.phases`, so the engine thread makes no span; `--otlp-endpoint` on both, off by default; Jaeger in compose | M5-T5 |
 | [0053](0053-mcp-server.md) | MCP server (A4): `ullm mcp --url` on stdio over the router or one replica, on this machine only; six tools; `POST /admin/limits` changes `max_num_seqs` and `max_in_flight`, and a C2 `limits` event replaces `hello.limits` | M6-T5 |
 | [0054](0054-routing-benchmark.md) | Routing benchmark (R5, B2): `ullm-router --policy round-robin` as the baseline; `scripts/routed.sh` runs two replicas and the router as one session engine; `ullm serve --max-model-len` so two replicas fit 16 GB; workload B and an 8-prompt variant at concurrency 4; `routing.md` gives the cached share of prompt tokens and TTFT, no throughput claim | M5-T6 |
+| [0056](0056-drop-design-md.md) | No `docs/DESIGN.md` (the author's call): P6 is the AI log, the gate quiz and the resume lines; R-8 rests on teach-back notes, the quiz and the catch log | M2-T13, M7-T5 |
 
 ## Template
 

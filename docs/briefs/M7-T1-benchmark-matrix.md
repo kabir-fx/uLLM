@@ -1,6 +1,6 @@
 # M7-T1: Final benchmark matrix
 
-**State:** harness built, verified and reviewed. The task stays open until `make bench-m7` runs after the gates.
+**State:** harness built, verified and reviewed. The task stays open until every session runs (`make bench-m7 S=...`, a few at a sitting) and `make bench-m7-report` copies them in.
 **Decision record:** [0055](../decisions/0055-final-benchmark-matrix.md) (the full design, for agents) · **Spec:** roadmap M7-T1 (B2, B3, B4, B5, B6)
 
 ## The goal
@@ -30,7 +30,7 @@ group file (pace, rate, model) ──▶ bench.session ──▶ ullm | mlx_lm |
 2. `bench/session.py`: an open block sends with `open_loop`. The seed is the group seed plus the block, so each engine sees the same arrival times.
 3. `bench/analysis.py`: goodput is the share of requests with TTFT ≤ 1,000 ms and TPOT ≤ 50 ms. `--sweep` takes rates as columns.
 4. `bench/baselines/<name>/`: one pinned `uv` project each for vllm-mlx and vllm-metal. `scripts/baselines.sh` syncs them and pulls the Ollama model.
-5. `bench/groups/m7-*.json` and `make bench-m7`: the matrix you chose.
+5. `bench/groups/m7-*.json`, `bench/m7.py`, `make bench-m7 S="..."` and `make bench-m7-report`: the matrix you chose, run a few sessions at a sitting, every one from one clean commit.
 
 PyPI has `vllm-mlx` 0.6.0 and `vllm-metal` 0.1.0. Ollama 0.40.17 is on this Mac.
 
@@ -91,7 +91,8 @@ A paired comparison needs the same work. Each engine gets the same prompts at th
 
 ## Result
 
-- 16 groups on Qwen3-1.7B: workload A at c1, c2, c4, c8, c16 and at 0.103, 0.205, 0.308, 0.411 and 0.514 requests/s; B, C and D at c8; three mlx-lm attempts. `make bench-m7` runs them all.
+- 16 groups on Qwen3-1.7B: workload A at c1, c2, c4, c8, c16 and at 0.103, 0.205, 0.308, 0.411 and 0.514 requests/s; B, C and D at c8; three mlx-lm attempts. `make bench-m7 S="..."` runs the named ones; `make bench-m7-report` waits for all 16.
+- The matrix runs a few sessions at a sitting, from one clean commit into `~/ullm-m7-run`, since it does not fit one stretch of idle time (0055 item 10).
 - Every baseline installs and serves. vllm-metal needed the release wheels and `--max-model-len 8192`. Ollama needed `reasoning_effort: none` to stop thinking and `OLLAMA_CONTEXT_LENGTH=2048` to fit.
 - At c16 the mlx-lm baseline swaps on 16 GB, so c16 compares against uLLM, as you chose. mlx-lm-batched leaves c16, 0.411/s and 0.514/s after it ran out of memory.
 - Not known yet: whether the idle Mac stays out of swap with mlx-lm at 12.2 to 12.5 GB. A session that swaps is DISCARDED and kept.

@@ -278,7 +278,7 @@ M7_RUN ?= $(HOME)/ullm-m7-run
 .PHONY: bench-m7
 bench-m7: ## M7-T1: the matrix sessions named in S (decision 0055), into M7_RUN, on an idle Mac on AC power from a clean tree, after scripts/baselines.sh. Example: make bench-m7 S="a-c8 d"
 	test -n "$(S)" || { echo 'name the sessions: make bench-m7 S="a-c8 d"'; $(UV) python -m bench.m7 run -h; exit 2; }
-	$(UV) python scripts/fetch_models.py qwen3-1.7b-bf16
+	$(UV) python scripts/fetch_models.py qwen3-1.7b-4bit
 	# Outside the tree, so one session's results do not mark the next one's tree dirty.
 	$(UV) python -m bench.m7 run --dir $(M7_RUN) $(S)
 

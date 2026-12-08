@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Install the B4 baselines that live outside uv.lock (decision 0055): vllm-mlx and vllm-metal
-# from their own pinned projects in bench/baselines/, and Ollama's Qwen3-1.7B weights. Ollama
+# from their own pinned projects in bench/baselines/, and Ollama's Qwen3-1.7B Q4_K_M weights. Ollama
 # itself is a Homebrew install. Safe to run again.
 #
 #     scripts/baselines.sh
 set -euo pipefail
 
 OLLAMA_VERSION=0.40.17
-OLLAMA_MODEL=qwen3:1.7b-fp16
-OLLAMA_WEIGHTS=sha256:ac95b7f076ba3ec24ddfd1a8c201edace65f77117dfc8ee3923beae48a4279c6
-OLLAMA_MANIFEST=$HOME/.ollama/models/manifests/registry.ollama.ai/library/qwen3/1.7b-fp16
+OLLAMA_MODEL=qwen3:1.7b-q4_K_M
+OLLAMA_WEIGHTS=sha256:3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+OLLAMA_MANIFEST=$HOME/.ollama/models/manifests/registry.ollama.ai/library/qwen3/1.7b-q4_K_M
 OLLAMA_PORT=8199
 
 for project in bench/baselines/vllm-mlx bench/baselines/vllm-metal; do

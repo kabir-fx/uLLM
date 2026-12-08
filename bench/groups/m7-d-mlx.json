@@ -37,5 +37,5 @@
     "blocks": 3,
     "warmup_workload": "bench/workloads/a.json"
   },
-  "model": "qwen3-1.7b-bf16"
+  "model": "qwen3-1.7b-4bit"
 }

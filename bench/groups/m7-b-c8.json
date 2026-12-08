@@ -32,5 +32,5 @@
     "twin_tpot_peak": 0.005,
     "twin_tpot_sustained": 0.03
   },
-  "model": "qwen3-1.7b-bf16"
+  "model": "qwen3-1.7b-4bit"
 }

@@ -1,8 +1,8 @@
 {
   "name": "m7-a-r5",
-  "model": "qwen3-1.7b-bf16",
+  "model": "qwen3-1.7b-4bit",
   "pace": "open",
-  "rate_per_s": 0.514,
+  "rate_per_s": 0.709,
   "concurrency": 8,
   "servers": "per_chunk",
   "prompts_per_chunk": 24,
@@ -25,7 +25,7 @@
     },
     {
       "name": "vllm-mlx",
-      "launch": "uv run --locked --project bench/baselines/vllm-mlx vllm-mlx serve {model} --host 127.0.0.1 --port {port} --continuous-batching --max-num-seqs 16",
+      "launch": "uv run --locked --project bench/baselines/vllm-mlx vllm-mlx serve {model} --host 127.0.0.1 --port {port} --continuous-batching --max-num-seqs 16 --gpu-memory-utilization 0.6",
       "model": "{model}",
       "extra_body": {},
       "footprint_gb": 15
@@ -40,7 +40,7 @@
     {
       "name": "ollama",
       "launch": "env OLLAMA_HOST=127.0.0.1:{port} OLLAMA_NUM_PARALLEL=16 OLLAMA_CONTEXT_LENGTH=2048 ollama serve",
-      "model": "qwen3:1.7b-fp16",
+      "model": "qwen3:1.7b-q4_K_M",
       "extra_body": {
         "reasoning_effort": "none"
       },

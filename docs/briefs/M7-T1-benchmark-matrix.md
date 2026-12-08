@@ -93,6 +93,7 @@ A paired comparison needs the same work. Each engine gets the same prompts at th
 
 - 16 groups on Qwen3-1.7B: workload A at c1, c2, c4, c8, c16 and at 0.103, 0.205, 0.308, 0.411 and 0.514 requests/s; B, C and D at c8; three mlx-lm attempts. `make bench-m7 S="..."` runs the named ones; `make bench-m7-report` waits for all 16.
 - The matrix runs a few sessions at a sitting, from one clean commit into `~/ullm-m7-run`, since it does not fit one stretch of idle time (0055 item 10).
+- The first sitting, on bf16, swapped: vllm-mlx and uLLM on D peaked near 12 GB. The headline model is now Qwen3-1.7B 4-bit: the format a Mac runs, Ollama's default, 0.97 GB of weights. On this M4, 4-bit reads prompts as fast as bf16 and decodes 3.0 times faster; 4B and 8B read the longest prompt in 2.1 s and 4.2 s, over the 1 s target. vllm-mlx is capped at `--gpu-memory-utilization 0.6`. Rule 1 holds on 4-bit at batch 1 (10 of 10 prompts). Rates 0.142 to 0.709 requests/s (0055 item 11, findings 12 to 15).
 - Every baseline installs and serves. vllm-metal needed the release wheels and `--max-model-len 8192`. Ollama needed `reasoning_effort: none` to stop thinking and `OLLAMA_CONTEXT_LENGTH=2048` to fit.
 - At c16 the mlx-lm baseline swaps on 16 GB, so c16 compares against uLLM, as you chose. mlx-lm-batched leaves c16, 0.411/s and 0.514/s after it ran out of memory.
 - Not known yet: whether the idle Mac stays out of swap with mlx-lm at 12.2 to 12.5 GB. A session that swaps is DISCARDED and kept.

@@ -285,15 +285,23 @@ def _m7_a(concurrency: int) -> Group:
     return Group.model_validate_json(path.read_text())
 
 
+def test_every_m7_group_runs_qwen3_1_7b_4bit() -> None:
+    # Decision 0055 item 11: the matrix runs on the 4-bit weights.
+    paths = sorted((Path(__file__).parents[2] / "bench" / "groups").glob("m7-*.json"))
+    assert len(paths) == 16
+    for path in paths:
+        assert Group.model_validate_json(path.read_text()).model == "qwen3-1.7b-4bit", path.name
+
+
 @pytest.mark.parametrize("concurrency", [1, 2, 4, 8, 16])
 def test_each_m7_workload_a_group_runs_every_baseline_on_qwen3_1_7b(concurrency: int) -> None:
     # Decision 0055: workload A runs the B4 engines at c1 to c16 on Qwen3-1.7B.
     group = _m7_a(concurrency)
-    assert group.model == "qwen3-1.7b-bf16"
+    assert group.model == "qwen3-1.7b-4bit"
     assert group.concurrency == concurrency
     engines = {e.name: e for e in (group.baseline, *group.engines)}
     assert "--model {model_key}" in engines["ullm"].launch
-    assert engines["ollama"].model == "qwen3:1.7b-fp16"
+    assert engines["ollama"].model == "qwen3:1.7b-q4_K_M"
     assert engines["ollama"].health == "/"
     assert "OLLAMA_NUM_PARALLEL=16 OLLAMA_CONTEXT_LENGTH=2048" in engines["ollama"].launch
     assert engines["ollama"].extra_body == {"reasoning_effort": "none"}

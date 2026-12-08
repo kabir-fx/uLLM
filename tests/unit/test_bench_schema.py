@@ -338,15 +338,29 @@ def test_m7_workload_a_at_c16_runs_against_ullm_without_mlx_lm() -> None:
     assert [e.name for e in group.engines] == ["vllm-mlx", "vllm-metal", "ollama"]
 
 
+def test_every_m7_vllm_mlx_caps_its_metal_memory() -> None:
+    # Decision 0055 item 11: at its default 0.90 it peaked at 12.0 GB and the Mac swapped.
+    paths = sorted((Path(__file__).parents[2] / "bench" / "groups").glob("m7-*.json"))
+    launches = [
+        e.launch
+        for p in paths
+        for e in Group.model_validate_json(p.read_text()).engines
+        if e.name == "vllm-mlx"
+    ]
+    assert len(launches) == 10
+    assert all(launch.endswith("--gpu-memory-utilization 0.6") for launch in launches)
+
+
 def test_m7_open_loop_groups_sweep_five_fractions_of_ullm_c16_rate() -> None:
-    # Decision 0055: 0.25 to 1.25 times the 0.411 requests/s that ullm reached at c16 in the smoke.
+    # Decision 0055: 0.25 to 1.25 times the 0.5675 requests/s that ullm reached at c16 in the
+    # throttled 4-bit smoke.
     groups = [
         Group.model_validate_json(
             (Path(__file__).parents[2] / "bench" / "groups" / f"m7-a-r{i}.json").read_text()
         )
         for i in range(1, 6)
     ]
-    assert [g.rate_per_s for g in groups] == [0.103, 0.205, 0.308, 0.411, 0.514]
+    assert [g.rate_per_s for g in groups] == [0.142, 0.284, 0.426, 0.568, 0.709]
     c8 = _m7_a(8)
     for g in groups:
         assert g.pace == "open"

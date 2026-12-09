@@ -23,7 +23,7 @@
     },
     {
       "name": "vllm-metal",
-      "launch": "uv run --locked --project bench/baselines/vllm-metal vllm serve {model} --host 127.0.0.1 --port {port} --max-num-seqs 16 --max-model-len 8192",
+      "launch": "uv run --locked --project bench/baselines/vllm-metal vllm serve {model} --host 127.0.0.1 --port {port} --max-num-seqs 16 --max-model-len 8192 --kv-cache-memory-bytes 4697620480",
       "model": "{model}",
       "extra_body": {},
       "footprint_gb": 5

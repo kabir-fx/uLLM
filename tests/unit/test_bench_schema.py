@@ -351,6 +351,20 @@ def test_every_m7_vllm_mlx_caps_its_metal_memory() -> None:
     assert all(launch.endswith("--gpu-memory-utilization 0.6") for launch in launches)
 
 
+def test_every_m7_vllm_metal_gets_ullms_kv_pool() -> None:
+    # Decision 0055 finding 16: by default it reserved a 9.99 GB pool, and the Mac swapped.
+    paths = sorted((Path(__file__).parents[2] / "bench" / "groups").glob("m7-*.json"))
+    launches = [
+        e.launch
+        for p in paths
+        for e in Group.model_validate_json(p.read_text()).engines
+        if e.name == "vllm-metal"
+    ]
+    assert len(launches) == 10
+    pool = 40_960 * 114_688  # ullm's default pool: max_kv_slots tokens of Qwen3-1.7B KV
+    assert all(launch.endswith(f"--kv-cache-memory-bytes {pool}") for launch in launches)
+
+
 def test_m7_open_loop_groups_sweep_five_fractions_of_ullm_c16_rate() -> None:
     # Decision 0055: 0.25 to 1.25 times the 0.5675 requests/s that ullm reached at c16 in the
     # throttled 4-bit smoke.

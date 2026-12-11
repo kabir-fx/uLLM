@@ -10,7 +10,6 @@ pytestmark = pytest.mark.mlx
 
 def _limits_seen_by_serve(monkeypatch: pytest.MonkeyPatch, argv: list[str]) -> dict[str, object]:
     import mlx.core as mx
-
     from scripts import mlx_lm_server
 
     seen: dict[str, object] = {}
@@ -42,7 +41,7 @@ def test_gpu_memory_utilization_caps_mlx_memory_and_cache(monkeypatch: pytest.Mo
     seen = _limits_seen_by_serve(
         monkeypatch, ["--model", "m", "--gpu-memory-utilization", "0.6", "--port", "1"]
     )
-    limit = int(mx.device_info()["max_recommended_working_set_size"] * 0.6)
+    limit = int(int(mx.device_info()["max_recommended_working_set_size"]) * 0.6)
     assert seen["memory"] == limit
     assert seen["cache"] == limit
     assert seen["argv"] == ["mlx_lm_server.py", "--model", "m", "--port", "1"]

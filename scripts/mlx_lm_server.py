@@ -30,7 +30,7 @@ def main() -> None:
     ours, theirs = parser.parse_known_args(sys.argv[1:])
     sys.argv[1:] = theirs
     if ours.gpu_memory_utilization is not None:
-        working_set = mx.device_info()["max_recommended_working_set_size"]
+        working_set = int(mx.device_info()["max_recommended_working_set_size"])
         limit = int(working_set * ours.gpu_memory_utilization)
         mx.set_memory_limit(limit)
         mx.set_cache_limit(limit)

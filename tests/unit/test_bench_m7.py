@@ -1,5 +1,5 @@
-"""Decision 0055: the M7 matrix runs a few sessions at a sitting, every one from one clean
-commit, and the report waits for all of them."""
+"""Decision 0055: the M7 matrix runs a few sessions at a sitting, every session of one table
+from one clean commit, and the report waits for all of them."""
 
 import json
 from collections.abc import Sequence
@@ -80,11 +80,28 @@ def test_a_dirty_tree_is_refused(tmp_path: Path) -> None:
     assert "uncommitted" in problem
 
 
-def test_a_session_from_another_commit_is_refused(tmp_path: Path) -> None:
-    _session(tmp_path, "a-c1", commit=OTHER)
-    [problem] = refusals(["d"], tmp_path, head=HEAD, dirty=False)
-    assert "a-c1 ran at bbbbbbb" in problem
+def test_a_session_of_the_same_table_from_another_commit_is_refused(tmp_path: Path) -> None:
+    _session(tmp_path, "a-r1", commit=OTHER)
+    [problem] = refusals(["a-r2"], tmp_path, head=HEAD, dirty=False)
+    assert "a-r1 ran at bbbbbbb" in problem
     assert "HEAD is aaaaaaa" in problem
+
+
+def test_a_session_of_another_table_may_have_run_at_another_commit(tmp_path: Path) -> None:
+    _session(tmp_path, "a-c1", commit=OTHER)
+    _session(tmp_path, "a-c16", commit=OTHER)
+    assert refusals(["a-r1", "b-c8", "d"], tmp_path, head=HEAD, dirty=False) == []
+
+
+def test_each_table_is_the_sessions_one_report_reads() -> None:
+    tables: dict[str, set[str]] = {}
+    for name, spec in RUNS.items():
+        tables.setdefault(spec.table, set()).add(name)
+    assert sorted(map(sorted, tables.values())) == [
+        ["a-c1", "a-c16", "a-c2", "a-c4", "a-c8"],
+        ["a-r1", "a-r2", "a-r3", "a-r4", "a-r5"],
+        ["b-c8", "b-c8-mlx-cache", "c-c8", "c-c8-mlx", "d", "d-mlx"],
+    ]
 
 
 def test_a_refused_sitting_runs_nothing(tmp_path: Path) -> None:
@@ -142,12 +159,19 @@ def test_a_judged_session_without_a_summary_leaves_it_incomplete(tmp_path: Path)
     assert "b-c8 has no summary.md" in problem
 
 
-def test_two_commits_leave_it_incomplete(tmp_path: Path) -> None:
+def test_two_commits_in_one_table_leave_it_incomplete(tmp_path: Path) -> None:
     _matrix(tmp_path)
     (tmp_path / "d" / "env.json").write_text(json.dumps({"commit": OTHER}))
     [problem] = incomplete(tmp_path)
     assert "aaaaaaa" in problem
     assert "bbbbbbb" in problem
+
+
+def test_one_commit_per_table_is_complete(tmp_path: Path) -> None:
+    _matrix(tmp_path)
+    for name in ("a-c1", "a-c2", "a-c4", "a-c8", "a-c16"):
+        (tmp_path / name / "env.json").write_text(json.dumps({"commit": OTHER}))
+    assert incomplete(tmp_path) == []
 
 
 def test_main_refuses_a_name_outside_the_matrix(tmp_path: Path) -> None:

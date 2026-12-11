@@ -381,6 +381,11 @@ def test_m7_open_loop_groups_sweep_five_fractions_of_ullm_c16_rate() -> None:
         assert g.prompts_per_chunk == 24
         # mlx-lm-batched ran out of memory in the 0.411/s and 0.514/s smokes.
         dropped = {"mlx-lm-batched"} if g.name in ("m7-a-r4", "m7-a-r5") else set()
+        # Decision 0055 finding 17: an open loop queues past 16, and mlx_lm.server decodes
+        # 32 at once by default; every other engine decodes at most 16.
+        capped = {"mlx-lm-batched-no-cache", "mlx-lm-batched"}
         assert [(e.name, e.launch) for e in (g.baseline, *g.engines)] == [
-            (e.name, e.launch) for e in (c8.baseline, *c8.engines) if e.name not in dropped
+            (e.name, e.launch + (" --decode-concurrency 16" if e.name in capped else ""))
+            for e in (c8.baseline, *c8.engines)
+            if e.name not in dropped
         ]

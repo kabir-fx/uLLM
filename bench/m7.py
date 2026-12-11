@@ -23,9 +23,16 @@ C = "bench/workloads/c.json"
 D = "bench/workloads/d.json"
 
 
+A_CLOSED = "workload A, closed loop"
+A_OPEN = "workload A, open loop"
+BCD = "workloads B to D"
+
+
 @dataclass(frozen=True)
 class Run:
     workload: str
+    table: str
+    """The sessions one report reads; each table runs from one commit (decision 0055)."""
     settle: int = 600
     blocks: int | None = None
     attempt: bool = False
@@ -33,14 +40,14 @@ class Run:
 
 
 RUNS: dict[str, Run] = {
-    **{f"a-{load}": Run(A) for load in ("c1", "c2", "c4", "c8", "c16")},
-    **{f"a-r{i}": Run(A) for i in range(1, 6)},
-    "b-c8": Run(B),
-    "c-c8": Run(C),
-    "d": Run(D),
-    "b-c8-mlx-cache": Run(B, settle=0, blocks=1, attempt=True),
-    "c-c8-mlx": Run(C, settle=0, attempt=True),
-    "d-mlx": Run(D, settle=0, blocks=1, attempt=True),
+    **{f"a-{load}": Run(A, A_CLOSED) for load in ("c1", "c2", "c4", "c8", "c16")},
+    **{f"a-r{i}": Run(A, A_OPEN) for i in range(1, 6)},
+    "b-c8": Run(B, BCD),
+    "c-c8": Run(C, BCD),
+    "d": Run(D, BCD),
+    "b-c8-mlx-cache": Run(B, BCD, settle=0, blocks=1, attempt=True),
+    "c-c8-mlx": Run(C, BCD, settle=0, attempt=True),
+    "d-mlx": Run(D, BCD, settle=0, blocks=1, attempt=True),
 }
 
 Launch = Callable[[Sequence[str]], int]
@@ -78,11 +85,12 @@ def refusals(names: Sequence[str], run_dir: Path, *, head: str, dirty: bool) -> 
     for name in dict.fromkeys(names):
         if (run_dir / name).exists():
             found.append(f"{run_dir / name} exists: move it aside to run {name} again")
+    tables = {RUNS[n].table for n in names}
     for name, commit in _ran(run_dir).items():
-        if commit != head:
+        if RUNS[name].table in tables and commit != head:
             found.append(
                 f"{name} ran at {commit[:7]}, HEAD is {head[:7]}: "
-                "every session of the matrix runs from one commit"
+                f"every session of {RUNS[name].table} runs from one commit"
             )
     return found
 
@@ -119,9 +127,12 @@ def incomplete(run_dir: Path) -> list[str]:
             found.append(f"{name} has not run")
         elif not spec.attempt and not (run_dir / name / schema.SUMMARY).exists():
             found.append(f"{name} has no summary.md: move it aside and run it again")
-    commits = sorted(set(_ran(run_dir).values()))
-    if len(commits) > 1:
-        found.append(f"the sessions ran at {len(commits)} commits: {[c[:7] for c in commits]}")
+    commits: dict[str, set[str]] = {}
+    for name, commit in _ran(run_dir).items():
+        commits.setdefault(RUNS[name].table, set()).add(commit)
+    for table, ran in commits.items():
+        if len(ran) > 1:
+            found.append(f"{table} ran at {len(ran)} commits: {sorted(c[:7] for c in ran)}")
     return found
 
 

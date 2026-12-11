@@ -365,6 +365,26 @@ def test_every_m7_vllm_metal_gets_ullms_kv_pool() -> None:
     assert all(launch.endswith(f"--kv-cache-memory-bytes {pool}") for launch in launches)
 
 
+def test_m7_mlx_lm_caps_its_metal_memory_outside_the_closed_workload_a_table() -> None:
+    # Decision 0055 finding 17: uncapped, mlx_lm.server cached up to 12.4 GB and the Mac swapped.
+    # The closed workload A table ran uncapped at e9ad857 without swapping, and keeps its setup.
+    paths = sorted((Path(__file__).parents[2] / "bench" / "groups").glob("m7-*.json"))
+    launches = {
+        (p.stem, e.launch)
+        for p in paths
+        for e in (lambda g: (g.baseline, *g.engines))(Group.model_validate_json(p.read_text()))
+        if "scripts/mlx_lm_server.py" in e.launch
+    }
+    closed = {f"m7-a-c{c}" for c in (1, 2, 4, 8, 16)}
+    capped = {(stem, launch) for stem, launch in launches if stem not in closed}
+    assert {stem for stem, _ in capped} == {
+        *(f"m7-a-r{i}" for i in range(1, 6)),
+        *("m7-b-c8", "m7-b-c8-mlx-cache", "m7-c-c8-mlx", "m7-d-mlx"),
+    }
+    assert all(launch.endswith(" --gpu-memory-utilization 0.6") for _, launch in capped)
+    assert not any("--gpu-memory-utilization" in launch for s, launch in launches if s in closed)
+
+
 def test_m7_open_loop_groups_sweep_five_fractions_of_ullm_c16_rate() -> None:
     # Decision 0055: 0.25 to 1.25 times the 0.5675 requests/s that ullm reached at c16 in the
     # throttled 4-bit smoke.
@@ -384,8 +404,9 @@ def test_m7_open_loop_groups_sweep_five_fractions_of_ullm_c16_rate() -> None:
         # Decision 0055 finding 17: an open loop queues past 16, and mlx_lm.server decodes
         # 32 at once by default; every other engine decodes at most 16.
         capped = {"mlx-lm-batched-no-cache", "mlx-lm-batched"}
+        cap = " --decode-concurrency 16 --gpu-memory-utilization 0.6"
         assert [(e.name, e.launch) for e in (g.baseline, *g.engines)] == [
-            (e.name, e.launch + (" --decode-concurrency 16" if e.name in capped else ""))
+            (e.name, e.launch + (cap if e.name in capped else ""))
             for e in (c8.baseline, *c8.engines)
             if e.name not in dropped
         ]

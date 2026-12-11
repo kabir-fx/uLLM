@@ -22,7 +22,7 @@
     },
     {
       "name": "mlx-lm-batched-no-cache",
-      "launch": "uv run --locked python scripts/mlx_lm_server.py --model {model} --port {port} --prompt-cache-size 0",
+      "launch": "uv run --locked python scripts/mlx_lm_server.py --model {model} --port {port} --prompt-cache-size 0 --gpu-memory-utilization 0.6",
       "model": "{model}",
       "extra_body": {},
       "footprint_gb": 14

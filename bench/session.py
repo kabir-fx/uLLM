@@ -54,6 +54,19 @@ BLOCK = "{block}"
 NAME = "{name}"
 
 
+# uvicorn closes a connection idle for 5 s, and httpx keeps one for 5 s: a request sent at that
+# instant fails with ReadError (decision 0055, finding 18).
+TARGET_LIMITS = httpx2.Limits(
+    max_connections=100, max_keepalive_connections=20, keepalive_expiry=1.0
+)
+
+
+def target_client(port: int) -> httpx2.AsyncClient:
+    return httpx2.AsyncClient(
+        base_url=f"http://127.0.0.1:{port}", timeout=None, limits=TARGET_LIMITS
+    )
+
+
 class ServerFailed(Exception):
     """A server that exited or never became ready."""
 
@@ -107,7 +120,7 @@ class Server:
         log = self.log_path.open("ab")
         launch = self.launch if block is None else self.launch.replace(BLOCK, str(block))
         target = Target(launch, log)
-        client = httpx2.AsyncClient(base_url=f"http://127.0.0.1:{self.port}", timeout=None)
+        client = target_client(self.port)
         try:
             served = await ready(client, target, timeout_s, self.model, self.spec.health)
         except (SystemExit, asyncio.CancelledError) as e:

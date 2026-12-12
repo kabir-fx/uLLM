@@ -10,7 +10,6 @@ from bench import session
 
 def test_the_client_drops_idle_connections_before_uvicorn_closes_them() -> None:
     server_s = inspect.signature(uvicorn.Config).parameters["timeout_keep_alive"].default
-    client = session.target_client(8000)
-    expiry = client._transport._pool._keepalive_expiry  # type: ignore[attr-defined]
+    expiry = session.TARGET_LIMITS.keepalive_expiry
     assert expiry is not None
     assert expiry <= server_s / 2

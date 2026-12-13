@@ -911,15 +911,30 @@ def _at_rate(valid: Path, tmp_path: Path, rate: float) -> Path:
     return copy
 
 
-def test_goodput_is_the_share_of_measured_requests_meeting_the_slo(valid: Path) -> None:
-    session = analysis.load_session(valid)
-    blocks = [b for b, r in session.regimes.items() if r is Regime.PEAK]
-    rows = session.measured("other", blocks)
-    share = sum(analysis.meets_slo(r.sent) for r in rows) / len(rows)
+def test_goodput_is_the_share_of_measured_requests_meeting_the_slo(
+    valid: Path, tmp_path: Path
+) -> None:
+    hits: dict[int, list[bool]] = {}
+
+    def late_or_failed(r: SessionRecord) -> SessionRecord:
+        if r.engine != "other" or r.phase != "measure":
+            return r
+        verdicts = hits.setdefault(r.block, [])
+        verdicts.append(len(verdicts) % 3 == 0)
+        if len(verdicts) % 3 == 2:
+            late = tuple(t + 2000.0 for t in r.sent.chunk_ms)
+            sent = r.sent.model_copy(update={"chunk_ms": late, "end_ms": r.sent.end_ms + 2000.0})
+            return r.model_copy(update={"sent": sent})
+        if len(verdicts) % 3 == 0:
+            return r.model_copy(update={"sent": r.sent.model_copy(update={"error": "HTTP 500"})})
+        return r
+
+    session = analysis.load_session(_rewritten(valid, tmp_path, late_or_failed))
+    peak = [hit for b, r in session.regimes.items() if r is Regime.PEAK for hit in hits[b]]
     estimate = analysis.goodput(session, "other", Regime.PEAK)
     assert estimate is not None
-    assert estimate.point == pytest.approx(share)
-    assert estimate.prompts == len(rows)
+    assert estimate.point == pytest.approx(sum(peak) / len(peak))
+    assert 0 < estimate.point < 1
     summary = (valid / schema.SUMMARY).read_text()
     assert "Goodput: the share of requests with TTFT ≤ 1000 ms and TPOT ≤ 50 ms" in summary
     assert "| Engine | Requests | TTFT | TPOT | E2E | Goodput | Clock mix |" in summary

@@ -1,4 +1,4 @@
-time=2026-12-10T05:01:49.427+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/Users/shivamvats/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
+time=2026-12-10T05:01:49.427+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:~/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
 time=2026-12-10T05:01:49.428+05:30 level=INFO source=routes.go:2486 msg="Ollama cloud disabled: false"
 time=2026-12-10T05:01:49.432+05:30 level=INFO source=images.go:1033 msg="total blobs: 12"
 time=2026-12-10T05:01:49.432+05:30 level=INFO source=images.go:1042 msg="total unused blobs removed: 0"
@@ -9,11 +9,11 @@ time=2026-12-10T05:01:49.582+05:30 level=INFO source=routes.go:2596 msg="vram-ba
 time=2026-12-10T05:01:49.836+05:30 level=INFO source=model_recommendations.go:177 msg="model recommendations cache sleep scheduled" wait=4h47m18.986819931s consecutive_failures=0
 [GIN] 2026/12/10 - 05:01:49 | 200 |   2.22ms |       127.0.0.1 | GET      "/"
 [GIN] 2026/12/10 - 05:01:49 | 200 |   8.38ms |       127.0.0.1 | GET      "/v1/models"
-time=2026-12-10T05:01:49.892+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
-time=2026-12-10T05:01:49.893+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 53222 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
+time=2026-12-10T05:01:49.892+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:01:49.893+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 53222 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
 time=2026-12-10T05:01:49.894+05:30 level=INFO source=sched.go:656 msg="system memory" total="16.0 GiB" free="10.8 GiB" free_swap="0 B"
 time=2026-12-10T05:01:49.894+05:30 level=INFO source=sched.go:663 msg="gpu memory" id=0 library=Metal available="11.3 GiB" free="11.8 GiB" minimum="512.0 MiB" overhead="0 B"
-time=2026-12-10T05:01:49.894+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:01:49.894+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
 time=2026-12-10T05:01:49.895+05:30 level=INFO source=llama_server.go:1400 msg="waiting for llama-server to start responding"
 time=2026-12-10T05:01:49.895+05:30 level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server not responding"
 srv  llama_server: initializing ...
@@ -43,8 +43,8 @@ srv  init_listene: The UI is disabled
 srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
 srv          init: using 20 threads for HTTP server
 srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-srv    load_model: loading model '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
-srv    load_model: local path '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: loading model '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: local path '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
 cmn  common_fit_a: fitting params to device memory ...
 cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
 common_params_fit_impl: getting device memory data for initial parameters:
@@ -55,7 +55,7 @@ common_params_fit_impl: projected to use 5041 MiB of device memory vs. 12123 MiB
 common_params_fit_impl: will leave 7081 >= 1024 MiB of free device memory, no changes needed
 common_fit_params: successfully fit params to free device memory
 common_fit_params: fitting params to free memory took 0.08 seconds
-llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
+llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
 llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
 llama_model_loader: - kv   0:                       general.architecture str              = qwen3
 llama_model_loader: - kv   1:                               general.type str              = model
@@ -4059,7 +4059,7 @@ slot      release: id  3 | task 506 | stop processing: n_tokens = 687, truncated
 srv  update_slots: all slots are idle
 [GIN] 2026/12/10 - 05:03:51 | 200 |   31.27s |       127.0.0.1 | POST     "/v1/chat/completions"
 srv    operator(): operator(): cleaning up before exit...
-time=2026-12-10T05:14:48.012+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/Users/shivamvats/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
+time=2026-12-10T05:14:48.012+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:~/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
 time=2026-12-10T05:14:48.014+05:30 level=INFO source=routes.go:2486 msg="Ollama cloud disabled: false"
 time=2026-12-10T05:14:48.017+05:30 level=INFO source=images.go:1033 msg="total blobs: 12"
 time=2026-12-10T05:14:48.018+05:30 level=INFO source=images.go:1042 msg="total unused blobs removed: 0"
@@ -4070,11 +4070,11 @@ time=2026-12-10T05:14:48.176+05:30 level=INFO source=routes.go:2596 msg="vram-ba
 [GIN] 2026/12/10 - 05:14:48 | 200 |   1.75ms |       127.0.0.1 | GET      "/"
 [GIN] 2026/12/10 - 05:14:48 | 200 |   9.82ms |       127.0.0.1 | GET      "/v1/models"
 time=2026-12-10T05:14:48.480+05:30 level=INFO source=model_recommendations.go:177 msg="model recommendations cache sleep scheduled" wait=3h30m33.638659961s consecutive_failures=0
-time=2026-12-10T05:14:48.485+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
-time=2026-12-10T05:14:48.485+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 53772 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
+time=2026-12-10T05:14:48.485+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:14:48.485+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 53772 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
 time=2026-12-10T05:14:48.487+05:30 level=INFO source=sched.go:656 msg="system memory" total="16.0 GiB" free="11.3 GiB" free_swap="0 B"
 time=2026-12-10T05:14:48.487+05:30 level=INFO source=sched.go:663 msg="gpu memory" id=0 library=Metal available="11.3 GiB" free="11.8 GiB" minimum="512.0 MiB" overhead="0 B"
-time=2026-12-10T05:14:48.487+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:14:48.487+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
 time=2026-12-10T05:14:48.488+05:30 level=INFO source=llama_server.go:1400 msg="waiting for llama-server to start responding"
 time=2026-12-10T05:14:48.488+05:30 level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server not responding"
 srv  llama_server: initializing ...
@@ -4104,8 +4104,8 @@ srv  init_listene: The UI is disabled
 srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
 srv          init: using 20 threads for HTTP server
 srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-srv    load_model: loading model '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
-srv    load_model: local path '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: loading model '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: local path '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
 cmn  common_fit_a: fitting params to device memory ...
 cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
 common_params_fit_impl: getting device memory data for initial parameters:
@@ -4116,7 +4116,7 @@ common_params_fit_impl: projected to use 5041 MiB of device memory vs. 12123 MiB
 common_params_fit_impl: will leave 7081 >= 1024 MiB of free device memory, no changes needed
 common_fit_params: successfully fit params to free device memory
 common_fit_params: fitting params to free memory took 0.08 seconds
-llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
+llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
 llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
 llama_model_loader: - kv   0:                       general.architecture str              = qwen3
 llama_model_loader: - kv   1:                               general.type str              = model
@@ -8129,7 +8129,7 @@ slot      release: id  4 | task 540 | stop processing: n_tokens = 519, truncated
 srv  update_slots: all slots are idle
 [GIN] 2026/12/10 - 05:16:51 | 200 |   30.49s |       127.0.0.1 | POST     "/v1/chat/completions"
 srv    operator(): operator(): cleaning up before exit...
-time=2026-12-10T05:21:48.734+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/Users/shivamvats/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
+time=2026-12-10T05:21:48.734+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:~/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
 time=2026-12-10T05:21:48.735+05:30 level=INFO source=routes.go:2486 msg="Ollama cloud disabled: false"
 time=2026-12-10T05:21:48.739+05:30 level=INFO source=images.go:1033 msg="total blobs: 12"
 time=2026-12-10T05:21:48.740+05:30 level=INFO source=images.go:1042 msg="total unused blobs removed: 0"
@@ -8139,11 +8139,11 @@ time=2026-12-10T05:21:48.885+05:30 level=INFO source=types.go:32 msg="inference 
 time=2026-12-10T05:21:48.885+05:30 level=INFO source=routes.go:2596 msg="vram-based default context" total_vram="11.8 GiB" default_num_ctx=4096
 [GIN] 2026/12/10 - 05:21:49 | 200 |   2.37ms |       127.0.0.1 | GET      "/"
 [GIN] 2026/12/10 - 05:21:49 | 200 |   8.16ms |       127.0.0.1 | GET      "/v1/models"
-time=2026-12-10T05:21:49.213+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
-time=2026-12-10T05:21:49.213+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 54170 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
+time=2026-12-10T05:21:49.213+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:21:49.213+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 54170 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
 time=2026-12-10T05:21:49.214+05:30 level=INFO source=sched.go:656 msg="system memory" total="16.0 GiB" free="11.2 GiB" free_swap="0 B"
 time=2026-12-10T05:21:49.214+05:30 level=INFO source=sched.go:663 msg="gpu memory" id=0 library=Metal available="11.3 GiB" free="11.8 GiB" minimum="512.0 MiB" overhead="0 B"
-time=2026-12-10T05:21:49.214+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:21:49.214+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
 time=2026-12-10T05:21:49.215+05:30 level=INFO source=llama_server.go:1400 msg="waiting for llama-server to start responding"
 time=2026-12-10T05:21:49.215+05:30 level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server not responding"
 srv  llama_server: initializing ...
@@ -8173,8 +8173,8 @@ srv  init_listene: The UI is disabled
 srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
 srv          init: using 20 threads for HTTP server
 srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-srv    load_model: loading model '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
-srv    load_model: local path '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: loading model '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: local path '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
 cmn  common_fit_a: fitting params to device memory ...
 cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
 common_params_fit_impl: getting device memory data for initial parameters:
@@ -8185,7 +8185,7 @@ common_params_fit_impl: projected to use 5041 MiB of device memory vs. 12123 MiB
 common_params_fit_impl: will leave 7081 >= 1024 MiB of free device memory, no changes needed
 common_fit_params: successfully fit params to free device memory
 common_fit_params: fitting params to free memory took 0.07 seconds
-llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
+llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
 llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
 llama_model_loader: - kv   0:                       general.architecture str              = qwen3
 llama_model_loader: - kv   1:                               general.type str              = model
@@ -12164,7 +12164,7 @@ slot      release: id 12 | task 534 | stop processing: n_tokens = 851, truncated
 srv  update_slots: all slots are idle
 [GIN] 2026/12/10 - 05:23:14 | 200 |   16.26s |       127.0.0.1 | POST     "/v1/chat/completions"
 srv    operator(): operator(): cleaning up before exit...
-time=2026-12-10T05:26:11.875+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/Users/shivamvats/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
+time=2026-12-10T05:26:11.875+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:~/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
 time=2026-12-10T05:26:11.876+05:30 level=INFO source=routes.go:2486 msg="Ollama cloud disabled: false"
 time=2026-12-10T05:26:11.881+05:30 level=INFO source=images.go:1033 msg="total blobs: 12"
 time=2026-12-10T05:26:11.881+05:30 level=INFO source=images.go:1042 msg="total unused blobs removed: 0"
@@ -12174,11 +12174,11 @@ time=2026-12-10T05:26:12.037+05:30 level=INFO source=types.go:32 msg="inference 
 time=2026-12-10T05:26:12.037+05:30 level=INFO source=routes.go:2596 msg="vram-based default context" total_vram="11.8 GiB" default_num_ctx=4096
 [GIN] 2026/12/10 - 05:26:12 | 200 |   1.61ms |       127.0.0.1 | GET      "/"
 [GIN] 2026/12/10 - 05:26:12 | 200 |  11.52ms |       127.0.0.1 | GET      "/v1/models"
-time=2026-12-10T05:26:12.342+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
-time=2026-12-10T05:26:12.342+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 54532 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
+time=2026-12-10T05:26:12.342+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:26:12.342+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 54532 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
 time=2026-12-10T05:26:12.344+05:30 level=INFO source=sched.go:656 msg="system memory" total="16.0 GiB" free="11.3 GiB" free_swap="0 B"
 time=2026-12-10T05:26:12.344+05:30 level=INFO source=sched.go:663 msg="gpu memory" id=0 library=Metal available="11.3 GiB" free="11.8 GiB" minimum="512.0 MiB" overhead="0 B"
-time=2026-12-10T05:26:12.344+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:26:12.344+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
 time=2026-12-10T05:26:12.344+05:30 level=INFO source=llama_server.go:1400 msg="waiting for llama-server to start responding"
 time=2026-12-10T05:26:12.344+05:30 level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server not responding"
 srv  llama_server: initializing ...
@@ -12208,8 +12208,8 @@ srv  init_listene: The UI is disabled
 srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
 srv          init: using 20 threads for HTTP server
 srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-srv    load_model: loading model '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
-srv    load_model: local path '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: loading model '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: local path '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
 cmn  common_fit_a: fitting params to device memory ...
 cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
 common_params_fit_impl: getting device memory data for initial parameters:
@@ -12220,7 +12220,7 @@ common_params_fit_impl: projected to use 5041 MiB of device memory vs. 12123 MiB
 common_params_fit_impl: will leave 7081 >= 1024 MiB of free device memory, no changes needed
 common_fit_params: successfully fit params to free device memory
 common_fit_params: fitting params to free memory took 0.08 seconds
-llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
+llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
 llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
 llama_model_loader: - kv   0:                       general.architecture str              = qwen3
 llama_model_loader: - kv   1:                               general.type str              = model
@@ -16257,7 +16257,7 @@ slot      release: id  0 | task 521 | stop processing: n_tokens = 578, truncated
 srv  update_slots: all slots are idle
 [GIN] 2026/12/10 - 05:28:12 | 200 |   27.49s |       127.0.0.1 | POST     "/v1/chat/completions"
 srv    operator(): operator(): cleaning up before exit...
-time=2026-12-10T05:33:32.263+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/Users/shivamvats/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
+time=2026-12-10T05:33:32.263+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:~/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
 time=2026-12-10T05:33:32.264+05:30 level=INFO source=routes.go:2486 msg="Ollama cloud disabled: false"
 time=2026-12-10T05:33:32.268+05:30 level=INFO source=images.go:1033 msg="total blobs: 12"
 time=2026-12-10T05:33:32.268+05:30 level=INFO source=images.go:1042 msg="total unused blobs removed: 0"
@@ -16267,11 +16267,11 @@ time=2026-12-10T05:33:32.419+05:30 level=INFO source=types.go:32 msg="inference 
 time=2026-12-10T05:33:32.419+05:30 level=INFO source=routes.go:2596 msg="vram-based default context" total_vram="11.8 GiB" default_num_ctx=4096
 [GIN] 2026/12/10 - 05:33:32 | 200 |   1.92ms |       127.0.0.1 | GET      "/"
 [GIN] 2026/12/10 - 05:33:32 | 200 |   8.82ms |       127.0.0.1 | GET      "/v1/models"
-time=2026-12-10T05:33:32.728+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
-time=2026-12-10T05:33:32.729+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 54881 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
+time=2026-12-10T05:33:32.728+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:33:32.729+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 54881 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
 time=2026-12-10T05:33:32.730+05:30 level=INFO source=sched.go:656 msg="system memory" total="16.0 GiB" free="11.3 GiB" free_swap="0 B"
 time=2026-12-10T05:33:32.730+05:30 level=INFO source=sched.go:663 msg="gpu memory" id=0 library=Metal available="11.3 GiB" free="11.8 GiB" minimum="512.0 MiB" overhead="0 B"
-time=2026-12-10T05:33:32.730+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:33:32.730+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
 time=2026-12-10T05:33:32.731+05:30 level=INFO source=llama_server.go:1400 msg="waiting for llama-server to start responding"
 time=2026-12-10T05:33:32.731+05:30 level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server not responding"
 srv  llama_server: initializing ...
@@ -16301,8 +16301,8 @@ srv  init_listene: The UI is disabled
 srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
 srv          init: using 20 threads for HTTP server
 srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-srv    load_model: loading model '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
-srv    load_model: local path '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: loading model '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: local path '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
 cmn  common_fit_a: fitting params to device memory ...
 cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
 common_params_fit_impl: getting device memory data for initial parameters:
@@ -16313,7 +16313,7 @@ common_params_fit_impl: projected to use 5041 MiB of device memory vs. 12123 MiB
 common_params_fit_impl: will leave 7081 >= 1024 MiB of free device memory, no changes needed
 common_fit_params: successfully fit params to free device memory
 common_fit_params: fitting params to free memory took 0.08 seconds
-llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
+llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
 llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
 llama_model_loader: - kv   0:                       general.architecture str              = qwen3
 llama_model_loader: - kv   1:                               general.type str              = model
@@ -20304,7 +20304,7 @@ slot      release: id  1 | task 528 | stop processing: n_tokens = 584, truncated
 srv  update_slots: all slots are idle
 [GIN] 2026/12/10 - 05:35:27 | 200 |   24.09s |       127.0.0.1 | POST     "/v1/chat/completions"
 srv    operator(): operator(): cleaning up before exit...
-time=2026-12-10T05:46:45.759+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/Users/shivamvats/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
+time=2026-12-10T05:46:45.759+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:~/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
 time=2026-12-10T05:46:45.759+05:30 level=INFO source=routes.go:2486 msg="Ollama cloud disabled: false"
 time=2026-12-10T05:46:45.763+05:30 level=INFO source=images.go:1033 msg="total blobs: 12"
 time=2026-12-10T05:46:45.764+05:30 level=INFO source=images.go:1042 msg="total unused blobs removed: 0"
@@ -20314,11 +20314,11 @@ time=2026-12-10T05:46:45.910+05:30 level=INFO source=types.go:32 msg="inference 
 time=2026-12-10T05:46:45.910+05:30 level=INFO source=routes.go:2596 msg="vram-based default context" total_vram="11.8 GiB" default_num_ctx=4096
 [GIN] 2026/12/10 - 05:46:46 | 200 |    1.5ms |       127.0.0.1 | GET      "/"
 [GIN] 2026/12/10 - 05:46:46 | 200 |  10.23ms |       127.0.0.1 | GET      "/v1/models"
-time=2026-12-10T05:46:46.221+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
-time=2026-12-10T05:46:46.221+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 55434 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
+time=2026-12-10T05:46:46.221+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:46:46.221+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 55434 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
 time=2026-12-10T05:46:46.223+05:30 level=INFO source=sched.go:656 msg="system memory" total="16.0 GiB" free="11.7 GiB" free_swap="0 B"
 time=2026-12-10T05:46:46.223+05:30 level=INFO source=sched.go:663 msg="gpu memory" id=0 library=Metal available="11.3 GiB" free="11.8 GiB" minimum="512.0 MiB" overhead="0 B"
-time=2026-12-10T05:46:46.223+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:46:46.223+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
 time=2026-12-10T05:46:46.223+05:30 level=INFO source=llama_server.go:1400 msg="waiting for llama-server to start responding"
 time=2026-12-10T05:46:46.223+05:30 level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server not responding"
 srv  llama_server: initializing ...
@@ -20348,8 +20348,8 @@ srv  init_listene: The UI is disabled
 srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
 srv          init: using 20 threads for HTTP server
 srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-srv    load_model: loading model '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
-srv    load_model: local path '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: loading model '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: local path '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
 cmn  common_fit_a: fitting params to device memory ...
 cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
 common_params_fit_impl: getting device memory data for initial parameters:
@@ -20360,7 +20360,7 @@ common_params_fit_impl: projected to use 5041 MiB of device memory vs. 12123 MiB
 common_params_fit_impl: will leave 7081 >= 1024 MiB of free device memory, no changes needed
 common_fit_params: successfully fit params to free device memory
 common_fit_params: fitting params to free memory took 0.08 seconds
-llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
+llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
 llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
 llama_model_loader: - kv   0:                       general.architecture str              = qwen3
 llama_model_loader: - kv   1:                               general.type str              = model
@@ -24446,7 +24446,7 @@ slot      release: id  0 | task 563 | stop processing: n_tokens = 809, truncated
 srv  update_slots: all slots are idle
 [GIN] 2026/12/10 - 05:48:50 | 200 |   30.52s |       127.0.0.1 | POST     "/v1/chat/completions"
 srv    operator(): operator(): cleaning up before exit...
-time=2026-12-10T05:52:20.569+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/Users/shivamvats/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
+time=2026-12-10T05:52:20.569+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:~/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
 time=2026-12-10T05:52:20.569+05:30 level=INFO source=routes.go:2486 msg="Ollama cloud disabled: false"
 time=2026-12-10T05:52:20.570+05:30 level=INFO source=images.go:1033 msg="total blobs: 12"
 time=2026-12-10T05:52:20.571+05:30 level=INFO source=images.go:1042 msg="total unused blobs removed: 0"
@@ -24456,11 +24456,11 @@ time=2026-12-10T05:52:20.663+05:30 level=INFO source=types.go:32 msg="inference 
 time=2026-12-10T05:52:20.663+05:30 level=INFO source=routes.go:2596 msg="vram-based default context" total_vram="11.8 GiB" default_num_ctx=4096
 [GIN] 2026/12/10 - 05:52:21 | 200 | 67.792µs |       127.0.0.1 | GET      "/"
 [GIN] 2026/12/10 - 05:52:21 | 200 |   5.41ms |       127.0.0.1 | GET      "/v1/models"
-time=2026-12-10T05:52:21.087+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
-time=2026-12-10T05:52:21.087+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 55751 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
+time=2026-12-10T05:52:21.087+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:52:21.087+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 55751 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
 time=2026-12-10T05:52:21.088+05:30 level=INFO source=sched.go:656 msg="system memory" total="16.0 GiB" free="11.5 GiB" free_swap="0 B"
 time=2026-12-10T05:52:21.088+05:30 level=INFO source=sched.go:663 msg="gpu memory" id=0 library=Metal available="11.3 GiB" free="11.8 GiB" minimum="512.0 MiB" overhead="0 B"
-time=2026-12-10T05:52:21.088+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T05:52:21.088+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
 time=2026-12-10T05:52:21.088+05:30 level=INFO source=llama_server.go:1400 msg="waiting for llama-server to start responding"
 time=2026-12-10T05:52:21.089+05:30 level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server not responding"
 srv  llama_server: initializing ...
@@ -24490,8 +24490,8 @@ srv  init_listene: The UI is disabled
 srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
 srv          init: using 20 threads for HTTP server
 srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-srv    load_model: loading model '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
-srv    load_model: local path '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: loading model '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: local path '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
 cmn  common_fit_a: fitting params to device memory ...
 cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
 common_params_fit_impl: getting device memory data for initial parameters:
@@ -24502,7 +24502,7 @@ common_params_fit_impl: projected to use 5041 MiB of device memory vs. 12123 MiB
 common_params_fit_impl: will leave 7081 >= 1024 MiB of free device memory, no changes needed
 common_fit_params: successfully fit params to free device memory
 common_fit_params: fitting params to free memory took 0.07 seconds
-llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
+llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
 llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
 llama_model_loader: - kv   0:                       general.architecture str              = qwen3
 llama_model_loader: - kv   1:                               general.type str              = model
@@ -28539,7 +28539,7 @@ slot      release: id 11 | task 539 | stop processing: n_tokens = 776, truncated
 srv  update_slots: all slots are idle
 [GIN] 2026/12/10 - 05:54:23 | 200 |   32.81s |       127.0.0.1 | POST     "/v1/chat/completions"
 srv    operator(): operator(): cleaning up before exit...
-time=2026-12-10T06:03:18.761+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/Users/shivamvats/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
+time=2026-12-10T06:03:18.761+05:30 level=INFO source=routes.go:2484 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:2048 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:8104 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:~/.ollama/models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:false OLLAMA_NUM_PARALLEL:16 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
 time=2026-12-10T06:03:18.762+05:30 level=INFO source=routes.go:2486 msg="Ollama cloud disabled: false"
 time=2026-12-10T06:03:18.766+05:30 level=INFO source=images.go:1033 msg="total blobs: 12"
 time=2026-12-10T06:03:18.767+05:30 level=INFO source=images.go:1042 msg="total unused blobs removed: 0"
@@ -28550,11 +28550,11 @@ time=2026-12-10T06:03:18.914+05:30 level=INFO source=routes.go:2596 msg="vram-ba
 time=2026-12-10T06:03:19.123+05:30 level=INFO source=model_recommendations.go:177 msg="model recommendations cache sleep scheduled" wait=3h40m37.644046258s consecutive_failures=0
 [GIN] 2026/12/10 - 06:03:19 | 200 |   2.55ms |       127.0.0.1 | GET      "/"
 [GIN] 2026/12/10 - 06:03:19 | 200 |   8.24ms |       127.0.0.1 | GET      "/v1/models"
-time=2026-12-10T06:03:19.237+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
-time=2026-12-10T06:03:19.238+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 56210 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
+time=2026-12-10T06:03:19.237+05:30 level=INFO source=server.go:108 msg="using llama-server for model" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T06:03:19.238+05:30 level=INFO source=llama_server.go:494 msg="starting llama-server" cmd="/opt/homebrew/Cellar/ollama/0.40.17/libexec/lib/ollama/llama-server --model ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 --port 56210 --host 127.0.0.1 --no-webui --offline -c 32768 -np 16 --log-verbosity 4 --no-log-prefix --no-log-timestamps --no-jinja --chat-template chatml --flash-attn auto -b 1024 -ub 1024 --context-shift --keep 4"
 time=2026-12-10T06:03:19.240+05:30 level=INFO source=sched.go:656 msg="system memory" total="16.0 GiB" free="11.4 GiB" free_swap="0 B"
 time=2026-12-10T06:03:19.240+05:30 level=INFO source=sched.go:663 msg="gpu memory" id=0 library=Metal available="11.3 GiB" free="11.8 GiB" minimum="512.0 MiB" overhead="0 B"
-time=2026-12-10T06:03:19.240+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
+time=2026-12-10T06:03:19.240+05:30 level=INFO source=llama_server.go:1147 msg="loading model via llama-server" model=~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6
 time=2026-12-10T06:03:19.240+05:30 level=INFO source=llama_server.go:1400 msg="waiting for llama-server to start responding"
 time=2026-12-10T06:03:19.241+05:30 level=INFO source=llama_server.go:1455 msg="waiting for llama-server to become available" status="llm server not responding"
 srv  llama_server: initializing ...
@@ -28584,8 +28584,8 @@ srv  init_listene: The UI is disabled
 srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
 srv          init: using 20 threads for HTTP server
 srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-srv    load_model: loading model '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
-srv    load_model: local path '/Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: loading model '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
+srv    load_model: local path '~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6'
 cmn  common_fit_a: fitting params to device memory ...
 cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
 common_params_fit_impl: getting device memory data for initial parameters:
@@ -28596,7 +28596,7 @@ common_params_fit_impl: projected to use 5041 MiB of device memory vs. 12123 MiB
 common_params_fit_impl: will leave 7081 >= 1024 MiB of free device memory, no changes needed
 common_fit_params: successfully fit params to free device memory
 common_fit_params: fitting params to free memory took 0.07 seconds
-llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from /Users/shivamvats/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
+llama_model_loader: loaded meta data with 27 key-value pairs and 311 tensors from ~/.ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6 (version GGUF V3 (latest))
 llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
 llama_model_loader: - kv   0:                       general.architecture str              = qwen3
 llama_model_loader: - kv   1:                               general.type str              = model

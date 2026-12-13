@@ -1,4 +1,4 @@
-/Users/shivamvats/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
+~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
   warnings.warn(
 2026-12-12 19:34:07,969 - INFO - Starting httpd at 127.0.0.1 on port 8101...
 127.0.0.1 - - [12/Dec/2026 19:34:08] "GET /health HTTP/1.1" 200 -
@@ -259,7 +259,7 @@
 2026-12-12 19:35:34,275 - INFO - Prompt processing progress: 452/456
 2026-12-12 19:35:34,292 - INFO - Prompt processing progress: 455/456
 2026-12-12 19:35:34,305 - INFO - Prompt processing progress: 456/456
-/Users/shivamvats/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
+~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
   warnings.warn(
 2026-12-12 19:41:59,415 - INFO - Starting httpd at 127.0.0.1 on port 8101...
 127.0.0.1 - - [12/Dec/2026 19:41:59] "GET /health HTTP/1.1" 200 -
@@ -520,7 +520,7 @@
 2026-12-12 19:43:08,630 - INFO - Prompt processing progress: 316/320
 2026-12-12 19:43:08,655 - INFO - Prompt processing progress: 319/320
 2026-12-12 19:43:08,677 - INFO - Prompt processing progress: 320/320
-/Users/shivamvats/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
+~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
   warnings.warn(
 2026-12-12 19:53:05,334 - INFO - Starting httpd at 127.0.0.1 on port 8101...
 127.0.0.1 - - [12/Dec/2026 19:53:05] "GET /health HTTP/1.1" 200 -
@@ -781,7 +781,7 @@
 2026-12-12 19:54:28,369 - INFO - Prompt processing progress: 583/584
 2026-12-12 19:54:28,369 - INFO - Prompt processing progress: 471/471
 2026-12-12 19:54:28,428 - INFO - Prompt processing progress: 584/584
-/Users/shivamvats/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
+~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
   warnings.warn(
 2026-12-12 20:05:28,308 - INFO - Starting httpd at 127.0.0.1 on port 8101...
 127.0.0.1 - - [12/Dec/2026 20:05:28] "GET /health HTTP/1.1" 200 -
@@ -1042,7 +1042,7 @@
 2026-12-12 20:06:44,304 - INFO - Prompt processing progress: 480/484
 2026-12-12 20:06:44,327 - INFO - Prompt processing progress: 483/484
 2026-12-12 20:06:44,339 - INFO - Prompt processing progress: 484/484
-/Users/shivamvats/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
+~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
   warnings.warn(
 2026-12-12 20:14:54,857 - INFO - Starting httpd at 127.0.0.1 on port 8101...
 127.0.0.1 - - [12/Dec/2026 20:14:55] "GET /health HTTP/1.1" 200 -
@@ -1303,7 +1303,7 @@
 2026-12-12 20:16:05,182 - INFO - Prompt processing progress: 567/571
 2026-12-12 20:16:05,219 - INFO - Prompt processing progress: 570/571
 2026-12-12 20:16:05,248 - INFO - Prompt processing progress: 571/571
-/Users/shivamvats/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
+~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
   warnings.warn(
 2026-12-12 20:21:00,967 - INFO - Starting httpd at 127.0.0.1 on port 8101...
 127.0.0.1 - - [12/Dec/2026 20:21:01] "GET /health HTTP/1.1" 200 -
@@ -1564,7 +1564,7 @@
 2026-12-12 20:22:24,345 - INFO - Prompt processing progress: 315/316
 2026-12-12 20:22:24,427 - INFO - Prompt processing progress: 544/544
 2026-12-12 20:22:24,427 - INFO - Prompt processing progress: 316/316
-/Users/shivamvats/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
+~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
   warnings.warn(
 2026-12-12 20:26:57,243 - INFO - Starting httpd at 127.0.0.1 on port 8101...
 127.0.0.1 - - [12/Dec/2026 20:26:57] "GET /health HTTP/1.1" 200 -
@@ -1825,7 +1825,7 @@
 2026-12-12 20:28:10,316 - INFO - Prompt processing progress: 299/303
 2026-12-12 20:28:10,341 - INFO - Prompt processing progress: 302/303
 2026-12-12 20:28:10,364 - INFO - Prompt processing progress: 303/303
-/Users/shivamvats/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
+~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
   warnings.warn(
 2026-12-12 20:34:01,652 - INFO - Starting httpd at 127.0.0.1 on port 8101...
 127.0.0.1 - - [12/Dec/2026 20:34:02] "GET /health HTTP/1.1" 200 -
@@ -2086,7 +2086,7 @@
 2026-12-12 20:35:04,530 - INFO - Prompt processing progress: 357/357
 2026-12-12 20:35:04,531 - INFO - Prompt processing progress: 334/335
 2026-12-12 20:35:06,561 - INFO - Prompt processing progress: 335/335
-/Users/shivamvats/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
+~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
   warnings.warn(
 2026-12-12 20:44:34,683 - INFO - Starting httpd at 127.0.0.1 on port 8101...
 127.0.0.1 - - [12/Dec/2026 20:44:35] "GET /health HTTP/1.1" 200 -
@@ -2347,7 +2347,7 @@
 2026-12-12 20:45:55,015 - INFO - Prompt processing progress: 437/441
 2026-12-12 20:45:55,052 - INFO - Prompt processing progress: 440/441
 2026-12-12 20:45:55,066 - INFO - Prompt processing progress: 441/441
-/Users/shivamvats/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
+~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
   warnings.warn(
 2026-12-12 20:55:53,376 - INFO - Starting httpd at 127.0.0.1 on port 8101...
 127.0.0.1 - - [12/Dec/2026 20:55:53] "GET /health HTTP/1.1" 200 -

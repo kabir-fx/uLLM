@@ -2,8 +2,8 @@
   "served_models": {
     "ullm": "mlx-community/Qwen3-1.7B-4bit",
     "ullm-twin": "mlx-community/Qwen3-1.7B-4bit",
-    "vllm-mlx": "/Users/shivamvats/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
-    "vllm-metal": "/Users/shivamvats/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "vllm-mlx": "~/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "vllm-metal": "~/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
     "ollama": "qwen3:1.7b-q4_K_M"
   },
   "smoke": false,

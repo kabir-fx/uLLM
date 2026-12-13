@@ -3,7 +3,7 @@
     "ullm-cache-off": "mlx-community/Qwen3-1.7B-4bit",
     "ullm-cache-off-twin": "mlx-community/Qwen3-1.7B-4bit",
     "ullm-cache-on": "mlx-community/Qwen3-1.7B-4bit",
-    "mlx-lm-batched-no-cache": "/Users/shivamvats/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e"
+    "mlx-lm-batched-no-cache": "~/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e"
   },
   "smoke": false,
   "settle_s": 600.0,

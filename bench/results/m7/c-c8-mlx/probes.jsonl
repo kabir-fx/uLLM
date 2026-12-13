@@ -1,0 +1,4 @@
+{"at_unix":1797128158.4415622,"block":-1,"engine":null,"footprint_bytes":null,"peak_bytes":null,"swap_used_bytes":199229,"power":{"on_ac":true,"battery_percent":80,"low_power_mode":false,"charging":false,"lid_open":true}}
+{"at_unix":1797128228.0947552,"block":0,"engine":"ullm","footprint_bytes":3054325144,"peak_bytes":8810122600,"swap_used_bytes":199229,"power":{"on_ac":true,"battery_percent":80,"low_power_mode":false,"charging":false,"lid_open":true}}
+{"at_unix":1797128301.158237,"block":0,"engine":"ullm-twin","footprint_bytes":3119009128,"peak_bytes":11062152576,"swap_used_bytes":199229,"power":{"on_ac":true,"battery_percent":80,"low_power_mode":false,"charging":false,"lid_open":true}}
+{"at_unix":1797128351.456699,"block":0,"engine":"mlx-lm-batched-no-cache","footprint_bytes":8904608312,"peak_bytes":13073140448,"swap_used_bytes":844953026,"power":{"on_ac":true,"battery_percent":80,"low_power_mode":false,"charging":false,"lid_open":true}}

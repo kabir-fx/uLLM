@@ -1,0 +1,19 @@
+{
+  "served_models": {
+    "mlx-lm-batched-no-cache": "/Users/shivamvats/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "mlx-lm-batched-no-cache-twin": "/Users/shivamvats/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "ullm": "mlx-community/Qwen3-1.7B-4bit",
+    "mlx-lm-batched": "/Users/shivamvats/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "vllm-mlx": "/Users/shivamvats/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "vllm-metal": "/Users/shivamvats/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "ollama": "qwen3:1.7b-q4_K_M",
+    "mlx-lm-sequential-no-cache": "/Users/shivamvats/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e"
+  },
+  "smoke": false,
+  "settle_s": 600.0,
+  "started_unix": 1796935960.3699908,
+  "ended_unix": 1796947293.3825212,
+  "blocks_planned": 21,
+  "blocks_run": 21,
+  "ended": "completed"
+}

@@ -1,0 +1,45 @@
+{
+  "name": "m7-b-c8",
+  "concurrency": 8,
+  "servers": "per_chunk",
+  "prompts_per_chunk": 24,
+  "warmup_per_chunk": 8,
+  "seed": 0,
+  "baseline": {
+    "name": "ullm-cache-off",
+    "launch": "uv run --locked ullm serve --model {model_key} --port {port} --prefix-cache off --max-num-seqs 16 --record {out}/{name}-{block}.jsonl.gz",
+    "model": null,
+    "extra_body": {},
+    "footprint_gb": 12.0,
+    "health": "/health",
+    "own_template": false
+  },
+  "engines": [
+    {
+      "name": "ullm-cache-on",
+      "launch": "uv run --locked ullm serve --model {model_key} --port {port} --prefix-cache on --max-num-seqs 16 --record {out}/{name}-{block}.jsonl.gz",
+      "model": null,
+      "extra_body": {},
+      "footprint_gb": 10.0,
+      "health": "/health",
+      "own_template": false
+    },
+    {
+      "name": "mlx-lm-batched-no-cache",
+      "launch": "uv run --locked python scripts/mlx_lm_server.py --model {model} --port {port} --prompt-cache-size 0 --gpu-memory-utilization 0.6",
+      "model": "{model}",
+      "extra_body": {},
+      "footprint_gb": 14.0,
+      "health": "/health",
+      "own_template": false
+    }
+  ],
+  "gates": {
+    "twin_tpot_peak": 0.005,
+    "twin_tpot_sustained": 0.03
+  },
+  "in_order": null,
+  "pace": "closed",
+  "rate_per_s": null,
+  "model": "qwen3-1.7b-4bit"
+}

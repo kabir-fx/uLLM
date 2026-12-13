@@ -17,8 +17,6 @@ for project in bench/baselines/vllm-mlx bench/baselines/vllm-metal; do
 done
 
 command -v ollama >/dev/null || { echo "ollama is not installed: brew install ollama" >&2; exit 2; }
-ollama --version 2>&1 | grep -q "version is $OLLAMA_VERSION\$" ||
-  { echo "decision 0055 pins Ollama $OLLAMA_VERSION: $(ollama --version 2>&1 | tail -1)" >&2; exit 2; }
 log=$(mktemp)
 OLLAMA_HOST=127.0.0.1:$OLLAMA_PORT ollama serve >"$log" 2>&1 &
 server=$!
@@ -27,6 +25,10 @@ for _ in $(seq 1 30); do
   curl -sf "http://127.0.0.1:$OLLAMA_PORT/api/version" >/dev/null && break
   sleep 1
 done
+# `ollama --version` also prints the version of any other running server, so ask this one.
+served=$(curl -sf "http://127.0.0.1:$OLLAMA_PORT/api/version" || true)
+[ "$served" = "{\"version\":\"$OLLAMA_VERSION\"}" ] ||
+  { echo "decision 0055 pins Ollama $OLLAMA_VERSION; ollama serve answered ${served:-nothing}" >&2; exit 2; }
 OLLAMA_HOST=127.0.0.1:$OLLAMA_PORT ollama pull "$OLLAMA_MODEL"
 grep -q "\"$OLLAMA_WEIGHTS\"" "$OLLAMA_MANIFEST" ||
   { echo "$OLLAMA_MODEL is not the weights decision 0055 measured ($OLLAMA_WEIGHTS)" >&2; exit 2; }

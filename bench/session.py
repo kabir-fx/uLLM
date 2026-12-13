@@ -55,9 +55,10 @@ NAME = "{name}"
 
 
 # uvicorn closes a connection idle for 5 s, and httpx keeps one for 5 s: a request sent at that
-# instant fails with ReadError (decision 0055, finding 18).
+# instant fails with ReadError (decision 0055, finding 18). A cap on connections would cap an
+# open loop's arrivals.
 TARGET_LIMITS = httpx2.Limits(
-    max_connections=100, max_keepalive_connections=20, keepalive_expiry=1.0
+    max_connections=None, max_keepalive_connections=20, keepalive_expiry=1.0
 )
 
 

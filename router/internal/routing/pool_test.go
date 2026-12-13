@@ -8,7 +8,7 @@ import (
 )
 
 func up(addrs ...string) *Pool {
-	p := NewPool(addrs, DefaultBreaker)
+	p := NewPool(addrs, DefaultBreaker, PrefixAware)
 	for _, r := range p.Replicas() {
 		r.SetHealthy(true)
 	}
@@ -81,14 +81,14 @@ func TestPickSkipsTriedReplicas(t *testing.T) {
 }
 
 func TestANewReplicaIsDownUntilAPass(t *testing.T) {
-	p := NewPool([]string{"a"}, DefaultBreaker)
+	p := NewPool([]string{"a"}, DefaultBreaker, PrefixAware)
 	if _, ok := p.Pick(nil, nil); ok {
 		t.Fatal("picked a replica no check has passed")
 	}
 }
 
 func TestAnEmptyPoolPicksNothing(t *testing.T) {
-	if _, ok := NewPool(nil, DefaultBreaker).Pick(nil, nil); ok {
+	if _, ok := NewPool(nil, DefaultBreaker, PrefixAware).Pick(nil, nil); ok {
 		t.Fatal("picked from an empty pool")
 	}
 }
@@ -130,7 +130,7 @@ func (c *clock) advance(d time.Duration) { c.t = c.t.Add(d) }
 func tripped(t *testing.T) (*Pool, *Replica, *clock) {
 	t.Helper()
 	c := &clock{t: time.Unix(0, 0)}
-	p := NewPool([]string{"a"}, testBreaker)
+	p := NewPool([]string{"a"}, testBreaker, PrefixAware)
 	p.now = func() time.Time { return c.t }
 	r := p.Replicas()[0]
 	r.SetHealthy(true)
@@ -155,7 +155,7 @@ func TestTheBreakerOpensAfterConsecutiveFailures(t *testing.T) {
 }
 
 func TestASuccessResetsTheFailureCount(t *testing.T) {
-	p := NewPool([]string{"a"}, testBreaker)
+	p := NewPool([]string{"a"}, testBreaker, PrefixAware)
 	p.Replicas()[0].SetHealthy(true)
 	for _, o := range []Outcome{Failed, Failed, Succeeded, Failed, NoVerdict, Failed} {
 		l, ok := p.Pick(nil, nil)
@@ -239,7 +239,7 @@ func TestATrialWithNoVerdictFreesTheTrial(t *testing.T) {
 
 func TestReportsFromBeforeTheBreakerOpenedAreDroppedUntilItCloses(t *testing.T) {
 	c := &clock{t: time.Unix(0, 0)}
-	p := NewPool([]string{"a"}, testBreaker)
+	p := NewPool([]string{"a"}, testBreaker, PrefixAware)
 	p.now = func() time.Time { return c.t }
 	r := p.Replicas()[0]
 	r.SetHealthy(true)
@@ -281,7 +281,7 @@ func TestReportsFromBeforeTheBreakerOpenedAreDroppedUntilItCloses(t *testing.T) 
 }
 
 func TestPickPassesOverARefusingBreakerToTheNextLeastLoaded(t *testing.T) {
-	p := NewPool([]string{"a", "b"}, testBreaker)
+	p := NewPool([]string{"a", "b"}, testBreaker, PrefixAware)
 	a, b := p.Replicas()[0], p.Replicas()[1]
 	a.SetHealthy(true)
 	for range testBreaker.Failures {
@@ -311,7 +311,7 @@ func TestADownReplicaTakesNoTrial(t *testing.T) {
 }
 
 func TestConcurrentLeasesLeaveNothingInFlight(t *testing.T) {
-	p := NewPool([]string{"a", "b", "c"}, Breaker{Failures: 2, Cooldown: time.Microsecond})
+	p := NewPool([]string{"a", "b", "c"}, Breaker{Failures: 2, Cooldown: time.Microsecond}, PrefixAware)
 	for _, r := range p.Replicas() {
 		r.SetHealthy(true)
 	}
@@ -365,8 +365,8 @@ func TestTheOwnerOfTheLongestPrefixTakesTheRequest(t *testing.T) {
 	p.record([]uint64{1}, a)
 	p.record([]uint64{2}, b)
 	l, ok := p.Pick(nil, []uint64{1, 2, 3})
-	if !ok || l.Replica != b || !l.ByPrefix || l.Matched != 2 {
-		t.Fatalf("got %v by prefix %v matching %d, want b, the owner of the 2-message prefix", l.Replica.Addr, l.ByPrefix, l.Matched)
+	if !ok || l.Replica != b || l.Rule != ByPrefix || l.Matched != 2 {
+		t.Fatalf("got %v by rule %d matching %d, want b, the owner of the 2-message prefix", l.Replica.Addr, l.Rule, l.Matched)
 	}
 	l.Done(Succeeded)
 	for _, key := range []uint64{1, 2, 3} {
@@ -405,13 +405,13 @@ func TestAnOwnerThatCannotTakeTheRequestFallsBackToLeastLoad(t *testing.T) {
 			a, b := p.Replicas()[0], p.Replicas()[1]
 			p.record([]uint64{1, 2}, a)
 			l, ok := p.Pick(tc.setup(t, p, a), []uint64{1, 2, 3})
-			want, matched := b, 0
+			want, rule, matched := b, ByLeastLoad, 0
 			if tc.byPrefix {
-				want, matched = a, 2
+				want, rule, matched = a, ByPrefix, 2
 			}
-			if !ok || l.Replica != want || l.ByPrefix != tc.byPrefix || l.Matched != matched {
-				t.Fatalf("got %v by prefix %v matching %d, want %s by prefix %v matching %d",
-					l.Replica, l.ByPrefix, l.Matched, want.Addr, tc.byPrefix, matched)
+			if !ok || l.Replica != want || l.Rule != rule || l.Matched != matched {
+				t.Fatalf("got %v by rule %d matching %d, want %s by rule %d matching %d",
+					l.Replica, l.Rule, l.Matched, want.Addr, rule, matched)
 			}
 			for _, key := range []uint64{1, 2, 3} {
 				if ownerOf(p, key) != want {
@@ -428,10 +428,10 @@ func TestTheOverloadBoundIsExact(t *testing.T) {
 	hold(t, p, b, 1)
 	p.record([]uint64{1}, a)
 	hold(t, p, a, 1+PrefixSlack-1)
-	if l, _ := p.Pick(nil, []uint64{1}); l.Replica != a || !l.ByPrefix {
+	if l, _ := p.Pick(nil, []uint64{1}); l.Replica != a || l.Rule != ByPrefix {
 		t.Fatalf("an owner %d above the least went to %s", PrefixSlack-1, l.Replica.Addr)
 	}
-	if l, _ := p.Pick(nil, []uint64{1}); l.Replica != b || l.ByPrefix {
+	if l, _ := p.Pick(nil, []uint64{1}); l.Replica != b || l.Rule != ByLeastLoad {
 		t.Fatalf("an owner %d above the least kept the request", PrefixSlack)
 	}
 }
@@ -455,7 +455,7 @@ func TestTheTableEvictsTheLeastRecentlyRecordedKey(t *testing.T) {
 }
 
 func TestConcurrentPicksOnSharedKeys(t *testing.T) {
-	p := NewPool([]string{"a", "b", "c"}, Breaker{Failures: 2, Cooldown: time.Microsecond})
+	p := NewPool([]string{"a", "b", "c"}, Breaker{Failures: 2, Cooldown: time.Microsecond}, PrefixAware)
 	for _, r := range p.Replicas() {
 		r.SetHealthy(true)
 	}
@@ -486,5 +486,80 @@ func TestConcurrentPicksOnSharedKeys(t *testing.T) {
 		if p.owners[e.Value.(*owned).key] != e {
 			t.Fatalf("key %d: the map and the list disagree", e.Value.(*owned).key)
 		}
+	}
+}
+
+func upRoundRobin(addrs ...string) *Pool {
+	p := NewPool(addrs, DefaultBreaker, RoundRobin)
+	for _, r := range p.Replicas() {
+		r.SetHealthy(true)
+	}
+	return p
+}
+
+func TestRoundRobinTakesTurnsWhateverTheLoad(t *testing.T) {
+	p := upRoundRobin("a", "b", "c")
+	p.Replicas()[0].inFlight.Add(10)
+	var got []string
+	for range 6 {
+		l, ok := p.Pick(nil, nil)
+		if !ok || l.Rule != ByRoundRobin || l.Matched != 0 {
+			t.Fatalf("got %+v, %v: want a round-robin lease", l, ok)
+		}
+		got = append(got, l.Replica.Addr)
+	}
+	if want := []string{"a", "b", "c", "a", "b", "c"}; !slices.Equal(got, want) {
+		t.Fatalf("picks %v, want %v", got, want)
+	}
+}
+
+func TestRoundRobinNeitherReadsNorRecordsPrefixes(t *testing.T) {
+	p := upRoundRobin("a", "b")
+	a := p.Replicas()[0]
+	p.record([]uint64{1}, a)
+	if l, _ := p.Pick(nil, nil); l.Replica != a {
+		t.Fatal("the first pick went past a")
+	}
+	if l, _ := p.Pick(nil, []uint64{1, 2}); l.Replica == a || l.Rule != ByRoundRobin {
+		t.Fatalf("got %s by rule %d: the owner of the prefix took its turn out of order", l.Replica.Addr, l.Rule)
+	}
+	if ownerOf(p, 2) != nil || ownerOf(p, 1) != a {
+		t.Fatal("round robin recorded a key")
+	}
+}
+
+func TestRoundRobinSkipsDownTriedAndRefusingReplicas(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		setup func(p *Pool, b *Replica) (tried []*Replica)
+	}{
+		{"down", func(p *Pool, b *Replica) []*Replica { b.SetHealthy(false); return nil }},
+		{"tried", func(p *Pool, b *Replica) []*Replica { return []*Replica{b} }},
+		{"refused by its breaker", func(p *Pool, b *Replica) []*Replica {
+			b.state, b.openedAt = Open, p.now()
+			return nil
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := upRoundRobin("a", "b", "c")
+			tried := tc.setup(p, p.Replicas()[1])
+			for range 4 {
+				l, ok := p.Pick(tried, nil)
+				if !ok || l.Replica.Addr == "b" {
+					t.Fatalf("got %v, %v: want a or c", l.Replica, ok)
+				}
+			}
+		})
+	}
+}
+
+func TestEachPolicyHasOneName(t *testing.T) {
+	for _, want := range []Policy{PrefixAware, RoundRobin} {
+		if got, err := ParsePolicy(want.String()); err != nil || got != want {
+			t.Fatalf("ParsePolicy(%q) = %v, %v", want, got, err)
+		}
+	}
+	if _, err := ParsePolicy("least-load"); err == nil {
+		t.Fatal("parsed a policy that does not exist")
 	}
 }

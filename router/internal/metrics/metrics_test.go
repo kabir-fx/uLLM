@@ -10,7 +10,7 @@ import (
 
 // The expected text is written by hand from the Prometheus text exposition format 0.0.4.
 func TestRenderWritesEveryCounterAndGauge(t *testing.T) {
-	pool := routing.NewPool([]string{"127.0.0.1:8001", "127.0.0.1:8002"}, routing.Breaker{Failures: 1, Cooldown: time.Hour})
+	pool := routing.NewPool([]string{"127.0.0.1:8001", "127.0.0.1:8002"}, routing.Breaker{Failures: 1, Cooldown: time.Hour}, routing.PrefixAware)
 	a, b := pool.Replicas()[0], pool.Replicas()[1]
 	a.SetHealthy(true)
 	failed, _ := pool.Pick(nil, nil)
@@ -24,9 +24,12 @@ func TestRenderWritesEveryCounterAndGauge(t *testing.T) {
 	m.Committed(a)
 	m.Committed(a)
 	m.Committed(b)
-	m.Decided(LeastLoad)
-	m.Decided(Prefix)
-	m.Decided(Prefix)
+	m.Decided(routing.ByLeastLoad)
+	m.Decided(routing.ByPrefix)
+	m.Decided(routing.ByPrefix)
+	m.Decided(routing.ByRoundRobin)
+	m.Decided(routing.ByRoundRobin)
+	m.Decided(routing.ByRoundRobin)
 	m.Retried()
 	m.UpstreamError(b)
 	m.NoReplica()
@@ -42,6 +45,7 @@ ullm_router_requests_total{replica="127.0.0.1:8002"} 1
 # TYPE ullm_router_routing_decisions_total counter
 ullm_router_routing_decisions_total{kind="least-load"} 1
 ullm_router_routing_decisions_total{kind="prefix"} 2
+ullm_router_routing_decisions_total{kind="round-robin"} 3
 # HELP ullm_router_retries_total Requests sent again to another replica before the first byte.
 # TYPE ullm_router_retries_total counter
 ullm_router_retries_total 1

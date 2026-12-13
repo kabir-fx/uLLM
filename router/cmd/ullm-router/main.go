@@ -50,6 +50,7 @@ type config struct {
 	interval time.Duration
 	otlp     string // a collector's base URL; "" sends no spans
 	record   string
+	policy   routing.Policy
 }
 
 type addrs []string
@@ -77,6 +78,7 @@ func parse(args []string, stderr io.Writer) (config, error) {
 	interval := fs.Duration("health-interval", 2*time.Second, "time between health checks of a replica")
 	otlp := fs.String("otlp-endpoint", "", "send traces as OTLP/HTTP to this collector, such as http://127.0.0.1:4318")
 	record := fs.String("record", "", "a new file to write each chat request's body and arrival to, for workload D; it holds prompt text")
+	policyName := fs.String("policy", routing.PrefixAware.String(), "how to pick a replica: prefix, or round-robin for the routing benchmark's baseline")
 	if err := fs.Parse(args); err != nil {
 		return config{}, err
 	}
@@ -85,6 +87,10 @@ func parse(args []string, stderr io.Writer) (config, error) {
 	}
 	if *interval <= 0 {
 		return config{}, errors.New("--health-interval must be positive")
+	}
+	policy, err := routing.ParsePolicy(*policyName)
+	if err != nil {
+		return config{}, fmt.Errorf("--policy: %w", err)
 	}
 	if *otlp != "" {
 		// The exporter keeps its default endpoint for a URL it cannot read, so it is read here.
@@ -107,7 +113,7 @@ func parse(args []string, stderr io.Writer) (config, error) {
 		}
 		ports[p] = true
 	}
-	return config{port: *port, replicas: replicas, interval: *interval, otlp: *otlp, record: *record}, nil
+	return config{port: *port, replicas: replicas, interval: *interval, otlp: *otlp, record: *record, policy: policy}, nil
 }
 
 // tracerProvider sends the router's spans to the collector at endpoint in batches from its
@@ -205,7 +211,7 @@ func run(args []string, stderr io.Writer) int {
 		}
 		return 2
 	}
-	pool := routing.NewPool(cfg.replicas, routing.DefaultBreaker)
+	pool := routing.NewPool(cfg.replicas, routing.DefaultBreaker, cfg.policy)
 	m := metrics.New(pool)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

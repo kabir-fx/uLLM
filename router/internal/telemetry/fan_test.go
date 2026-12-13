@@ -61,7 +61,7 @@ func stream(t *testing.T, ctx context.Context, reps ...*replica) (*Fan, *bufio.R
 	for _, r := range reps {
 		addrs = append(addrs, addr(r.Server))
 	}
-	pool := routing.NewPool(addrs, routing.DefaultBreaker)
+	pool := routing.NewPool(addrs, routing.DefaultBreaker, routing.PrefixAware)
 	f := Start(ctx, pool, http.DefaultClient, metrics.New(pool))
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
@@ -121,7 +121,7 @@ func TestADecisionReachesTheStream(t *testing.T) {
 	defer cancel()
 	a := newReplica(t, func(int) []string { return nil }, always)
 	f, body, pool := stream(t, ctx, a)
-	f.Decided(Decision{Rid: "q0", Replica: pool.Replicas()[0], ByPrefix: true, Matched: 2})
+	f.Decided(Decision{Rid: "q0", Replica: pool.Replicas()[0], Rule: routing.ByPrefix, Matched: 2})
 	until(t, body, func(w wire) bool {
 		for _, e := range w.Events {
 			if strings.Contains(string(e), `"rid":"q0"`) {
@@ -195,7 +195,7 @@ func TestTheEndOfCtxEndsOpenStreams(t *testing.T) {
 func TestAQuietStreamSendsAKeepalive(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	pool := routing.NewPool(nil, routing.DefaultBreaker)
+	pool := routing.NewPool(nil, routing.DefaultBreaker, routing.PrefixAware)
 	f := Start(ctx, pool, http.DefaultClient, metrics.New(pool))
 	f.keepalive = 50 * time.Millisecond
 	srv := httptest.NewServer(f)

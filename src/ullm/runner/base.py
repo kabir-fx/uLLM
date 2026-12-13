@@ -43,7 +43,7 @@ This module is MLX-free so ``ullm.core`` can import it.
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal, NotRequired, Protocol, TypedDict, runtime_checkable
 
 
@@ -141,6 +141,17 @@ class RunnerInfo:
     block_size: int = 16  # tokens per KV block; the core sizes its block tables by it
     kv_bytes_per_token: int | None = None  # None: no real KV, so no pool from bytes (0035)
     prefix_caching: bool = True  # a first prefill may start after shared blocks (0037)
+
+    def capped(self, max_model_len: int | None) -> "RunnerInfo":
+        """This info with a shorter context, so a smaller KV pool is legal (decision 0054).
+        None keeps the model's."""
+        if max_model_len is None:
+            return self
+        if not 0 < max_model_len <= self.max_model_len:
+            raise ValueError(
+                f"max_model_len {max_model_len} is not in 1 to the model's {self.max_model_len}"
+            )
+        return replace(self, max_model_len=max_model_len)
 
 
 @dataclass(frozen=True, slots=True)

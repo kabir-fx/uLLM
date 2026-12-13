@@ -1,0 +1,1860 @@
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3157.83it/s]
+Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3033.25it/s]
+INFO:     Started server process [1867]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Started server process [1868]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8201 (Press CTRL+C to quit)
+INFO:     Uvicorn running on http://127.0.0.1:8202 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64263 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64264 - "GET /health HTTP/1.1" 200 OK
+ullm-router: listening on http://127.0.0.1:8100, replicas 127.0.0.1:8201 127.0.0.1:8202
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64268 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64267 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64271 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64271 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64276 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64275 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64277 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64278 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64271 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64276 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64279 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64271 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64276 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64281 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64279 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64281 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64282 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64281 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64279 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64281 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64271 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64281 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64282 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64283 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64271 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64281 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64284 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64283 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64282 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64285 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64271 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64283 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64284 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64285 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64282 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64269 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64266 - "GET /health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1867]
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1868]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3010.03it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3013.15it/s]
+
+INFO:     Started server process [2377]
+INFO:     Started server process [2376]
+INFO:     Waiting for application startup.
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8201 (Press CTRL+C to quit)
+INFO:     Uvicorn running on http://127.0.0.1:8202 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64515 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64517 - "GET /health HTTP/1.1" 200 OK
+ullm-router: listening on http://127.0.0.1:8100, replicas 127.0.0.1:8201 127.0.0.1:8202
+INFO:     127.0.0.1:64519 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64518 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64523 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64527 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64523 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64528 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64529 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64530 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64531 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64528 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64532 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64531 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64535 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64532 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64536 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64536 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64537 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64535 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64531 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64536 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64538 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64535 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64539 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64535 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64538 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64540 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64538 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64540 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64539 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64535 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64538 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64540 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64538 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64535 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64541 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64521 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64520 - "GET /health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2376]
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2377]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3083.29it/s]
+Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3039.35it/s]
+INFO:     Started server process [2606]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8201 (Press CTRL+C to quit)
+INFO:     Started server process [2607]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8202 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64607 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64608 - "GET /health HTTP/1.1" 200 OK
+ullm-router: listening on http://127.0.0.1:8100, replicas 127.0.0.1:8201 127.0.0.1:8202
+INFO:     127.0.0.1:64610 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64611 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64615 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64620 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64621 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64619 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64615 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64622 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64615 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64620 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64623 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64615 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64620 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64625 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64623 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64620 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64626 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64625 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64615 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64620 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64615 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64625 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64615 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64627 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64628 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64629 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64615 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64625 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64628 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64630 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64615 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64629 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64615 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64631 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64628 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64612 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64613 - "GET /health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2607]
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2606]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2461.13it/s]
+Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2386.74it/s]
+INFO:     Started server process [3018]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8201 (Press CTRL+C to quit)
+INFO:     Started server process [3019]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8202 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64816 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64817 - "GET /health HTTP/1.1" 200 OK
+ullm-router: listening on http://127.0.0.1:8100, replicas 127.0.0.1:8201 127.0.0.1:8202
+INFO:     127.0.0.1:64821 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64820 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64824 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64826 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64824 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64829 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64830 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64831 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64832 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64829 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64833 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64832 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64836 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64837 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64833 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64838 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64833 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64838 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64832 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64838 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64839 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64836 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64833 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64838 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64832 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64838 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64833 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64840 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64839 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64840 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64833 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64838 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64839 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64841 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64839 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64819 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64822 - "GET /health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3018]
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3019]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2661.92it/s]
+Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2650.89it/s]
+INFO:     Started server process [3230]
+INFO:     Started server process [3229]
+INFO:     Waiting for application startup.
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8201 (Press CTRL+C to quit)
+INFO:     Uvicorn running on http://127.0.0.1:8202 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64866 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64867 - "GET /health HTTP/1.1" 200 OK
+ullm-router: listening on http://127.0.0.1:8100, replicas 127.0.0.1:8201 127.0.0.1:8202
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64869 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64870 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64874 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64878 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64874 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64879 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64880 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64881 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64882 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64879 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64883 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64879 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64882 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64885 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64883 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64879 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64883 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64879 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64882 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64885 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64886 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64879 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64883 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64879 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64882 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64887 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64886 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64879 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64882 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64879 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64888 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64887 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64886 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64887 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64882 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3229]
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3230]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2677.22it/s]
+Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2565.67it/s]
+INFO:     Started server process [3718]
+INFO:     Started server process [3719]
+INFO:     Waiting for application startup.
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8201 (Press CTRL+C to quit)
+INFO:     Uvicorn running on http://127.0.0.1:8202 (Press CTRL+C to quit)
+INFO:     127.0.0.1:65070 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65071 - "GET /health HTTP/1.1" 200 OK
+ullm-router: listening on http://127.0.0.1:8100, replicas 127.0.0.1:8201 127.0.0.1:8202
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65072 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65074 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65077 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65081 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65077 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65082 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65083 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65084 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65085 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65082 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65086 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65089 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65085 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65090 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65086 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65091 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65086 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65090 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65085 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65092 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65093 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65090 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65093 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65092 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65085 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65090 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65085 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65092 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65094 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65092 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65085 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65095 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65085 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65090 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65096 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65073 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65075 - "GET /health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3718]
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3719]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2261.89it/s]
+Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2161.76it/s]
+INFO:     Started server process [4059]
+INFO:     Started server process [4060]
+INFO:     Waiting for application startup.
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8202 (Press CTRL+C to quit)
+INFO:     Uvicorn running on http://127.0.0.1:8201 (Press CTRL+C to quit)
+INFO:     127.0.0.1:65179 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65180 - "GET /health HTTP/1.1" 200 OK
+ullm-router: listening on http://127.0.0.1:8100, replicas 127.0.0.1:8201 127.0.0.1:8202
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65182 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65185 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65187 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65191 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65187 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65192 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65193 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65194 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65195 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65192 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65193 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65198 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65195 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65199 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65193 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65198 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65193 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65200 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65201 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65198 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65193 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65200 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65202 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65203 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65201 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65204 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65202 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65203 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65201 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65205 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65201 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65204 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65206 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65204 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65201 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65184 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65183 - "GET /health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [4059]
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [4060]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2635.53it/s]
+Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2410.21it/s]
+INFO:     Started server process [4673]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8202 (Press CTRL+C to quit)
+INFO:     Started server process [4672]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8201 (Press CTRL+C to quit)
+INFO:     127.0.0.1:65432 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65433 - "GET /health HTTP/1.1" 200 OK
+ullm-router: listening on http://127.0.0.1:8100, replicas 127.0.0.1:8201 127.0.0.1:8202
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65436 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65438 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65440 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65445 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65440 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65444 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65446 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65447 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65448 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65445 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65449 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65452 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65448 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65453 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65449 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65453 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65449 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65454 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65449 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65452 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65448 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65453 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65449 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65452 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65455 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65453 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65448 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65452 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65455 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65452 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65449 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65452 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65449 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65456 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65448 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65437 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65435 - "GET /health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [4673]
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [4672]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2711.64it/s]
+Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 2547.32it/s]
+INFO:     Started server process [4980]
+INFO:     Started server process [4981]
+INFO:     Waiting for application startup.
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8202 (Press CTRL+C to quit)
+INFO:     Uvicorn running on http://127.0.0.1:8201 (Press CTRL+C to quit)
+INFO:     127.0.0.1:65532 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65533 - "GET /health HTTP/1.1" 200 OK
+ullm-router: listening on http://127.0.0.1:8100, replicas 127.0.0.1:8201 127.0.0.1:8202
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49152 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49158 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49160 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49164 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49160 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49165 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49166 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49167 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49168 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49165 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49169 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49168 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49172 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49169 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49172 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49174 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49169 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49175 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49174 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49176 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49175 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49169 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49175 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49169 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49177 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49175 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49169 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49178 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49173 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49169 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65535 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49156 - "GET /health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [4980]
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [4981]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3113.04it/s]
+Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3091.88it/s]
+INFO:     Started server process [5523]
+INFO:     Started server process [5522]
+INFO:     Waiting for application startup.
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8201 (Press CTRL+C to quit)
+INFO:     Uvicorn running on http://127.0.0.1:8202 (Press CTRL+C to quit)
+INFO:     127.0.0.1:49356 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49357 - "GET /health HTTP/1.1" 200 OK
+ullm-router: listening on http://127.0.0.1:8100, replicas 127.0.0.1:8201 127.0.0.1:8202
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49361 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49360 - "GET /telemetry/stream HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49364 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49364 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49369 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49368 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49370 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49371 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49372 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49369 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49373 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49372 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49376 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49377 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49373 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49378 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49379 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49378 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49380 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49377 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49379 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49378 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49380 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49381 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49380 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49381 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49379 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49382 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49380 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49378 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49383 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49382 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49384 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49378 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49380 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49359 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49362 - "GET /health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [5523]
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [5522]

@@ -22,7 +22,7 @@ type wire struct {
 
 func newTestHub(t *testing.T, addrs ...string) (*hub, *routing.Pool, *metrics.Router) {
 	t.Helper()
-	pool := routing.NewPool(addrs, routing.DefaultBreaker)
+	pool := routing.NewPool(addrs, routing.DefaultBreaker, routing.PrefixAware)
 	m := metrics.New(pool)
 	return newHub(pool, m, time.Now()), pool, m
 }
@@ -262,14 +262,16 @@ func TestADecisionReachesTheNextRouterFrame(t *testing.T) {
 	r := h.join()
 	_ = queued(t, r)
 	b := pool.Replicas()[1]
-	h.decided(stamped{Decision{Rid: "q7", Replica: b, ByPrefix: true, Matched: 3, Retry: true}, h.start.Add(1500 * time.Microsecond)})
+	h.decided(stamped{Decision{Rid: "q7", Replica: b, Rule: routing.ByPrefix, Matched: 3, Retry: true}, h.start.Add(1500 * time.Microsecond)})
 	h.decided(stamped{Decision{Rid: "q8", Replica: b}, h.start.Add(2 * time.Millisecond)})
+	h.decided(stamped{Decision{Rid: "q9", Replica: b, Rule: routing.ByRoundRobin}, h.start.Add(3 * time.Millisecond)})
 	h.tick()
 	frames := queued(t, r)
 	got := routerEvents(t, frames)
 	want := []map[string]any{
 		{"type": "router.decision", "t": 1.5, "rid": "q7", "replica": "b:2", "kind": "prefix", "matched_messages": 3.0, "retry": true},
 		{"type": "router.decision", "t": 2.0, "rid": "q8", "replica": "b:2", "kind": "least_load", "matched_messages": 0.0, "retry": false},
+		{"type": "router.decision", "t": 3.0, "rid": "q9", "replica": "b:2", "kind": "round_robin", "matched_messages": 0.0, "retry": false},
 	}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("router events %v, want %v", got, want)
@@ -294,7 +296,7 @@ func TestALostRouterFrameIsRepairedWithEveryReplica(t *testing.T) {
 }
 
 func TestDecidedNeverBlocksAndCountsWhatItDrops(t *testing.T) {
-	pool := routing.NewPool([]string{"a:1"}, routing.DefaultBreaker)
+	pool := routing.NewPool([]string{"a:1"}, routing.DefaultBreaker, routing.PrefixAware)
 	m := metrics.New(pool)
 	f := &Fan{decisions: make(chan stamped, 2), metrics: m}
 	done := make(chan struct{})

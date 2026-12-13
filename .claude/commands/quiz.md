@@ -15,4 +15,4 @@ Quiz the author on milestone **$ARGUMENTS** of `docs/AGENT_ROADMAP.md`. The goal
    Ground each one in this codebase, not in generic theory.
 3. Ask all ten at once, numbered. Do not include answers, hints or file pointers. Then stop and wait.
 4. When the author answers, grade each answer as **solid**, **partial** or **missing**, against the code itself, citing `file:line`. Correct anything wrong plainly.
-5. Finish with the topics to revisit before the gate counts as passed, and suggest which `docs/DESIGN.md` sections need work. Do not write `DESIGN.md` for the author.
+5. Finish with the topics to revisit before the gate counts as passed.

@@ -131,9 +131,8 @@ Follow the same loop every time. The discipline is what makes the result trustwo
 **For each milestone**
 
 1. Run its gate (`/gate M2`). Every item must pass with evidence.
-2. Write that milestone's section of `docs/DESIGN.md` yourself.
-3. Take the quiz (`/quiz M2`) without looking at the code. Re-read whatever you miss.
-4. Add any new claim to the claims ledger with its evidence.
+2. Take the quiz (`/quiz M2`) without looking at the code. Re-read whatever you miss.
+3. Add any new claim to the claims ledger with its evidence.
 
 **Rules that keep it sound**
 
@@ -149,7 +148,6 @@ Follow the same loop every time. The discipline is what makes the result trustwo
 The agents write most of the code. These are what turn it into a project you can defend for an hour.
 
 - **Read every engine-core diff**: scheduler, block manager, engine loop, KV code. Skim the plumbing.
-- **Write `docs/DESIGN.md` in your own words.** Agents can check it for accuracy. They do not write it.
 - **Take the quiz at every gate.**
 - **Keep the catch log** (`docs/AI_LOG.md`): each time you catch an agent mistake, two lines on what it got wrong and how you noticed. Interviewers ask for exactly this story.
 - **Run the long benchmarks**: plugged in, Low Power Mode off, other apps closed.

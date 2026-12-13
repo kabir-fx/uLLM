@@ -126,16 +126,12 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 503, "server_error", "no_replica", "no healthy replica could take the request")
 			return
 		}
-		if lease.ByPrefix {
-			h.metrics.Decided(metrics.Prefix)
-		} else {
-			h.metrics.Decided(metrics.LeastLoad)
-		}
+		h.metrics.Decided(lease.Rule)
 		if len(tried) > 0 {
 			h.metrics.Retried()
 		}
 		h.decisions.Decided(telemetry.Decision{
-			Rid: rid, Replica: lease.Replica, ByPrefix: lease.ByPrefix, Matched: lease.Matched, Retry: len(tried) > 0,
+			Rid: rid, Replica: lease.Replica, Rule: lease.Rule, Matched: lease.Matched, Retry: len(tried) > 0,
 		})
 		retried := len(tried) > 0
 		tried = append(tried, lease.Replica)

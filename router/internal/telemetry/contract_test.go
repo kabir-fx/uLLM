@@ -6,6 +6,8 @@ import (
 	"os"
 	"testing"
 	"time"
+
+	"github.com/kabir-fx/uLLM/router/internal/routing"
 )
 
 var update = flag.Bool("update", false, "rewrite testdata/frames.jsonl")
@@ -28,7 +30,7 @@ func TestTheRoutersFramesAreTheCommittedOnes(t *testing.T) {
 	a, b := pool.Replicas()[0], pool.Replicas()[1]
 	a.SetHealthy(true)
 	h.decided(stamped{Decision{Rid: "q0", Replica: a}, clock.Add(time.Millisecond)})
-	h.decided(stamped{Decision{Rid: "q1", Replica: b, ByPrefix: true, Matched: 2, Retry: true}, clock.Add(2 * time.Millisecond)})
+	h.decided(stamped{Decision{Rid: "q1", Replica: b, Rule: routing.ByPrefix, Matched: 2, Retry: true}, clock.Add(2 * time.Millisecond)})
 	h.lost.Add(1)
 	clock = clock.Add(66667 * time.Microsecond)
 	h.tick()

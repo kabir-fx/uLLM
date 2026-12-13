@@ -159,7 +159,7 @@ func TestTraceIsOneConnectedTracePerRequest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pool := routing.NewPool([]string{addr}, routing.DefaultBreaker)
+	pool := routing.NewPool([]string{addr}, routing.DefaultBreaker, routing.PrefixAware)
 	m := metrics.New(pool)
 	healthDone := make(chan struct{})
 	go func() { health.Run(ctx, pool, interval, &http.Client{}); close(healthDone) }()

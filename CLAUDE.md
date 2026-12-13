@@ -49,7 +49,6 @@ A proof-of-work project: a small, readable LLM inference engine for Apple Silico
 - On a stacked branch, `prove`, `vet` and `/ship` take the previous task's branch as the base.
 - Record design choices in `docs/decisions/NNNN-title.md`. New claims get a row in `docs/CLAIMS.md`.
 - End with teach-back notes for the author: up to seven bullets, three interview questions, open doubts.
-- Do not write `docs/DESIGN.md`; the author writes it.
 
 ## Writing
 

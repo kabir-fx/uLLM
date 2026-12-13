@@ -13,15 +13,7 @@ import (
 // ContentType is the Prometheus text exposition format 0.0.4.
 const ContentType = "text/plain; version=0.0.4; charset=utf-8"
 
-type Kind int
-
-const (
-	LeastLoad Kind = iota
-	Prefix
-	kinds
-)
-
-var kindNames = [kinds]string{LeastLoad: "least-load", Prefix: "prefix"}
+var ruleNames = [routing.Rules]string{routing.ByLeastLoad: "least-load", routing.ByPrefix: "prefix", routing.ByRoundRobin: "round-robin"}
 
 type perReplica struct {
 	requests, upstreamErrors atomic.Uint64
@@ -30,7 +22,7 @@ type perReplica struct {
 type Router struct {
 	pool               *routing.Pool
 	replicas           map[*routing.Replica]*perReplica
-	decisions          [kinds]atomic.Uint64
+	decisions          [routing.Rules]atomic.Uint64
 	retries, noReplica atomic.Uint64
 	telemetryDropped   atomic.Uint64
 }
@@ -45,7 +37,7 @@ func New(pool *routing.Pool) *Router {
 
 func (m *Router) Committed(r *routing.Replica)     { m.replicas[r].requests.Add(1) }
 func (m *Router) UpstreamError(r *routing.Replica) { m.replicas[r].upstreamErrors.Add(1) }
-func (m *Router) Decided(k Kind)                   { m.decisions[k].Add(1) }
+func (m *Router) Decided(r routing.Rule)           { m.decisions[r].Add(1) }
 func (m *Router) Retried()                         { m.retries.Add(1) }
 func (m *Router) NoReplica()                       { m.noReplica.Add(1) }
 
@@ -68,8 +60,8 @@ func (m *Router) Render(w io.Writer) {
 	family("ullm_router_requests_total", "counter", "Replies the router committed from each replica.")
 	byReplica("ullm_router_requests_total", func(r *routing.Replica) uint64 { return m.replicas[r].requests.Load() })
 	family("ullm_router_routing_decisions_total", "counter", "Replicas picked, by the rule that picked them.")
-	for k := range kinds {
-		fmt.Fprintf(w, "ullm_router_routing_decisions_total{kind=%q} %d\n", kindNames[k], m.decisions[k].Load())
+	for r := range routing.Rules {
+		fmt.Fprintf(w, "ullm_router_routing_decisions_total{kind=%q} %d\n", ruleNames[r], m.decisions[r].Load())
 	}
 	family("ullm_router_retries_total", "counter", "Requests sent again to another replica before the first byte.")
 	fmt.Fprintf(w, "ullm_router_retries_total %d\n", m.retries.Load())

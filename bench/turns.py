@@ -38,7 +38,8 @@ class TurnRow:
     timed: int  # replies whose first output was text
 
 
-def _row(label: str, sent: Sequence[Sent]) -> TurnRow:
+def row(label: str, sent: Sequence[Sent]) -> TurnRow:
+    """One row of figures over the replies in ``sent``."""
     ok = [s for s in sent if s.error is None and s.usage is not None]
     usages = [s.usage for s in ok if s.usage is not None]
     prompt = sum(u.prompt_tokens for u in usages)
@@ -63,8 +64,8 @@ def per_turn(sent: Sequence[Sent], turns: Mapping[str, int]) -> list[TurnRow]:
     for label, lo, hi in BUCKETS:
         inside = [s for s in sent if lo <= turns[s.id] and (hi is None or turns[s.id] <= hi)]
         if inside:
-            rows.append(_row(label, inside))
-    return [*rows, _row("all", sent)]
+            rows.append(row(label, inside))
+    return [*rows, row("all", sent)]
 
 
 def _cell(value: float | None, form: str) -> str:

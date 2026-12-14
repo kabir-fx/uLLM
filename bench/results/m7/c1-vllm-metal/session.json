@@ -1,0 +1,18 @@
+{
+  "served_models": {
+    "mlx-lm-batched-no-cache": "~/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "mlx-lm-batched-no-cache-twin": "~/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "ullm": "mlx-community/Qwen3-1.7B-4bit",
+    "vllm-metal": "~/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "vllm-metal-no-pipeline": "~/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "vllm-metal-no-gqa-decode": "~/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "vllm-metal-no-native-sampling": "~/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e"
+  },
+  "smoke": false,
+  "settle_s": 600.0,
+  "started_unix": 1797264737.310107,
+  "ended_unix": 1797266530.1426098,
+  "blocks_planned": 42,
+  "blocks_run": 6,
+  "ended": "completed"
+}

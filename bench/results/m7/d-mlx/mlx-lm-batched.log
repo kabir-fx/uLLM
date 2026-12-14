@@ -1,0 +1,266 @@
+~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py:1894: UserWarning: mlx_lm.server is not recommended for production as it only implements basic security checks.
+  warnings.warn(
+2026-12-13 08:30:18,753 - INFO - Starting httpd at 127.0.0.1 on port 8103...
+127.0.0.1 - - [13/Dec/2026 08:30:19] "GET /health HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 08:30:19] "GET /v1/models HTTP/1.1" 200 -
+2026-12-13 08:30:19,092 - INFO - Prompt Cache: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,092 - INFO - - assistant: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,092 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,092 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:30:19] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:30:19,093 - INFO - Prompt Cache: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,093 - INFO - - assistant: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,093 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,093 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:30:19] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:30:19,093 - INFO - Prompt Cache: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,094 - INFO - - assistant: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,094 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,094 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:30:19] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:30:19,094 - INFO - Prompt Cache: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,094 - INFO - - assistant: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,094 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,094 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:30:19] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:30:19,094 - INFO - Prompt Cache: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,094 - INFO - - assistant: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,094 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,094 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:30:19] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:30:19,095 - INFO - Prompt Cache: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,095 - INFO - - assistant: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,095 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,095 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:30:19] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:30:19,096 - INFO - Prompt Cache: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,096 - INFO - - assistant: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,096 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,096 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:30:19] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:30:19,096 - INFO - Prompt Cache: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,096 - INFO - - assistant: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,096 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:30:19,096 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:30:19] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:30:23,784 - INFO - Prompt processing progress: 416/420
+2026-12-13 08:30:23,784 - INFO - Prompt processing progress: 452/456
+2026-12-13 08:30:23,784 - INFO - Prompt processing progress: 413/417
+2026-12-13 08:30:23,784 - INFO - Prompt processing progress: 567/571
+2026-12-13 08:30:23,784 - INFO - Prompt processing progress: 151/155
+2026-12-13 08:30:23,784 - INFO - Prompt processing progress: 202/206
+2026-12-13 08:30:23,784 - INFO - Prompt processing progress: 436/440
+2026-12-13 08:30:23,785 - INFO - Prompt processing progress: 538/542
+2026-12-13 08:30:23,847 - INFO - Prompt processing progress: 419/420
+2026-12-13 08:30:23,847 - INFO - Prompt processing progress: 439/440
+2026-12-13 08:30:23,847 - INFO - Prompt processing progress: 154/155
+2026-12-13 08:30:23,847 - INFO - Prompt processing progress: 205/206
+2026-12-13 08:30:23,847 - INFO - Prompt processing progress: 455/456
+2026-12-13 08:30:23,847 - INFO - Prompt processing progress: 570/571
+2026-12-13 08:30:23,847 - INFO - Prompt processing progress: 541/542
+2026-12-13 08:30:23,850 - INFO - Prompt processing progress: 416/417
+2026-12-13 08:30:23,887 - INFO - Prompt processing progress: 456/456
+2026-12-13 08:30:23,887 - INFO - Prompt processing progress: 417/417
+2026-12-13 08:30:23,887 - INFO - Prompt processing progress: 571/571
+2026-12-13 08:30:23,887 - INFO - Prompt processing progress: 155/155
+2026-12-13 08:30:23,887 - INFO - Prompt processing progress: 542/542
+2026-12-13 08:30:23,887 - INFO - Prompt processing progress: 206/206
+2026-12-13 08:30:23,887 - INFO - Prompt processing progress: 440/440
+2026-12-13 08:30:23,887 - INFO - Prompt processing progress: 420/420
+2026-12-13 08:30:31,231 - INFO - Prompt Cache: 8 sequences, 0.53 GB
+2026-12-13 08:30:31,231 - INFO - - assistant: 8 sequences, 0.53 GB
+2026-12-13 08:30:31,231 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:30:31,232 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:30:31] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:30:31,803 - INFO - Prompt processing progress: 514/566
+2026-12-13 08:30:31,817 - INFO - Prompt Cache: 9 sequences, 0.59 GB
+2026-12-13 08:30:31,817 - INFO - - assistant: 8 sequences, 0.53 GB
+2026-12-13 08:30:31,817 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:30:31,817 - INFO - - system: 1 sequences, 0.06 GB
+127.0.0.1 - - [13/Dec/2026 08:30:31] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:30:36,756 - INFO - Prompt processing progress: 562/566
+2026-12-13 08:30:36,757 - INFO - Prompt processing progress: 2048/8174
+2026-12-13 08:30:42,416 - INFO - Prompt processing progress: 565/566
+2026-12-13 08:30:42,416 - INFO - Prompt processing progress: 4096/8174
+2026-12-13 08:30:45,560 - INFO - Prompt processing progress: 566/566
+2026-12-13 08:30:45,560 - INFO - Prompt processing progress: 6144/8174
+2026-12-13 08:30:48,953 - INFO - Prompt processing progress: 8134/8174
+2026-12-13 08:30:49,120 - INFO - Prompt processing progress: 8170/8174
+2026-12-13 08:30:49,177 - INFO - Prompt processing progress: 8173/8174
+2026-12-13 08:30:49,223 - INFO - Prompt processing progress: 8174/8174
+2026-12-13 08:31:01,366 - INFO - Prompt Cache: 10 sequences, 1.54 GB
+2026-12-13 08:31:01,366 - INFO - - assistant: 10 sequences, 1.54 GB
+2026-12-13 08:31:01,367 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:31:01,367 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:31:01] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:31:01,607 - INFO - Prompt processing progress: 35/39
+2026-12-13 08:31:01,630 - INFO - Prompt processing progress: 38/39
+2026-12-13 08:31:01,643 - INFO - Prompt processing progress: 39/39
+2026-12-13 08:31:01,808 - INFO - Prompt Cache: 10 sequences, 1.55 GB
+2026-12-13 08:31:01,808 - INFO - - assistant: 10 sequences, 1.55 GB
+2026-12-13 08:31:01,808 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:31:01,808 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:31:01] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:31:04,485 - INFO - Prompt processing progress: 2048/6353
+2026-12-13 08:31:07,490 - INFO - Prompt processing progress: 4096/6353
+2026-12-13 08:31:10,871 - INFO - Prompt processing progress: 6144/6353
+2026-12-13 08:31:11,228 - INFO - Prompt processing progress: 6313/6353
+2026-12-13 08:31:11,387 - INFO - Prompt processing progress: 6349/6353
+2026-12-13 08:31:11,433 - INFO - Prompt processing progress: 6352/6353
+2026-12-13 08:31:11,468 - INFO - Prompt processing progress: 6353/6353
+2026-12-13 08:32:19,152 - INFO - Prompt Cache: 10 sequences, 2.42 GB
+2026-12-13 08:32:19,152 - INFO - - assistant: 10 sequences, 2.42 GB
+2026-12-13 08:32:19,153 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:32:19,153 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:32:19] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:32:22,885 - INFO - Prompt processing progress: 2048/4445
+2026-12-13 08:32:26,851 - INFO - Prompt processing progress: 4096/4445
+2026-12-13 08:32:27,600 - INFO - Prompt processing progress: 4444/4445
+2026-12-13 08:32:27,663 - INFO - Prompt processing progress: 4445/4445
+2026-12-13 08:34:06,511 - INFO - Prompt Cache: 10 sequences, 3.84 GB
+2026-12-13 08:34:06,511 - INFO - - assistant: 10 sequences, 3.84 GB
+2026-12-13 08:34:06,511 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:34:06,511 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:34:06] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:34:07,871 - INFO - Prompt processing progress: 678/679
+2026-12-13 08:34:07,915 - INFO - Prompt processing progress: 679/679
+2026-12-13 08:35:39,140 - INFO - Prompt Cache: 10 sequences, 4.79 GB
+2026-12-13 08:35:39,140 - INFO - - assistant: 10 sequences, 4.79 GB
+2026-12-13 08:35:39,140 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:35:39,140 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:35:39] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:35:39,264 - INFO - Prompt processing progress: 30/34
+2026-12-13 08:35:39,279 - INFO - Prompt processing progress: 33/34
+2026-12-13 08:35:39,290 - INFO - Prompt processing progress: 34/34
+2026-12-13 08:35:39,360 - INFO - Prompt Cache: 10 sequences, 4.81 GB
+2026-12-13 08:35:39,360 - INFO - - assistant: 10 sequences, 4.81 GB
+2026-12-13 08:35:39,360 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:35:39,360 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:35:39] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:35:42,003 - INFO - Prompt processing progress: 2048/6348
+2026-12-13 08:35:44,935 - INFO - Prompt processing progress: 4096/6348
+2026-12-13 08:35:48,212 - INFO - Prompt processing progress: 6144/6348
+2026-12-13 08:35:48,558 - INFO - Prompt processing progress: 6313/6348
+2026-12-13 08:35:48,668 - INFO - Prompt processing progress: 6344/6348
+2026-12-13 08:35:48,713 - INFO - Prompt processing progress: 6347/6348
+2026-12-13 08:35:48,763 - INFO - Prompt processing progress: 6348/6348
+2026-12-13 08:36:22,451 - INFO - Prompt Cache: 10 sequences, 5.66 GB
+2026-12-13 08:36:22,451 - INFO - - assistant: 10 sequences, 5.66 GB
+2026-12-13 08:36:22,451 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:36:22,451 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:36:22] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:36:23,203 - INFO - Prompt processing progress: 332/333
+2026-12-13 08:36:23,277 - INFO - Prompt processing progress: 333/333
+2026-12-13 08:37:57,760 - INFO - Prompt Cache: 10 sequences, 6.64 GB
+2026-12-13 08:37:57,760 - INFO - - assistant: 10 sequences, 6.64 GB
+2026-12-13 08:37:57,760 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:37:57,760 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:37:57] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:37:58,575 - INFO - Prompt processing progress: 249/250
+2026-12-13 08:37:58,652 - INFO - Prompt processing progress: 250/250
+2026-12-13 08:38:06,631 - INFO - Prompt Cache: 10 sequences, 7.64 GB
+2026-12-13 08:38:06,631 - INFO - - assistant: 10 sequences, 7.64 GB
+2026-12-13 08:38:06,631 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:38:06,631 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:38:06] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:38:07,060 - INFO - Prompt processing progress: 46/47
+2026-12-13 08:38:07,188 - INFO - Prompt processing progress: 47/47
+2026-12-13 08:38:28,124 - INFO - Prompt Cache: 10 sequences, 8.67 GB
+2026-12-13 08:38:28,124 - INFO - - assistant: 10 sequences, 8.67 GB
+2026-12-13 08:38:28,124 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:38:28,124 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:38:28] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:38:32,020 - INFO - Prompt processing progress: 2048/6475
+2026-12-13 08:38:36,149 - INFO - Prompt processing progress: 4096/6475
+2026-12-13 08:38:40,655 - INFO - Prompt processing progress: 6144/6475
+2026-12-13 08:38:41,544 - INFO - Prompt processing progress: 6474/6475
+2026-12-13 08:38:41,688 - INFO - Prompt processing progress: 6475/6475
+2026-12-13 08:38:42,630 - INFO - Prompt Cache: 10 sequences, 9.41 GB
+2026-12-13 08:38:42,630 - INFO - - assistant: 10 sequences, 9.41 GB
+2026-12-13 08:38:42,630 - INFO - - user: 0 sequences, 0.00 GB
+2026-12-13 08:38:42,630 - INFO - - system: 0 sequences, 0.00 GB
+127.0.0.1 - - [13/Dec/2026 08:38:42] "POST /v1/chat/completions HTTP/1.1" 200 -
+2026-12-13 08:38:43,143 - ERROR - mlx_lm.server generation thread died: [METAL] Command buffer execution failed: Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory).
+Traceback (most recent call last):
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 544, in _run_generate
+    self._generate()
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 943, in _generate
+    prompt_responses, gen_responses = batch_generator.next()
+                                      ^^^^^^^^^^^^^^^^^^^^^^
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/generate.py", line 1899, in next
+    return self._next()
+           ^^^^^^^^^^^^
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/generate.py", line 1886, in _next
+    self._prompt_batch.prompt(prompts)
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/generate.py", line 1229, in prompt
+    mx.eval([c.state for c in self.prompt_cache])
+RuntimeError: [METAL] Command buffer execution failed: Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory).
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 50738)
+Traceback (most recent call last):
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 1887, in <lambda>
+    lambda *args, **kwargs: handler_class(
+                            ^^^^^^^^^^^^^^
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 1211, in __init__
+    super().__init__(*args, **kwargs)
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/http/server.py", line 424, in handle_one_request
+    method()
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 1352, in do_POST
+    self.handle_completion(request, stop_words)
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 1611, in handle_completion
+    for gen in response:
+               ^^^^^^^^
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 1175, in _inner
+    response = self._await_response(response_queue)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 1160, in _await_response
+    raise RuntimeError("generation thread died") from None
+RuntimeError: generation thread died
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 50739)
+Traceback (most recent call last):
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 1887, in <lambda>
+    lambda *args, **kwargs: handler_class(
+                            ^^^^^^^^^^^^^^
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 1211, in __init__
+    super().__init__(*args, **kwargs)
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socketserver.py", line 761, in __init__
+    self.handle()
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/http/server.py", line 436, in handle
+    self.handle_one_request()
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/http/server.py", line 424, in handle_one_request
+    method()
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 1352, in do_POST
+    self.handle_completion(request, stop_words)
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 1611, in handle_completion
+    for gen in response:
+               ^^^^^^^^
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 1175, in _inner
+    response = self._await_response(response_queue)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/phoenix/perplexity/ullm-m7/.venv/lib/python3.12/site-packages/mlx_lm/server.py", line 1160, in _await_response
+    raise RuntimeError("generation thread died") from None
+RuntimeError: generation thread died
+----------------------------------------
+127.0.0.1 - - [13/Dec/2026 08:40:26] "POST /v1/chat/completions HTTP/1.1" 404 -
+127.0.0.1 - - [13/Dec/2026 08:40:40] "POST /v1/chat/completions HTTP/1.1" 404 -
+127.0.0.1 - - [13/Dec/2026 08:40:41] "POST /v1/chat/completions HTTP/1.1" 404 -
+127.0.0.1 - - [13/Dec/2026 08:41:06] "POST /v1/chat/completions HTTP/1.1" 404 -
+127.0.0.1 - - [13/Dec/2026 08:42:52] "POST /v1/chat/completions HTTP/1.1" 404 -
+127.0.0.1 - - [13/Dec/2026 08:44:37] "POST /v1/chat/completions HTTP/1.1" 404 -
+127.0.0.1 - - [13/Dec/2026 08:45:27] "POST /v1/chat/completions HTTP/1.1" 404 -
+127.0.0.1 - - [13/Dec/2026 08:46:02] "POST /v1/chat/completions HTTP/1.1" 404 -
+127.0.0.1 - - [13/Dec/2026 08:46:54] "POST /v1/chat/completions HTTP/1.1" 404 -

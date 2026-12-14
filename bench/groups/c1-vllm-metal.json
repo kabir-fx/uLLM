@@ -1,0 +1,57 @@
+{
+  "name": "c1-vllm-metal",
+  "model": "qwen3-1.7b-4bit",
+  "concurrency": 1,
+  "servers": "per_chunk",
+  "prompts_per_chunk": 6,
+  "warmup_per_chunk": 1,
+  "seed": 0,
+  "baseline": {
+    "name": "mlx-lm-batched-no-cache",
+    "launch": "uv run --locked python scripts/mlx_lm_server.py --model {model} --port {port} --prompt-cache-size 0",
+    "model": "{model}",
+    "extra_body": {},
+    "footprint_gb": 6
+  },
+  "engines": [
+    {
+      "name": "ullm",
+      "launch": "uv run --locked ullm serve --model {model_key} --port {port} --prefix-cache off --max-num-seqs 16 --record {out}/ullm-{block}.jsonl.gz",
+      "model": null,
+      "extra_body": {},
+      "footprint_gb": 6
+    },
+    {
+      "name": "vllm-metal",
+      "launch": "uv run --locked --project bench/baselines/vllm-metal vllm serve {model} --host 127.0.0.1 --port {port} --max-num-seqs 16 --max-model-len 8192 --kv-cache-memory-bytes 4697620480",
+      "model": "{model}",
+      "extra_body": {},
+      "footprint_gb": 7
+    },
+    {
+      "name": "vllm-metal-no-pipeline",
+      "launch": "env VLLM_METAL_DECODE_PIPELINE=0 uv run --locked --project bench/baselines/vllm-metal vllm serve {model} --host 127.0.0.1 --port {port} --max-num-seqs 16 --max-model-len 8192 --kv-cache-memory-bytes 4697620480",
+      "model": "{model}",
+      "extra_body": {},
+      "footprint_gb": 7
+    },
+    {
+      "name": "vllm-metal-no-gqa-decode",
+      "launch": "env VLLM_METAL_DISABLE_GQA_DECODE=1 uv run --locked --project bench/baselines/vllm-metal vllm serve {model} --host 127.0.0.1 --port {port} --max-num-seqs 16 --max-model-len 8192 --kv-cache-memory-bytes 4697620480",
+      "model": "{model}",
+      "extra_body": {},
+      "footprint_gb": 7
+    },
+    {
+      "name": "vllm-metal-no-native-sampling",
+      "launch": "env VLLM_METAL_NATIVE_SAMPLING=0 uv run --locked --project bench/baselines/vllm-metal vllm serve {model} --host 127.0.0.1 --port {port} --max-num-seqs 16 --max-model-len 8192 --kv-cache-memory-bytes 4697620480",
+      "model": "{model}",
+      "extra_body": {},
+      "footprint_gb": 7
+    }
+  ],
+  "gates": {
+    "twin_tpot_peak": 0.005,
+    "twin_tpot_sustained": 0.03
+  }
+}

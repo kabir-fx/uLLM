@@ -41,9 +41,13 @@ def port_in_use(base_url: str) -> bool:
 
 
 async def ready(
-    client: httpx2.AsyncClient, target: Target | None, timeout_s: float, model: str | None
+    client: httpx2.AsyncClient,
+    target: Target | None,
+    timeout_s: float,
+    model: str | None,
+    health: str = "/health",
 ) -> str:
-    """Wait for ``GET /health`` and ``GET /v1/models`` to answer 200, then return the model id
+    """Wait for ``GET health`` and ``GET /v1/models`` to answer 200, then return the model id
     to send: ``model`` when the list holds it, else its first id. A router answers ``/health``
     before any replica is healthy, and ``/v1/models`` with 503 until one is (decision 0054)."""
     deadline = time.monotonic() + timeout_s
@@ -52,7 +56,7 @@ async def ready(
             raise SystemExit(f"the target exited with {target.proc.returncode} before it was ready")
         try:
             models = None
-            if (await client.get("/health")).status_code == 200:
+            if (await client.get(health)).status_code == 200:
                 models = await client.get("/v1/models")
         except httpx2.TransportError:
             models = None

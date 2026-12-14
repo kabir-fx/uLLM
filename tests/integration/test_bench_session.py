@@ -17,6 +17,7 @@ from typing import Literal
 import pytest
 from bench import analysis, conditions, memory, routing, schema, stall, steps, turns
 from bench.analysis import _twin_gate
+from bench.loadgen import arrival_offsets
 from bench.paired import Estimate
 from bench.regimes import Regime
 from bench.schema import (
@@ -25,6 +26,7 @@ from bench.schema import (
     Message,
     Power,
     Probe,
+    SessionInfo,
     SessionRecord,
     Source,
     TraceRequest,
@@ -823,6 +825,162 @@ def test_a_recorded_pace_session_replays_the_trace_at_its_offsets(
         assert f"| 2-4 | {engine} | 2 | 0 |" in report
 
 
+def _edited(tmp_path: Path, **changes: object) -> Path:
+    group = _group(tmp_path / "group.json", "per_chunk")
+    group.write_text(json.dumps({**json.loads(group.read_text()), **changes}))
+    return group
+
+
+def _run(group: Path, tmp_path: Path, *extra: str) -> tuple[int, Path]:
+    out = tmp_path / "session"
+    code = main(
+        [
+            str(group),
+            *("--workload", str(_workload(tmp_path / "w.json", 5))),
+            *("--settle", "0", "--out", str(out)),
+            *(extra or ("--ready-timeout", "30")),
+        ]
+    )
+    return code, out
+
+
+def test_an_open_block_sends_every_engine_the_same_poisson_arrivals(
+    tmp_path: Path, machine: int
+) -> None:
+    rate = 2.0
+    code, out = _run(_edited(tmp_path, pace="open", rate_per_s=rate), tmp_path)
+    assert code == 0
+    session = analysis.load_session(out)
+    plan = json.loads((out / schema.PLAN).read_text())
+    for block, ids in enumerate(plan["blocks"]):
+        expected = arrival_offsets(len(ids), rate, session.group.seed + block)
+        for engine in plan["orders"][block]:
+            sent = {r.sent.id: r.sent.sent_unix for r in session.measured(engine, [block])}
+            start = min(sent.values()) - expected[0]
+            offsets = [sent[i] - start for i in ids]
+            assert offsets == pytest.approx(expected, abs=0.05), (block, engine)
+
+
+def test_model_key_names_the_groups_model(tmp_path: Path, machine: int) -> None:
+    serve = f"{sys.executable} -m ullm.cli serve --fake --port {{port}}"
+    spec = {"launch": f"{serve} --served-model-name {{model_key}}", "model": None}
+    group = _edited(
+        tmp_path,
+        model="qwen3-1.7b-bf16",
+        baseline={"name": "base", "footprint_gb": 1.0, **spec},
+        engines=[{"name": "other", "footprint_gb": 1.0, **spec}],
+    )
+    out = _run(group, tmp_path, "--ready-timeout", "30", "--blocks", "1")[1]
+    info = SessionInfo.model_validate_json((out / schema.SESSION).read_text())
+    assert info.ended == "completed"
+    assert set(info.served_models.values()) == {"qwen3-1.7b-bf16"}
+
+
+def test_the_snapshot_is_the_groups_model(
+    tmp_path: Path, machine: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import scripts.fetch_models
+
+    asked: list[str] = []
+    monkeypatch.setattr(scripts.fetch_models, "local_path", lambda spec: asked.append(spec.key))
+    spec = {"launch": "serve --model {model}", "model": None, "footprint_gb": 1.0}
+    group = _edited(tmp_path, model="qwen3-1.7b-bf16", baseline={"name": "base", **spec})
+    assert _run(group, tmp_path)[0] == 2
+    assert asked == ["qwen3-1.7b-bf16"]
+
+
+@pytest.mark.parametrize(
+    ("health", "ended"), [("/v1/models", "completed"), ("/x", "failed request")]
+)
+def test_a_server_is_ready_when_its_health_path_answers(
+    tmp_path: Path, machine: int, health: str, ended: str
+) -> None:
+    spec = json.loads(_group(tmp_path / "group.json", "per_chunk").read_text())
+    for server in (spec["baseline"], *spec["engines"]):
+        server["health"] = health
+    group = _edited(tmp_path, baseline=spec["baseline"], engines=spec["engines"])
+    out = _run(group, tmp_path, "--ready-timeout", "5", "--blocks", "1")[1]
+    assert SessionInfo.model_validate_json((out / schema.SESSION).read_text()).ended == ended
+
+
+def _at_rate(valid: Path, tmp_path: Path, rate: float) -> Path:
+    copy = tmp_path / f"r{rate}"
+    shutil.copytree(valid, copy)
+    group = json.loads((copy / schema.GROUP).read_text())
+    (copy / schema.GROUP).write_text(json.dumps({**group, "pace": "open", "rate_per_s": rate}))
+    return copy
+
+
+def test_goodput_is_the_share_of_measured_requests_meeting_the_slo(
+    valid: Path, tmp_path: Path
+) -> None:
+    hits: dict[int, list[bool]] = {}
+
+    def late_or_failed(r: SessionRecord) -> SessionRecord:
+        if r.engine != "other" or r.phase != "measure":
+            return r
+        verdicts = hits.setdefault(r.block, [])
+        verdicts.append(len(verdicts) % 3 == 0)
+        if len(verdicts) % 3 == 2:
+            late = tuple(t + 2000.0 for t in r.sent.chunk_ms)
+            sent = r.sent.model_copy(update={"chunk_ms": late, "end_ms": r.sent.end_ms + 2000.0})
+            return r.model_copy(update={"sent": sent})
+        if len(verdicts) % 3 == 0:
+            return r.model_copy(update={"sent": r.sent.model_copy(update={"error": "HTTP 500"})})
+        return r
+
+    session = analysis.load_session(_rewritten(valid, tmp_path, late_or_failed))
+    peak = [hit for b, r in session.regimes.items() if r is Regime.PEAK for hit in hits[b]]
+    estimate = analysis.goodput(session, "other", Regime.PEAK)
+    assert estimate is not None
+    assert estimate.point == pytest.approx(sum(peak) / len(peak))
+    assert 0 < estimate.point < 1
+    summary = (valid / schema.SUMMARY).read_text()
+    assert "Goodput: the share of requests with TTFT ≤ 1000 ms and TPOT ≤ 50 ms" in summary
+    assert "| Engine | Requests | TTFT | TPOT | E2E | Goodput | Clock mix |" in summary
+
+
+def test_sweep_puts_each_rate_in_a_column_with_a_goodput_table(
+    valid: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    low = _at_rate(valid, tmp_path, 2.0)
+    high = _at_rate(valid, tmp_path, 0.103)
+    assert analysis.main([str(low), str(high), "--sweep"]) == 0
+    out = capsys.readouterr().out
+    assert "| Engine | 0.103/s | 2/s |" in out
+    table = out.split("### Peak: Goodput")[1].split("###")[0]
+    assert "TTFT ≤ 1000 ms and TPOT ≤ 50 ms" in table
+    assert "| base-twin |" in table
+
+
+def test_sweep_refuses_closed_and_open_sessions_together(valid: Path, tmp_path: Path) -> None:
+    closed = _at_concurrency(valid, tmp_path, 2, engines=True)
+    with pytest.raises(SystemExit, match="open"):
+        analysis.main([str(closed), str(_at_rate(valid, tmp_path, 2.0)), "--sweep"])
+
+
+def test_every_report_names_an_open_sessions_rate(
+    valid: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    session = analysis.load_session(_at_rate(valid, tmp_path, 2.0))
+    assert analysis.main([str(session.path), "--compare"]) == 0
+    assert capsys.readouterr().out.startswith("### Peak: test-resident, open loop at 2 requests/s,")
+    assert analysis.session_summary(session).startswith(
+        "# VALID: test-resident, open loop at 2 requests/s"
+    )
+    assert analysis.load_text(session.group) == "open loop at 2 requests/s"
+
+
+def _longer_prompts(engine: str) -> Callable[[SessionRecord], SessionRecord]:
+    def change(r: SessionRecord) -> SessionRecord:
+        if r.engine != engine or r.sent.usage is None:
+            return r
+        usage = r.sent.usage.model_copy(update={"prompt_tokens": r.sent.usage.prompt_tokens + 4})
+        return r.model_copy(update={"sent": r.sent.model_copy(update={"usage": usage})})
+
+    return change
+
+
 def test_the_routing_report_has_a_row_for_each_engine_in_each_regime(valid: Path) -> None:
     session = analysis.load_session(valid)
     report = routing.report(session)
@@ -856,6 +1014,22 @@ def _apart(names: Sequence[str]) -> Callable[[SessionRecord], SessionRecord]:
         return r.model_copy(update={"sent": sent})
 
     return change
+
+
+def test_only_an_engine_with_its_own_template_is_excused_from_the_prompt_check(
+    valid: Path, tmp_path: Path
+) -> None:
+    # Decision 0055: Ollama renders its own template, so its prompt counts differ by design.
+    copy = _rewritten(valid, tmp_path, _longer_prompts("other"))
+    assert _failed_apart_from_twin(copy) == ["Liveness"]
+    group = json.loads((copy / schema.GROUP).read_text())
+    group["engines"][0]["own_template"] = True
+    (copy / schema.GROUP).write_text(json.dumps(group))
+    session = analysis.load_session(copy)
+    [liveness] = [g for g in session.gates if g.name == "Liveness"]
+    assert liveness.passed
+    assert "0 prompt lengths differ" in liveness.detail
+    assert "other renders its own template: 7 prompt lengths differ, not gated" in liveness.detail
 
 
 def test_each_routing_row_holds_its_own_engines_figures(valid: Path, tmp_path: Path) -> None:

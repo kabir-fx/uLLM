@@ -6,6 +6,8 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter, model_validator
 
+from ullm.models import DEFAULT_MODEL, MODELS
+
 CONFIG = "config.json"
 ENV = "env.json"
 RAW = "raw.jsonl"
@@ -223,6 +225,10 @@ class EngineSpec(Frozen):
     model: str | None = Field(description='the id to send; "{model}" is the snapshot path')
     extra_body: dict[str, JsonValue] = Field(default_factory=dict)
     footprint_gb: float = Field(gt=0, description="limit on this server's peak footprint")
+    health: str = Field(default="/health", description="the path that answers 200 when ready")
+    own_template: bool = Field(
+        default=False, description="renders its own chat template: prompt lengths not gated"
+    )
 
     @model_validator(mode="after")
     def _no_common_field(self) -> Self:
@@ -258,10 +264,13 @@ class Group(Frozen):
     engines: tuple[EngineSpec, ...]
     gates: Gates
     in_order: InOrder | None = None
-    pace: Literal["closed", "recorded"] = Field(
+    pace: Literal["closed", "open", "recorded"] = Field(
         default="closed",
-        description="recorded: each block sends a trace at its offsets; warm-ups stay closed",
+        description="open: Poisson arrivals at rate_per_s; recorded: a trace at its offsets; "
+        "warm-ups stay closed",
     )
+    rate_per_s: float | None = Field(default=None, gt=0)
+    model: str = Field(default=DEFAULT_MODEL.key, description="the registry key {model} names")
 
     @model_validator(mode="after")
     def _names(self) -> Self:
@@ -276,6 +285,24 @@ class Group(Frozen):
     def _recorded_needs_in_order(self) -> Self:
         if self.pace == "recorded" and self.in_order is None:
             raise ValueError("a recorded pace replays the whole trace each block: set in_order")
+        return self
+
+    @model_validator(mode="after")
+    def _rate_iff_open(self) -> Self:
+        if (self.pace == "open") != (self.rate_per_s is not None):
+            raise ValueError("rate_per_s is set for an open pace, and only for it")
+        return self
+
+    @model_validator(mode="after")
+    def _baseline_renders_the_workload(self) -> Self:
+        if self.baseline.own_template:
+            raise ValueError("the baseline anchors every ratio: it may not render its own template")
+        return self
+
+    @model_validator(mode="after")
+    def _known_model(self) -> Self:
+        if self.model not in MODELS:
+            raise ValueError(f"{self.model!r} is not a registry model: {sorted(MODELS)}")
         return self
 
     @model_validator(mode="after")

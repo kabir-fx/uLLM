@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
 
-from bench.analysis import REGIMES, Session, load_session
+from bench.analysis import REGIMES, Session, load_session, load_text
 from bench.schema import Sent
 
 from ullm.telemetry import events as ev
@@ -87,7 +87,7 @@ def report(session: Session) -> str:
     blocks = sorted({r.block for r in measured})
     long_id = max({r.sent.id for r in measured}, key=lambda rid: session.prompt_tokens[rid])
     lines = [
-        f"# Prefill stall: {g.name}, concurrency {g.concurrency}, {session.verdict}",
+        f"# Prefill stall: {g.name}, {load_text(g)}, {session.verdict}",
         "",
         f"The long prompt is `{long_id}`, {session.prompt_tokens[long_id]:,} prompt tokens. "
         "A decoder is a row with a gap between two stream chunks that overlaps the long "

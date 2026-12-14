@@ -1,0 +1,74 @@
+{
+  "name": "m7-a-c2",
+  "concurrency": 2,
+  "servers": "per_chunk",
+  "prompts_per_chunk": 12,
+  "warmup_per_chunk": 2,
+  "seed": 0,
+  "baseline": {
+    "name": "mlx-lm-batched-no-cache",
+    "launch": "uv run --locked python scripts/mlx_lm_server.py --model {model} --port {port} --prompt-cache-size 0",
+    "model": "{model}",
+    "extra_body": {},
+    "footprint_gb": 8.0,
+    "health": "/health",
+    "own_template": false
+  },
+  "engines": [
+    {
+      "name": "ullm",
+      "launch": "uv run --locked ullm serve --model {model_key} --port {port} --prefix-cache off --max-num-seqs 16 --record {out}/ullm-{block}.jsonl.gz",
+      "model": null,
+      "extra_body": {},
+      "footprint_gb": 5.0,
+      "health": "/health",
+      "own_template": false
+    },
+    {
+      "name": "mlx-lm-batched",
+      "launch": "uv run --locked python scripts/mlx_lm_server.py --model {model} --port {port}",
+      "model": "{model}",
+      "extra_body": {},
+      "footprint_gb": 12.0,
+      "health": "/health",
+      "own_template": false
+    },
+    {
+      "name": "vllm-mlx",
+      "launch": "uv run --locked --project bench/baselines/vllm-mlx vllm-mlx serve {model} --host 127.0.0.1 --port {port} --continuous-batching --max-num-seqs 16 --gpu-memory-utilization 0.6",
+      "model": "{model}",
+      "extra_body": {},
+      "footprint_gb": 10.0,
+      "health": "/health",
+      "own_template": false
+    },
+    {
+      "name": "vllm-metal",
+      "launch": "uv run --locked --project bench/baselines/vllm-metal vllm serve {model} --host 127.0.0.1 --port {port} --max-num-seqs 16 --max-model-len 8192 --kv-cache-memory-bytes 4697620480",
+      "model": "{model}",
+      "extra_body": {},
+      "footprint_gb": 5.0,
+      "health": "/health",
+      "own_template": false
+    },
+    {
+      "name": "ollama",
+      "launch": "env OLLAMA_HOST=127.0.0.1:{port} OLLAMA_NUM_PARALLEL=16 OLLAMA_CONTEXT_LENGTH=2048 ollama serve",
+      "model": "qwen3:1.7b-q4_K_M",
+      "extra_body": {
+        "reasoning_effort": "none"
+      },
+      "footprint_gb": 11.0,
+      "health": "/",
+      "own_template": true
+    }
+  ],
+  "gates": {
+    "twin_tpot_peak": 0.005,
+    "twin_tpot_sustained": 0.03
+  },
+  "in_order": null,
+  "pace": "closed",
+  "rate_per_s": null,
+  "model": "qwen3-1.7b-4bit"
+}

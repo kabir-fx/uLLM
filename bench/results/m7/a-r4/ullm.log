@@ -1,0 +1,430 @@
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3313.91it/s]
+INFO:     Started server process [51227]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8102 (Press CTRL+C to quit)
+INFO:     127.0.0.1:60090 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60090 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60090 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60091 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60092 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60093 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60094 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60095 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60096 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60097 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60098 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60099 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60100 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60101 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60098 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60102 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60099 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60103 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60104 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60105 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60106 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60107 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60108 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60100 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60103 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60109 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60108 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60110 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60111 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60111 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60112 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60111 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60111 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60111 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [51227]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3789.27it/s]
+INFO:     Started server process [51284]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8102 (Press CTRL+C to quit)
+INFO:     127.0.0.1:60271 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60271 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60271 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60272 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60273 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60274 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60275 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60276 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60278 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60277 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60271 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60279 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60280 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60281 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60282 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60283 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60279 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60284 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60285 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60286 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60287 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60279 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60288 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60289 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60290 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60291 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60292 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60282 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60284 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60285 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60293 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60294 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60295 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60296 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [51284]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3366.82it/s]
+INFO:     Started server process [51349]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8102 (Press CTRL+C to quit)
+INFO:     127.0.0.1:60649 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60649 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60649 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60650 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60651 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60652 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60653 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60654 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60655 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60656 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60657 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60658 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60659 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60660 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60660 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60659 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60659 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60661 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60660 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60662 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60660 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60663 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60664 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60665 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60666 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60667 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60668 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60669 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60670 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60671 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60672 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60673 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60674 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60675 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [51349]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3467.96it/s]
+INFO:     Started server process [51495]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8102 (Press CTRL+C to quit)
+INFO:     127.0.0.1:61180 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61180 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61180 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61181 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61182 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61183 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61184 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61185 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61186 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61187 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61180 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61188 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61189 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61180 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61190 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61191 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61192 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61193 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61194 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61195 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61196 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61197 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61190 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61198 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61198 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61199 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61200 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61196 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61201 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61190 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61202 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61200 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61203 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61204 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [51495]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3480.11it/s]
+INFO:     Started server process [51604]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8102 (Press CTRL+C to quit)
+INFO:     127.0.0.1:61803 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61803 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61803 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61804 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61805 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61806 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61807 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61808 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61809 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61810 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61803 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61811 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61812 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61813 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61814 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61815 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61813 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61816 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61813 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61814 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61803 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61817 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61818 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61819 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61820 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61819 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61814 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61814 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61814 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61821 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61822 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61814 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61821 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61814 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [51604]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3821.88it/s]
+INFO:     Started server process [51694]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8102 (Press CTRL+C to quit)
+INFO:     127.0.0.1:62249 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62249 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62249 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62250 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62252 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62253 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62251 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62254 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62256 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62255 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62257 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62258 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62257 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62257 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62257 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62259 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62260 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62261 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62262 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62263 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62264 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62263 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62265 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62266 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62267 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62268 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62269 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62270 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62271 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62266 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62267 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62272 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62268 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62273 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [51694]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3975.22it/s]
+INFO:     Started server process [51755]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8102 (Press CTRL+C to quit)
+INFO:     127.0.0.1:62542 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62542 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62542 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62543 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62544 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62545 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62546 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62547 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62548 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62549 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62550 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62551 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62550 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62552 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62553 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62554 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62555 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62556 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62557 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62558 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62559 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62550 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62554 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62560 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62561 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62550 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62561 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62562 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62559 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62563 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62561 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62563 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62559 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62562 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [51755]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3426.10it/s]
+INFO:     Started server process [51806]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8102 (Press CTRL+C to quit)
+INFO:     127.0.0.1:62719 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62719 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62719 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62720 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62721 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62722 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62723 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62724 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62725 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62726 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62719 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62727 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62728 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62729 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62727 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62730 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62731 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62732 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62733 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62734 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62735 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62736 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62737 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62738 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62739 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62740 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62741 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62728 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62742 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62743 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62730 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62744 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62732 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62738 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [51806]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3378.57it/s]
+INFO:     Started server process [51879]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8102 (Press CTRL+C to quit)
+INFO:     127.0.0.1:63093 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63093 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63093 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63094 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63096 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63095 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63098 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63100 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63097 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63099 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63093 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63101 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63102 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63103 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63104 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63105 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63106 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63107 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63106 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63108 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63107 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63109 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63110 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63111 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63112 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63113 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63114 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63115 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63116 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63106 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63117 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63118 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63119 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63115 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [51879]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 3293.09it/s]
+INFO:     Started server process [51983]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8102 (Press CTRL+C to quit)
+INFO:     127.0.0.1:63622 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63622 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63622 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63623 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63624 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63625 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63626 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63627 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63628 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63629 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63630 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63631 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63632 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63632 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63633 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63634 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63635 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63636 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63631 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63637 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63638 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63639 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63640 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63641 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63634 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63642 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63643 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63644 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63645 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63641 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63637 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63632 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63646 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63635 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [51983]

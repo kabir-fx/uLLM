@@ -272,6 +272,31 @@ bench-d: models ## M6-T4: replay workload D with the prefix cache on and off int
 	$(UV) python -m bench.turns $$tmp/d && \
 	mv $$tmp/d bench/results/m6/d
 
+M7 := bench/results/m7
+M7_RUN ?= $(HOME)/ullm-m7-run
+
+.PHONY: bench-m7
+bench-m7: ## M7-T1: the matrix sessions named in S (decision 0055), into M7_RUN, on an idle Mac on AC power from a clean tree, after scripts/baselines.sh. Example: make bench-m7 S="a-c8 d"
+	test -n "$(S)" || { echo 'name the sessions: make bench-m7 S="a-c8 d"'; $(UV) python -m bench.m7 run -h; exit 2; }
+	$(UV) python scripts/fetch_models.py qwen3-1.7b-4bit
+	# Outside the tree, so one session's results do not mark the next one's tree dirty.
+	$(UV) python -m bench.m7 run --dir $(M7_RUN) $(S)
+
+.PHONY: bench-m7-report
+bench-m7-report: ## M7-T1: once every session in M7_RUN has run, the reports, then a copy into bench/results/m7 (decision 0055)
+	test ! -e $(M7) || { echo "$(M7) exists"; exit 2; }
+	$(UV) python -m bench.m7 complete --dir $(M7_RUN)
+	$(UV) python -m bench.steps $(M7_RUN)/a-c1 $(M7_RUN)/a-c2 $(M7_RUN)/a-c4 $(M7_RUN)/a-c8 $(M7_RUN)/a-c16 \
+		$(M7_RUN)/a-r1 $(M7_RUN)/a-r2 $(M7_RUN)/a-r3 $(M7_RUN)/a-r4 $(M7_RUN)/a-r5
+	$(UV) python -m bench.analysis $(M7_RUN)/a-c1 $(M7_RUN)/a-c2 $(M7_RUN)/a-c4 $(M7_RUN)/a-c8 --sweep \
+		> $(M7_RUN)/closed.md
+	$(UV) python -m bench.analysis $(M7_RUN)/a-r1 $(M7_RUN)/a-r2 $(M7_RUN)/a-r3 $(M7_RUN)/a-r4 \
+		$(M7_RUN)/a-r5 --sweep > $(M7_RUN)/open.md
+	$(UV) python -m bench.stall $(M7_RUN)/c-c8
+	$(UV) python -m bench.memory $(M7_RUN)/b-c8 $(M7_RUN)/c-c8
+	$(UV) python -m bench.turns $(M7_RUN)/d
+	mkdir -p $(M7) && cp -R $(M7_RUN)/ $(M7)/
+
 M5 := bench/results/m5
 
 .PHONY: bench-routing

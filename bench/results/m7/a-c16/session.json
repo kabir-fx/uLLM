@@ -1,0 +1,16 @@
+{
+  "served_models": {
+    "ullm": "mlx-community/Qwen3-1.7B-4bit",
+    "ullm-twin": "mlx-community/Qwen3-1.7B-4bit",
+    "vllm-mlx": "~/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "vllm-metal": "~/.cache/huggingface/hub/models--mlx-community--Qwen3-1.7B-4bit/snapshots/3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+    "ollama": "qwen3:1.7b-q4_K_M"
+  },
+  "smoke": false,
+  "settle_s": 600.0,
+  "started_unix": 1796858355.971211,
+  "ended_unix": 1796863265.480526,
+  "blocks_planned": 8,
+  "blocks_run": 8,
+  "ended": "completed"
+}

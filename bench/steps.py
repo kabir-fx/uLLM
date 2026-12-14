@@ -10,7 +10,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from bench.analysis import REGIMES, Session, load_session, nearest_rank
+from bench.analysis import REGIMES, Session, load_session, load_text, nearest_rank
 from bench.regimes import ChunkSpan
 
 from ullm.telemetry import events as ev
@@ -120,7 +120,7 @@ def _table(s: Split) -> list[str]:
 def report(session: Session, engine: str) -> str:
     g = session.group
     lines = [
-        f"# Steps: {g.name}, concurrency {g.concurrency}, {session.verdict}",
+        f"# Steps: {g.name}, {load_text(g)}, {session.verdict}",
         "",
         f"`{engine}` from `{engine}-<block>.jsonl.gz`. A step counts when it starts and ends "
         "inside the client's measured span of its chunk, so warm-up requests never count. "

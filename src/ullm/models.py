@@ -52,7 +52,15 @@ MODELS: Final[dict[str, ModelSpec]] = {
             "9cd6692855d3e06772228e9a962b2606359b2d24",
             "bf16",
             3.46,
-            "headline benchmark tables (M7-T1)",
+            "the first M7 sitting, discarded on swap (decision 0055)",
+        ),
+        ModelSpec(
+            "qwen3-1.7b-4bit",
+            "mlx-community/Qwen3-1.7B-4bit",
+            "3b1b1768f8f8cf8351c712464f906e86c2b8269e",
+            "4bit",
+            0.97,
+            "headline benchmark tables (M7-T1, decision 0055)",
         ),
         ModelSpec(
             "qwen3-8b-4bit",

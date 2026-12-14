@@ -10,6 +10,7 @@ from pathlib import Path
 import httpx2
 import pytest
 import uvicorn
+from bench import session
 from bench.control import create_control_app, loopback_target, target_client
 from bench.loadgen import open_loop
 from bench.schema import Message, Source, Workload, WorkloadRequest
@@ -317,7 +318,17 @@ def test_an_error_nobody_foresaw_fails_the_run_and_frees_the_slot(workloads: Pat
     asyncio.run(asyncio.wait_for(main(), timeout=30))
 
 
-def test_the_target_client_lets_the_open_loop_hold_more_than_100_open() -> None:
+@pytest.mark.parametrize(
+    "client",
+    [
+        lambda port: target_client(f"http://127.0.0.1:{port}"),
+        lambda port: session.target_client(port),
+    ],
+    ids=["control", "session"],
+)
+def test_the_target_client_lets_the_open_loop_hold_more_than_100_open(
+    client: Callable[[int], httpx2.AsyncClient],
+) -> None:
     held = 0
     peak = 0
 
@@ -349,7 +360,7 @@ def test_the_target_client_lets_the_open_loop_hold_more_than_100_open() -> None:
             await asyncio.sleep(0.01)
         port = server.servers[0].sockets[0].getsockname()[1]
         try:
-            async with target_client(f"http://127.0.0.1:{port}") as target:
+            async with client(port) as target:
                 sent = await open_loop(target, "m", requests, 1000.0, 0, {}, extra_body={})
         finally:
             server.should_exit = True

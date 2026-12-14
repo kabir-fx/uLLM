@@ -1,0 +1,3 @@
+# Workload D per turn: m7-d, VALID
+
+22 requests in 9 agent sessions, recorded with opencode 1.19.6 on mlx-community/Qwen3-8B-4bit@545dc4251c05440727734bcd94334791f6ab0192 on ullm serve at c6ef186, replayed at their recorded offsets. The history holds the capture model's replies, not the replayed model's, so a turn's cache can hold the turn before's prompt but not its reply: the share from the cache is a lower bound on a live agent's. TTFT is the first text chunk; a reply that opens with a tool call shows no first token to the client and is counted but not timed. Each row pools a regime's blocks; times in ms.

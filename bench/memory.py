@@ -12,7 +12,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from bench.analysis import REGIMES, Session, load_session
+from bench.analysis import REGIMES, Session, load_session, load_text
 from bench.regimes import ChunkSpan
 
 from ullm.telemetry import events as ev
@@ -154,7 +154,7 @@ def _gib(slots: Sequence[int], bytes_per_token: int) -> str:
 def report(session: Session, bytes_per_token: int) -> str:
     g = session.group
     lines = [
-        f"# KV memory: {g.name}, concurrency {g.concurrency}, {session.verdict}",
+        f"# KV memory: {g.name}, {load_text(g)}, {session.verdict}",
         "",
         "From each uLLM chunk's recording, inside the client's measured span. E8 waste is the "
         "unwritten slots in each row's last block over the slots of the blocks in use, at "
@@ -203,11 +203,11 @@ def report(session: Session, bytes_per_token: int) -> str:
     return "\n".join([*lines, ""])
 
 
-def _bytes_per_token() -> int:
-    from ullm.models import DEFAULT_MODEL
+def bytes_per_token(model: str) -> int:
+    from ullm.models import MODELS
     from ullm.runner.mlx_runner import load_mlx  # MLX exists only on Apple Silicon
 
-    runner, _ = load_mlx(DEFAULT_MODEL)
+    runner, _ = load_mlx(MODELS[model])
     per_token = runner.info().kv_bytes_per_token
     if per_token is None:
         raise ValueError("the runner reports no KV bytes per token")
@@ -218,9 +218,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="bench.memory")
     parser.add_argument("dirs", nargs="+", type=Path, help="session directories")
     args = parser.parse_args(argv)
-    per_token = _bytes_per_token()
+    per_token: dict[str, int] = {}
     for path in args.dirs:
-        (path / MEMORY).write_text(report(load_session(path), per_token))
+        session = load_session(path)
+        model = session.group.model
+        if model not in per_token:
+            per_token[model] = bytes_per_token(model)
+        (path / MEMORY).write_text(report(session, per_token[model]))
         print(f"wrote {path / MEMORY}", file=sys.stderr)
     return 0
 
